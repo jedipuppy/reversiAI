@@ -269,8 +269,12 @@ canvas {
   line-height: 1.6;
   word-break: break-word;
 }
+/* 空のときも、1行ぶんの高さは空けておく（パスのお知らせが出るたびに、下のボタンが動かないように） */
+#notice {
+  min-height: 2.6em;
+}
 #notice:empty {
-  display: none;
+  visibility: hidden;
 }
 
 /* ---------------------------------------------------------------- 勝敗数 */

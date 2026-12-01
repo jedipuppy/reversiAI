@@ -136,7 +136,7 @@ function draw() {
     const isHover = !thinking && r === hover.r && c === hover.c;
     if (isHover) hoverLegal = true;
     const [x, y] = center(idx);
-    disc(x, y, pos.turn === 1 ? "#26232B" : "#FFFDF7", isHover ? 0.55 : 0.25);
+    disc(x, y, pos.turn === 1 ? "#26232B" : "#FFFDF7", isHover ? 0.6 : 0.33);
   }
   canvas.style.cursor = hoverLegal ? "pointer" : "default";
 
