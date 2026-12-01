@@ -2,8 +2,9 @@
 //
 // 評価表は、上下左右・回転で同じになる位置を、同じ点数にそろえて探す（6×6では、点数は6種類）。
 //   A1(角)=0、B1=1、C1=2、B2=3、C2=4、C3=5 の6つ + 返す石の数の係数 = 7つの数字を、機械が調整する。
-// 書き出すコードは、授業のひな形と同じ形（eval_board と Factor_NumOfDiscs の数字だけが違う）。
+// 書き出すコードは、授業のひな形と同じ形（boardScore と flipFactor の数字だけが違う）。
 import { engine } from "../game.js";
+import { pickBestIndex } from "../engine/student-api.js";
 import { findEvalBoard, findNumberVar, applyChanges } from "../lesson/code-parse.js";
 
 const SIZE = 6;
@@ -37,22 +38,15 @@ export function expandTable(theta) {
   return t;
 }
 
-// 授業のひな形と同じ選び方：評価値 = 表の点 + 係数×返す石の数 + 0〜0.1 の乱数。いちばん大きい最初の手。
-// rand は Math.random と同じ形（0以上1未満）の関数。ひな形では、打てる場所の順（マス番号順）に、1回ずつ呼ばれる。
+// 授業のひな形と同じ選び方：点数 = 表の点 + 係数×返す石の数。いちばん高い手。同点は、rand() で選ぶ（bestMove と同じ部品）。
+// rand は Math.random と同じ形（0以上1未満）の関数。
 export function tableChoose(board, turn, theta, rand) {
   const p = roundParams(theta);
   const table = expandTable(p);
-  const moves = engine.moveList(board, turn); // [idx, 返す数, 開放度]
-  let best = -1;
-  let bestVal = -Infinity;
-  for (let i = 0; i < moves.length; i++) {
-    const v = table[moves[i][0]] + p[6] * moves[i][1] + rand() * 0.1;
-    if (v > bestVal) {
-      bestVal = v;
-      best = moves[i][0];
-    }
-  }
-  return best;
+  const moves = engine.moveList(board, turn); // [idx, 返す数, 開放度]。マス番号の小さい順（game.moves と同じ並び）
+  const scores = moves.map((m) => table[m[0]] + p[6] * m[1]);
+  const i = pickBestIndex(scores, rand);
+  return i < 0 ? -1 : moves[i][0];
 }
 
 // ひな形のコードの、評価表と係数の数字だけを、theta の値にした、新しいコード
@@ -60,7 +54,7 @@ export function exportCode(templateCode, theta) {
   const p = roundParams(theta);
   const table = expandTable(p);
   const tb = findEvalBoard(templateCode);
-  const f = findNumberVar(templateCode, "Factor_NumOfDiscs");
+  const f = findNumberVar(templateCode, "flipFactor");
   if (!tb.ok || !f.ok) throw new Error("ひな形から、評価表と係数を読み取れません");
   const changes = tb.cells.map((c, i) => ({ from: c.from, to: c.to, value: table[i] }));
   changes.push({ from: f.from, to: f.to, value: p[6] });

@@ -5,8 +5,7 @@ import { mulberry32 } from "../engine/prng.js";
 import { mctsChoose } from "./mcts.js";
 import { tableChoose } from "./table-ai.js";
 import { netFromJSON, moveValues } from "./mlp.js";
-import { SAMPLES } from "../engine/samples.js";
-import { toNested } from "../engine/legacy.js";
+import { runAI } from "../ai-core.js";
 
 export const MCTS_NAMES = ["MCTS100", "MCTS400", "MCTS1600"];
 
@@ -28,8 +27,8 @@ export const samplePlayer = (name) => ({
     const orig = Math.random;
     Math.random = mulberry32(seed);
     try {
-      const o = SAMPLES[name](toNested(board), turn);
-      return { ok: true, idx: o[0][0] * 6 + o[0][1] };
+      const r = runAI({ kind: "sample", name, board, turn, seed });
+      return { ok: true, idx: r.move[0] * 6 + r.move[1] };
     } finally {
       Math.random = orig;
     }

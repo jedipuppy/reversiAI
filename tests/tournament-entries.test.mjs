@@ -4,14 +4,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { engine } from "../assets/js/game.js";
 import { encodeShare, MAX_CODE_CHARS } from "../assets/js/lesson/share.js";
-import { runAI } from "../assets/js/ai-core.js";
-import { nested } from "./helpers.mjs";
 import {
-  sanitizeName, uniqueNames, parseEntryLines, unwrapLegacy, codeFromFile, codeFromPayload, MAX_ENTRIES, MAX_NAME_CHARS,
+  sanitizeName, uniqueNames, parseEntryLines, codeFromFile, codeFromPayload, MAX_ENTRIES, MAX_NAME_CHARS,
 } from "../assets/js/tournament/entries.js";
 import { moveToIdx, createWorkerPlayer } from "../assets/js/tournament/player.js";
 
-const template = readFileSync(new URL("../assets/js/othello-AI.js", import.meta.url), "utf8");
+const template = readFileSync(new URL("../assets/js/othello-AI.js", import.meta.url), "utf8").split(String.fromCharCode(13)).join("");
 
 test("名前：制御文字を除き、空白をつめ、長さを制限する。空なら、代わりの名前", () => {
   assert.equal(sanitizeName("  たなか   くん "), "たなか くん");
@@ -62,18 +60,17 @@ test("参加者の数の上限。上限を超えた行は、問題として知�
   assert.match(problems[0].reason, /最大/);
 });
 
-test("昔の登録の形（AI/*.js）は、中身を取り出して、そのまま動く。普通のコードは、そのまま", () => {
-  for (const f of ["AIsample1.js", "AIsample3.js", "AI3.js"]) {
-    const raw = readFileSync(new URL(`../AI/${f}`, import.meta.url), "utf8");
-    const body = unwrapLegacy(raw);
-    assert.notEqual(body, raw, f + ": 外側の関数がはずれる");
-    assert.ok(!/^\s*othello_AI\./.test(body));
-    const board = nested(engine.initialBoard());
-    const res = runAI({ kind: "code", code: body, board, turn: 1, seed: 1 });
-    assert.ok(res.move, f + ": 手が返る");
-    assert.ok(engine.flipsAt(engine.initialBoard(), res.move[0] * 6 + res.move[1], 1) > 0);
-  }
-  assert.equal(unwrapLegacy(template), template);
+test("古い書き方（return_arr、MovelistFunc）のファイルとリンクは、取り込まずに、理由を返す。新しい書き方は、そのまま", async () => {
+  const old = "let movelist = MovelistFunc(board.copy(), turn);\nreturn_arr = [[0, 0], []];";
+  const r = codeFromFile(old);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /古い書き方/);
+  const link = await codeFromPayload(await encodeShare(old));
+  assert.equal(link.ok, false);
+  assert.match(link.reason, /古い書き方/);
+  const ok = codeFromFile(template);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.code, template);
 });
 
 test("ファイル：大きすぎる・空のものは断る。改行は LF にそろう", () => {
@@ -132,7 +129,8 @@ test("player：Worker への依頼は、盤・手番・種・コード。サン�
   assert.equal(r1.calls[0].code, "let a = 1;");
   assert.equal(r1.calls[0].turn, 1);
   assert.equal(r1.calls[0].seed, 5);
-  assert.equal(r1.calls[0].board[2][3], 1);
+  assert.equal(r1.calls[0].board.length, 36);
+  assert.equal(r1.calls[0].board[15], 1);
   p.abort();
   p.dispose();
   assert.equal(r1.cancelled, 1);

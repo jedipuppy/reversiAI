@@ -183,3 +183,10 @@ export function applyChanges(code, changes) {
   for (const c of sorted) out = out.slice(0, c.from) + formatNumber(c.value) + out.slice(c.to);
   return out;
 }
+
+// 古い書き方（return_arr、MovelistFunc など）のコードか。新しい書き方（function chooseMove がある）なら、false
+const OLD_STYLE = /\breturn_arr\b|\bMovelistFunc\b|\bputStone\b|\bCountStone(All)?\b|\bEvalBoard\b|\bMinMax\b|\bAlphaBeta\b/;
+export function isOldStyle(code) {
+  return OLD_STYLE.test(maskCode(code)) && !/function\s+chooseMove\b/.test(code);
+}
+export const OLD_STYLE_MESSAGE = "古い書き方のコードです（return_arr や MovelistFunc などを使っています）。新しい書き方に変わりました。「ひな形に戻す」を押して、新しいひな形から、書き直してください。";

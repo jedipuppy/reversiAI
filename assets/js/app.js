@@ -1,7 +1,7 @@
 // 画面の動き（canvas の描画、ボタン、対局の進行）。ゲームのルールは game.js と engine/ にある。
 // index.html / index.php の onclick="restart()" などから呼ばれる関数は、一番下で window に置いている。
 import { engine, SIZE, startPosition, play, parseRecord, result } from "./game.js";
-import { toNested } from "./engine/legacy.js";
+import { SAMPLE_CODE } from "./engine/samples.js";
 import { AIRunner } from "./ai-runner.js";
 import { createBreakdownPanel, createShareBar, createReviewPanel } from "./lesson/panels.js";
 import { REVIEW_MAX_EMPTIES, reviewTargets, computeLosses, biggestLosses } from "./lesson/review.js";
@@ -469,7 +469,7 @@ async function requestMove(role, pos, myGen) {
     // 共有リンクのコードを読み込んだときは、黒・白が「人間」に戻される（世代が変わる）。そのコードは動かさない。
     if (myGen !== gen) return null;
   }
-  const req = { kind: role === "original" ? "code" : "sample", name: role, code: role === "original" ? editor.getValue() : undefined, board: toNested(pos.board), turn: pos.turn, seed: randomSeed() };
+  const req = { kind: role === "original" ? "code" : "sample", name: role, code: role === "original" ? editor.getValue() : undefined, board: Array.from(pos.board), turn: pos.turn, seed: randomSeed() };
   const res = await gameRunner.run(req);
   if (myGen !== gen) return null; // 待っている間に、設定の変更などで対局が変わった。古い結果は捨てる
   if (!res.ok) {
@@ -482,7 +482,7 @@ async function requestMove(role, pos, myGen) {
     const where = res.line ? `（${res.line}行目のあたり）` : "";
     return fallback(`コードにエラーがあります${where}。${res.message}`);
   }
-  if (!res.move) return fallback("手が返ってきませんでした（最後に return_arr = [手, 評価値のリスト] を設定していますか？）。");
+  if (!res.move) return fallback("手が返ってきませんでした（chooseMove の最後で、return bestMove(game.moves); を書きましたか？）。");
   // 範囲の外の座標（例：[0, 8]）が、x*6+y で別のマスに化けて、打てる手になってしまわないように、先に範囲を確かめる
   const [mx, my] = res.move;
   const inBoard = Number.isInteger(mx) && Number.isInteger(my) && mx >= 0 && mx < SIZE && my >= 0 && my < SIZE;
@@ -599,7 +599,7 @@ async function analysis() {
     kind: role === "original" ? "code" : "sample",
     name: role,
     code: role === "original" ? editor.getValue() : undefined,
-    board: toNested(pos.board),
+    board: Array.from(pos.board),
     turn: pos.turn,
     seed: randomSeed(),
   });
@@ -609,18 +609,22 @@ async function analysis() {
     setNotice(`${label}：${res.kind === "timeout" ? "" : "コードにエラーがあります" + where + "。"}${res.message}`, "analysis");
     return;
   }
-  if (!res.evals || res.evals.length !== legal.length) {
-    setNotice(`${label}：評価値のリストの数が、打てる場所の数（${legal.length}）と合っていないので、数字を表示できません。`, "analysis");
+  if (!res.scores || res.scores.length !== legal.length) {
+    setNotice(`${label}：打てる手のすべてに score がついていないので、数字を表示できません（for (const move of game.moves) move.score = ... で、すべての手に点数をつけましょう）。`, "analysis");
     return;
   }
   clearNoticeFrom("analysis");
-  // 評価値のリストは、MovelistFunc の順（＝マス番号の小さい順）に並んでいる
-  overlay = { pos, evals: new Map(legal.map((idx, i) => [idx, res.evals[i]])) };
+  // 点数のリストは、game.moves の順（＝マス番号の小さい順）に並んでいる
+  const evals = legal.map((idx) => {
+    const sc = res.scores.find((x) => x.row * SIZE + x.col === idx);
+    return sc ? sc.score : NaN;
+  });
+  overlay = { pos, evals: new Map(legal.map((idx, i) => [idx, evals[i]])) };
   draw();
   if (breakdownPanel) {
     try {
-      const source = role === "original" ? { type: "code", code: editor.getValue() } : { type: "sample", name: role };
-      breakdownPanel.show(deriveBreakdown({ board: pos.board, turn: pos.turn, evals: res.evals, source }));
+      const source = { type: "code", code: role === "original" ? editor.getValue() : SAMPLE_CODE[role] };
+      breakdownPanel.show(deriveBreakdown({ board: pos.board, turn: pos.turn, evals, source }));
     } catch (e) {
       console.warn("点数の内訳を出せませんでした", e);
       breakdownPanel.clear();

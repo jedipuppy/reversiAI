@@ -1,12 +1,12 @@
-// ミッションの、しきい値を決めるための測定：ひな形・模範解答が、サンプルAIに対して、どれだけ得点するか。
+// ミッションの、しきい値を決めるための測定：ひな形・答えのコードが、サンプルAIに対して、どれだけ得点するか。
 //   使い方: node tools/missions-calibrate.mjs [対局数（偶数）] [種の数]
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { runAI } from "../assets/js/ai-core.js";
-import { toNested } from "../assets/js/engine/legacy.js";
 import { runTournament } from "../assets/js/tournament/runner.js";
 import { samplePlayer } from "../assets/js/ml/ml-players.js";
-import { TEMPLATE, withTable, withOpenness, withEndgame, lookahead, TABLE_CORNER, TABLE_STRONG } from "../tests/mission-solutions.mjs";
+import { CODE_OPENNESS, CODE_ENDGAME, CODE_LOOKAHEAD } from "../assets/js/lesson/missions.js";
+import { TEMPLATE, withTable, TABLE_CORNER } from "../tests/mission-solutions.mjs";
 
 export function codePlayer(code, id = "me") {
   return {
@@ -14,8 +14,7 @@ export function codePlayer(code, id = "me") {
     async chooseMove({ board, turn, seed }) {
       const orig = Math.random;
       try {
-        const r = runAI({ kind: "code", code, board: toNested(board), turn, seed });
-        if (!r.move) return { ok: false, kind: "error", message: "no move" };
+        const r = runAI({ kind: "code", code, board, turn, seed });
         return { ok: true, idx: r.move[0] * 6 + r.move[1] };
       } catch (e) {
         return { ok: false, kind: "error", message: String(e && e.message ? e.message : e) };
@@ -44,22 +43,23 @@ export async function pointsRate(code, opp, games, seed) {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const games = Number(process.argv[2] ?? 30);
-  const nSeeds = Number(process.argv[3] ?? 3);
+  const games = Number(process.argv[2] ?? 40);
+  const nSeeds = Number(process.argv[3] ?? 4);
   const sols = {
-    "Se 強い表+終盤12": withEndgame(withTable(TABLE_STRONG, 0), 12),
-    "Se10 強い表+終盤10": withEndgame(withTable(TABLE_STRONG, 0), 10),
-    "R4 MinMax3+終盤12": lookahead({ depth: 3, empties: 12 }),
-    "R4b MinMax2+終盤12": lookahead({ depth: 2, empties: 12 }),
-    "R5 AlphaBeta4+終盤12": lookahead({ depth: 4, empties: 12, alphabeta: true }),
+    "ひな形": TEMPLATE,
+    "S1 角の表": withTable(TABLE_CORNER, 0),
+    "S2 表+開放度": CODE_OPENNESS,
+    "S3 表+終盤12": CODE_ENDGAME,
+    "S4 3手読み+終盤12": CODE_LOOKAHEAD,
   };
   for (const [name, code] of Object.entries(sols)) {
     const row = [];
     for (const opp of ["AI1", "AI2", "AI3", "AI4", "AI5"]) {
       const rs = [];
       for (let s = 1; s <= nSeeds; s++) rs.push(await pointsRate(code, opp, games, 100 + s));
-      row.push(`${opp}:${rs.map((x) => x.toFixed(2)).join("/")}`);
+      const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+      row.push(`${opp}:${mean.toFixed(2)}[${Math.min(...rs).toFixed(2)}-${Math.max(...rs).toFixed(2)}]`);
     }
-    console.log(name.padEnd(22), row.join("  "));
+    console.log(name.padEnd(20), row.join("  "));
   }
 }

@@ -2,30 +2,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { engine, startPosition, play } from "../assets/js/game.js";
-import { SAMPLES } from "../assets/js/engine/samples.js";
-import { toNested } from "../assets/js/engine/legacy.js";
+import { samplePlayer } from "../assets/js/ml/ml-players.js";
 import { mulberry32 } from "../assets/js/engine/prng.js";
 import { hash32, makeOpening, buildRounds, pickRunnable } from "../assets/js/tournament/schedule.js";
 import { playGame } from "../assets/js/tournament/referee.js";
 import { summarize, rank, fitRatings, findUpsets, outcomeOf } from "../assets/js/tournament/standings.js";
 import { runTournament } from "../assets/js/tournament/runner.js";
 
-// サンプルAIを、その場で動かす審判用の player
-function samplePlayer(name) {
-  return {
-    id: name,
-    async chooseMove({ board, turn, seed }) {
-      const orig = Math.random;
-      Math.random = mulberry32(seed);
-      try {
-        const out = SAMPLES[name](toNested(board), turn);
-        return { ok: true, idx: out[0][0] * 6 + out[0][1] };
-      } finally {
-        Math.random = orig;
-      }
-    },
-  };
-}
 const scripted = (id, fn) => ({ id, chooseMove: async (ctx) => fn(ctx) });
 const firstLegal = (ctx) => ({ ok: true, idx: engine.legalMoves(ctx.board, ctx.turn)[0] });
 

@@ -9,21 +9,16 @@ import { StudentError, bestMove, playChooseMove, createGame, SOLVE_MAX_EMPTIES }
 import { createEngine } from "./engine/engine.js";
 import { SAMPLE_CODE } from "./engine/samples.js";
 import { mulberry32 } from "./engine/prng.js";
-import { findFullWidth } from "./lesson/code-parse.js";
+import { findFullWidth, isOldStyle, OLD_STYLE_MESSAGE } from "./lesson/code-parse.js";
 
 const E = createEngine(6);
 const factories = new Map();
-
-// 古い書き方（return_arr、MovelistFunc など）のコードかどうか
-export const OLD_STYLE = /\breturn_arr\b|\bMovelistFunc\b|\bputStone\b|\bCountStone(All)?\b|\bEvalBoard\b|\bMinMax\b|\bAlphaBeta\b/;
 
 // コードから、「chooseMove を作る関数」を作る（同じコードは、作り直さない）
 function factoryFor(code) {
   let make = factories.get(code);
   if (!make) {
-    if (OLD_STYLE.test(code) && !/function\s+chooseMove\b/.test(code)) {
-      throw new StudentError("古い書き方のコードです（return_arr や MovelistFunc などを使っています）。新しい書き方に変わりました。「ひな形に戻す」を押して、新しいひな形から、書き直してください。");
-    }
+    if (isOldStyle(code)) throw new StudentError(OLD_STYLE_MESSAGE);
     // 先頭の行を、関数の本体の先頭の行に合わせる（エラーの行番号を、生徒のコードの行番号と同じにするため）
     make = new Function("bestMove", '"use strict";' + code + "\n;return typeof chooseMove === 'function' ? chooseMove : undefined;");
     if (factories.size > 30) factories.clear();

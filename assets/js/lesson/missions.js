@@ -23,57 +23,82 @@ const TABLE = `[
     [100, -20, 4, 4, -20, 100]
 ]`;
 
-// ミッション3：評価表 ＋ 終盤（空きが12個以下）は最後まで読み切る
-export const CODE_ENDGAME = `//調整する項目
-let Factor_NumOfDiscs = 0;
-let eval_board = ${TABLE};
+// ミッション2：評価表 ＋ 開放度（相手に、打つ場所をあげない）
+export const CODE_OPENNESS = `// 評価表 ＋ 開放度
 
-//空きマスの数
-let numSpace = CountStone(board)[2];
-//置ける場所のリスト
-let movelist = MovelistFunc(board.copy(), turn);
-let eval_list = [];
-for (let i = 0; i < movelist.length; i++) {
-    if (numSpace <= 12) {
-        //終盤：打ったあと、最後まで読み切って、最終的な石の差（黒−白）を評価値にする
-        let [nextBoard, nextTurn] = putStone(board.copy(), turn, movelist[i][0], movelist[i][1]);
-        eval_list.push(CountStoneAll(nextBoard.copy(), nextTurn, 0));
-    } else {
-        //序盤・中盤：評価表と、返す石の数
-        eval_list.push(eval_board[movelist[i][0]][movelist[i][1]] + Factor_NumOfDiscs * movelist[i][2] + Math.random() * 0.1);
+const boardScore = ${TABLE};
+// 開放度：裏返した石のまわりの、空きマスの数。マイナスにすると、開放度が小さい手を好む
+const opennessFactor = -0.5;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col] + opennessFactor * move.openness;
     }
+    return bestMove(game.moves);
 }
-let best_move_index;
-if (numSpace <= 12 && turn == -1) {
-    best_move_index = eval_list.indexOf(Math.min.apply(null, eval_list)); //白は、石の差（黒−白）が小さいほうがいい
-} else {
-    best_move_index = eval_list.indexOf(Math.max.apply(null, eval_list));
-}
-return_arr = [[movelist[best_move_index][0], movelist[best_move_index][1]], eval_list];
 `;
 
-// ミッション4・5：先読み（MinMax）＋ 終盤の読み切り
-export const CODE_LOOKAHEAD = `//先読みするAI
-let numSpace = CountStone(board)[2];
-let movelist = MovelistFunc(board.copy(), turn);
-let eval_list = [];
-for (let i = 0; i < movelist.length; i++) {
-    let [nextBoard, nextTurn] = putStone(board.copy(), turn, movelist[i][0], movelist[i][1]);
-    if (numSpace <= 12) {
-        //終盤：最後まで読み切る
-        eval_list.push(CountStoneAll(nextBoard.copy(), nextTurn, 0));
-    } else {
-        //序盤・中盤：3手先まで読んだ評価値 ＋ その場所の評価表の点
-        eval_list.push(MinMax(nextBoard.copy(), turn, nextTurn, 3) + EvalBoard(movelist[i][0], movelist[i][1], turn, turn, board.copy()));
+// ミッション3：評価表 ＋ 終盤（空きが12個以下）は、最後まで読み切る
+export const CODE_ENDGAME = `// 評価表 ＋ 終盤は、最後まで読み切る
+
+const boardScore = ${TABLE};
+const flipFactor = 0;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        if (game.empties <= 12) {
+            // 終盤：その手を打ったあと、最後まで読み切って、最終的な石の差（自分 − 相手）を点数にする。
+            // game.after(move) は「相手の番」の局面なので、solve の答えは、相手から見た石の差。マイナスをつける
+            move.score = -game.after(move).solve();
+        } else {
+            // 序盤・中盤：評価表と、返す石の数
+            move.score = boardScore[move.row][move.col] + flipFactor * move.flips;
+        }
     }
+    return bestMove(game.moves);
 }
-let best_move_index;
-if (numSpace <= 12 && turn == -1) {
-    best_move_index = eval_list.indexOf(Math.min.apply(null, eval_list));
-} else {
-    best_move_index = eval_list.indexOf(Math.max.apply(null, eval_list));
+`;
+
+// ミッション4・5：先読み ＋ 終盤（空きが12個以下）の読み切り
+export const CODE_LOOKAHEAD = `// 3手先まで読む ＋ 終盤は、最後まで読み切る
+
+const boardScore = ${TABLE};
+
+// 局面を、いま打つ人から見て、評価する（盤の点数の合計 ＋ 打てる手の数）
+function evaluate(game) {
+    let total = 0;
+    for (let row = 0; row < 6; row++) {
+        for (let col = 0; col < 6; col++) {
+            total += boardScore[row][col] * game.board[row][col];
+        }
+    }
+    return total + 3 * game.moves.length;
 }
-return_arr = [[movelist[best_move_index][0], movelist[best_move_index][1]], eval_list];
+
+// depth 手先まで読んだ、局面の点数（いま打つ人から見た点数）
+function search(game, depth) {
+    if (game.over) return game.score * 100;                          // 終局：石の差で決まる
+    if (game.moves.length == 0) return -search(game.pass(), depth);   // 打てる手がない：パス
+    if (depth == 0) return evaluate(game);
+    let best = -Infinity;
+    for (const move of game.moves) {
+        // 相手の番の局面の点数は、相手から見た点数なので、マイナスをつける
+        best = Math.max(best, -search(game.after(move), depth - 1));
+    }
+    return best;
+}
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        const next = game.after(move);
+        if (game.empties <= 12) {
+            move.score = -next.solve();       // 終盤：最後まで読み切る
+        } else {
+            move.score = -search(next, 2);    // 序盤・中盤：3手先まで読む
+        }
+    }
+    return bestMove(game.moves);
+}
 `;
 
 // ---- ミッションの定義 ----
@@ -91,15 +116,16 @@ export const MISSIONS = [
     ],
   },
   {
-    id: "m2", no: 2, opponent: "AI2", pass: 0.5, seed: 2632,
+    id: "m2", no: 2, opponent: "AI2", pass: 0.55, seed: 2632,
     title: "もっと考えて勝ち越す",
     goal: "AIサンプル2 と、互角以上に戦う",
     story: "AIサンプル2は、隅や辺の価値を知っています。評価表の点数と、返す石の数の係数、そして開放度（相手に打つ場所をあげない工夫）を、組み合わせて、互角以上を目指そう。",
     hints: [
       "「解析」ボタンで、いまの局面で、自分のAIが、どの手を何点と考えているかを見てみよう。変な手を選んでいたら、その場所の点数を直そう。",
       "「研究室」では、機械が評価表を調整してくれます。できたAIを「エディタで開く」で、ここに持ってこられます。",
-      "それでも勝てないときは、「使い方」の「より複雑なAIをつくる」の段階1（開放度を使う）を、試してみよう。",
+      "開放度は move.openness で分かります。move.score に、opennessFactor * move.openness を足してみよう（マイナスの係数だと、開放度が小さい手を好みます）。",
     ],
+    code: { label: "評価表＋開放度のコード", text: CODE_OPENNESS },
   },
   {
     id: "m3", no: 3, opponent: "AI3", pass: 0.6, seed: 2613,
@@ -107,9 +133,9 @@ export const MISSIONS = [
     goal: "AIサンプル3 に勝ち越す",
     story: "盤面の空きが少なくなったら、「最後に、石が何個差で勝つか」まで、全部の手を試せます。終盤だけ、評価表をやめて、読み切ってみましょう。",
     hints: [
-      "空きマスの数は CountStone(board)[2] で分かります。これが 12 以下のときだけ、別のやり方にします（if 文）。",
-      "打ったあとの局面は putStone(board.copy(), turn, x, y) で作れます。最後まで読んだ石の差（黒−白）は CountStoneAll(盤面, 次の手番, 0) で分かります。",
-      "白番のときは、石の差（黒−白）が小さいほうが、白に有利です。Math.max ではなく Math.min で選びます。",
+      "空きマスの数は game.empties で分かります。これが 12 以下のときだけ、別のやり方にします（if 文）。",
+      "move を打ったあとの局面は game.after(move) です。その局面を、最後まで読み切った石の差は game.after(move).solve() で分かります。",
+      "solve() の答えは、「相手の番の局面」を、相手から見た石の差です。自分の点数にするには、マイナスをつけます（move.score = -game.after(move).solve()）。",
     ],
     code: { label: "終盤を読み切るコード", text: CODE_ENDGAME },
   },
@@ -119,7 +145,7 @@ export const MISSIONS = [
     goal: "AIサンプル4 に勝ち越す",
     story: "AIサンプル4は、終盤を読み切ります。それでも勝つには、序盤・中盤も、先を読む必要があります。",
     hints: [
-      "MinMax(盤面, 自分の手番, 次の手番, 深さ) は、何手か先まで読んだ評価値を返します。深さ 2〜3 から試そう。",
+      "自分で、先を読む関数（search）を書きます。「game.after(move) で相手の番にして、その点数にマイナスをつける」をくり返すと、何手か先まで読めます。深さは 2〜3 から試そう。",
       "先を読むと、時間がかかります。深さを大きくしすぎて、1手の制限時間（3秒）を超えると、その手は反則になり、3回で失格です。",
       "読み切りを始める空きマスの数を、12 より大きくしすぎると、遅くなります。",
     ],

@@ -1,13 +1,11 @@
 // ミッション：しきい値の較正（ひな形は不合格、答えのコードは合格）、集計、進み具合の保存、失敗・中止の扱い。
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MISSIONS, MISSION_GAMES, CODE_ENDGAME, CODE_LOOKAHEAD, scoreMission, judge, runMission, createMissionStore } from "../assets/js/lesson/missions.js";
+import { MISSIONS, MISSION_GAMES, CODE_OPENNESS, CODE_ENDGAME, CODE_LOOKAHEAD, scoreMission, judge, runMission, createMissionStore } from "../assets/js/lesson/missions.js";
 import { samplePlayer } from "../assets/js/ml/ml-players.js";
 import { codePlayer } from "../tools/missions-calibrate.mjs";
-import { TEMPLATE, withTable, withOpenness, TABLE_CORNER, TABLE_STRONG } from "./mission-solutions.mjs";
+import { TEMPLATE, withTable, TABLE_CORNER } from "./mission-solutions.mjs";
 
-// ミッション2の答え：評価表＋開放度（「使い方」の「より複雑なAIをつくる」段階1と同じ）
-const CODE_OPENNESS = withOpenness(withTable(TABLE_STRONG, 0), -0.5);
 
 const makePlayerFor = (codeOf) => (entry) => (entry.id === "me" ? codePlayer(codeOf(entry), "me") : samplePlayer(entry.sampleName));
 const play = (mission, code, extra = {}) => runMission({ mission, code, makePlayer: makePlayerFor((e) => e.code), ...extra });

@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { E, randomPosition, positionWithEmpties } from "./helpers.mjs";
 import { engine } from "../assets/js/game.js";
-import { toNested } from "../assets/js/engine/legacy.js";
 import { mulberry32 } from "../assets/js/engine/prng.js";
 import { runAI } from "../assets/js/ai-core.js";
 import { playGame } from "../assets/js/tournament/referee.js";
@@ -66,7 +65,7 @@ test("table-ai: 書き出したコードは、評価表の選び方と、同じ�
       const orig = Math.random;
       let res;
       try {
-        res = runAI({ kind: "code", code, board: toNested(p.board), turn: p.turn, seed });
+        res = runAI({ kind: "code", code, board: p.board, turn: p.turn, seed });
       } finally {
         Math.random = orig;
       }
@@ -358,14 +357,12 @@ test("player: 機械学習のAIの依頼は、kind=ml・名前つきで届く。
   assert.equal(seen[0].kind, "ml");
   assert.equal(seen[0].name, "MCTS400");
   assert.equal(seen[0].code, undefined);
-  assert.equal(seen[0].board.length, 6);
+  assert.equal(seen[0].board.length, 36);
 });
 
-test("ml-worker と同じ変換：2次元の盤を平らに直して名前で選ぶと、打てる手", () => {
+test("ml-worker と同じ変換：配列で届いた盤を Int8Array にして名前で選ぶと、打てる手", () => {
   const p = randomPosition(mulberry32(71), 10);
-  const nested = toNested(p.board);
-  const flat = Int8Array.from(nested.flat());
-  assert.deepEqual(Array.from(flat), Array.from(p.board));
+  const flat = Int8Array.from(Array.from(p.board));
   const idx = mlChoose("MCTS30", flat, p.turn, 3, null);
   assert.ok(E.legalMoves(p.board, p.turn).includes(idx));
 });

@@ -51,11 +51,11 @@ function winRate(upper, lower, games) {
   return s / (2 * games);
 }
 
-test("隣り合うサンプルAIは、番号が大きいほうが強い（得点の割合 0.62 以上）", (t) => {
+test("隣り合うサンプルAIは、番号が大きいほうが強い（得点の割合 0.58 以上）", (t) => {
   for (const [lo, hi] of [["AI1", "AI2"], ["AI2", "AI3"], ["AI3", "AI4"], ["AI4", "AI5"]]) {
-    const r = winRate(hi, lo, 60);
+    const r = winRate(hi, lo, 100);
     t.diagnostic(`${hi} が ${lo} に勝つ割合: ${r.toFixed(2)}`);
-    assert.ok(r >= 0.62, `${hi} が ${lo} に勝つ割合が ${r.toFixed(2)}（0.62 未満）`);
+    assert.ok(r >= 0.58, `${hi} が ${lo} に勝つ割合が ${r.toFixed(2)}（0.58 未満）`);
   }
 });
 

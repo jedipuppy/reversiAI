@@ -1,7 +1,6 @@
 // 大会の参加者を、Worker につなぐ部品。1人に1つの Worker（ほかの参加者とは、変数も共有しない）。
 // 審判（referee.js）が使う player の形：{ id, chooseMove({ board, turn, seed }) }
 import { AIRunner } from "../ai-runner.js";
-import { toNested } from "../engine/legacy.js";
 
 // 手 [x, y] を、マス番号にする。範囲の外（x*6+y が別のマスに化ける値を含む）は -1。
 export function moveToIdx(move, size = 6) {
@@ -41,7 +40,7 @@ export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner } = {})
         kind: entry.kind === "sample" ? "sample" : entry.kind === "ml" ? "ml" : "code",
         name: entry.kind === "ml" ? entry.mlName : entry.sampleName,
         code: entry.kind === "code" ? entry.code : undefined,
-        board: toNested(board),
+        board: Array.from(board),
         turn,
         seed,
       });
@@ -56,7 +55,7 @@ export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner } = {})
         return { ok: false, kind: res.kind === "timeout" ? "timeout" : "error", message: res.message };
       }
       if (!res.move) {
-        player.lastMessage = "手が返ってきませんでした（return_arr を設定していますか？）";
+        player.lastMessage = "手が返ってきませんでした（chooseMove の最後で、手を return していますか？）";
         return { ok: false, kind: "error", message: player.lastMessage };
       }
       const idx = moveToIdx(res.move);

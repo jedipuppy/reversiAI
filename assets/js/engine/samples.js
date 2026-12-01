@@ -81,7 +81,7 @@ function chooseMove(game) {
 const AI4 = `// AIサンプル4：AIサンプル3 ＋ 終盤は、最後まで読み切る
 
 const boardScore = ${fmt(TABLE_AI3)};
-const opennessFactor = -0.2;
+const opennessFactor = -1;
 
 function chooseMove(game) {
     for (const move of game.moves) {
