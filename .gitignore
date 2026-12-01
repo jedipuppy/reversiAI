@@ -1,0 +1,11 @@
+# 授業用の動画（約40MB）は、リポジトリではなく手動でサーバーに置く
+instruction/video/*.mp4
+
+# 動画の編集素材・自動保存ファイルなどは公開フォルダに置かない
+# （外部の F:\Document\Programming\reversiAI_video_sources\ に移動済み）
+*.prproj
+*.aep
+*.ai
+*.psd
+*.wav
+Adobe*Auto-Save/
