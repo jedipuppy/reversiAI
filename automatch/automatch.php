@@ -6,24 +6,24 @@ include($webroot."/app/reversiAI/header.php");
 
   <script type="text/javascript" src="automatch.js"></script>
   <?php
-foreach(glob('../AI/{*.js}',GLOB_BRACE) as $file){
-    if(is_file($file)){
-
-        echo "<script type=text/javascript src=";
-        echo $file;        
-        echo "></script>";
+// 読み込むのは、名前が AI0〜AI99 / AIsample0〜99 の形をした .js だけにする
+// （それ以外の名前のファイルがAI/に置かれていても、ページには読み込まない）。
+function reversi_ai_files() {
+    $files = [];
+    foreach (glob(__DIR__ . '/../AI/*.js') as $path) {
+        if (is_file($path) && preg_match('/^AI(sample)?[0-9]{1,2}\.js$/', basename($path))) {
+            $files[] = $path;
+        }
     }
+    sort($files);
+    return $files;
+}
+foreach (reversi_ai_files() as $path) {
+    echo '<script type="text/javascript" src="../AI/' . htmlspecialchars(basename($path), ENT_QUOTES, 'UTF-8') . '"></script>';
 }
 ?>
 
 </head>
-<?php
-if(isset($_GET["delete_file"])){
-$delete_file = $_GET["delete_file"];
-unlink($delete_file);
-echo $delete_file."は削除されました。";
-}
-?>
 
   <main role="main">
     <div class="contents mx-auto p-2">
@@ -34,22 +34,12 @@ echo $delete_file."は削除されました。";
           AINameList = [];
           </script>
           <?php
-foreach(array_filter(glob('../AI/{*.js}',GLOB_BRACE),'is_file') as $file){
-    if(is_file($file)){
-      $filetime = $file;
-      $file = str_replace('../AI/', '', $file);
-      $file = str_replace('.js', '', $file);
-        echo "<li class=\"list-group-item bg-dark\"><a class=\"text-white lead\" href=\"automatch.php?delete_file=".$filetime."\"  onclick=\"return confirm('".$file."を削除してもよろしいですか？')\">";
-
-        echo $file;  
-        echo "</a>&nbsp;&nbsp<span class=\"text-secondary\"> ";
-        echo  date ("F d Y H:i:s.", filemtime($filetime));         
-        echo "</span></li>";
-
-        echo "  <script>AINameList.push(\"";
-        echo $file;        
-        echo "\");</script>";
-    }
+foreach (reversi_ai_files() as $path) {
+    $name = basename($path, '.js'); // 上の正規表現を通っているので、英数字だけ
+    echo '<li class="list-group-item bg-dark"><span class="text-white lead">' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '</span>&nbsp;&nbsp;<span class="text-secondary"> ';
+    echo htmlspecialchars(date("F d Y H:i:s.", filemtime($path)), ENT_QUOTES, 'UTF-8');
+    echo '</span></li>';
+    echo '<script>AINameList.push(' . json_encode($name) . ');</script>';
 }
 ?>
 

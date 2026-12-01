@@ -1,9 +1,9 @@
 <?php
-header('Content-Type: text/html; charset=UTF-8');
-$AIcode =  $_POST["AIcode"];
-$filename = $_POST["filename"].'.js';
-echo $filename."が登録されました。<br>";
-echo "コード内容：".$AIcode;
-file_put_contents("../AI/".$filename, $AIcode);
-header("Location:automatch.php");
-?>
+// AIの登録は停止中です。
+// 旧実装は、認証なしで受け取ったファイル名とコードをそのままサーバーに保存していました
+// （任意の場所への書き込み、および保存されたコードを全員のブラウザで実行する問題）。
+// 再開する場合は、認証、ファイル名の許可リスト、コードの隔離実行を備えてからにしてください。
+http_response_code(410);
+header('Content-Type: text/plain; charset=UTF-8');
+echo "AIの登録は現在停止しています。";
+exit;

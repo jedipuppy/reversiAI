@@ -820,6 +820,10 @@ function analysis() {
 // AIを登録する
 //----------------------------------------
 function uploadAI() {
+  // サーバーへのAI登録は、セキュリティ上の問題のため停止中です（automatch/upload.php 参照）。
+  alert("AIの登録は現在停止しています。");
+  return;
+  // eslint-disable-next-line no-unreachable
   console.log("upload...");
   let filename = document.upload.AIname.value;
   let code = editor.getValue();
