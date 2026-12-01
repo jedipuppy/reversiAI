@@ -92,3 +92,58 @@ export function createBreakdownPanel(anchor) {
 
   return { show, clear };
 }
+
+// 自分のAIの、共有リンクのコピーと、ひな形に戻すボタン。mountBefore の前に差し込む。
+//   getShareUrl: () => Promise<string>、onReset: ひな形に戻す処理（確認は、ここで行う）
+export function createShareBar({ mountBefore, getShareUrl, onReset }) {
+  const root = el("div", "lesson-bar");
+  const copy = el("button", "btn btn-secondary btn-sm", "共有リンクをコピー");
+  copy.type = "button";
+  const reset = el("button", "btn btn-secondary btn-sm", "ひな形に戻す");
+  reset.type = "button";
+  const url = el("input", "lesson-url");
+  url.type = "text";
+  url.readOnly = true;
+  url.hidden = true;
+  url.setAttribute("aria-label", "共有リンク");
+  const msg = el("span", "lesson-bar-msg");
+  msg.setAttribute("role", "status");
+  const note = el("div", "lesson-bar-note", "自分のAIは、このパソコンのブラウザに自動で保存されます。共有のパソコンでは、使い終わったら「ひな形に戻す」を押してください。");
+  const row = el("div", "lesson-bar-row");
+  row.append(copy, reset, msg);
+  root.append(row, url, note);
+  mountBefore.insertAdjacentElement("beforebegin", root);
+
+  const say = (text) => {
+    msg.textContent = text;
+  };
+  copy.addEventListener("click", async () => {
+    try {
+      const link = await getShareUrl();
+      url.value = link;
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(link);
+          copied = true;
+        } catch (e) {
+          copied = false;
+        }
+      }
+      // コピーできなかったとき（または、確認のため）、選べる欄に出す
+      url.hidden = copied;
+      if (!copied) {
+        url.hidden = false;
+        url.focus();
+        url.select();
+      }
+      say(copied ? "リンクをコピーしました。" : "下の欄のリンクを、コピーしてください。");
+    } catch (e) {
+      say("リンクを作れませんでした。");
+    }
+  });
+  reset.addEventListener("click", () => {
+    if (onReset()) say("ひな形に戻しました。");
+  });
+  return { root, say };
+}

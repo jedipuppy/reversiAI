@@ -3,7 +3,8 @@
 import { engine, SIZE, startPosition, play, parseRecord, result } from "./game.js";
 import { toNested } from "./engine/legacy.js";
 import { AIRunner } from "./ai-runner.js";
-import { createBreakdownPanel } from "./lesson/panels.js";
+import { createBreakdownPanel, createShareBar } from "./lesson/panels.js";
+import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode } from "./lesson/share.js";
 import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
 
@@ -77,18 +78,75 @@ const editor = CodeMirror.fromTextArea(document.CodingForm.AIfunc, {
 });
 editor.setSize(null, 700);
 // 評価盤エディタ（コードの eval_board と、双方向につながる）。作れなかったときは、何も出さない。
+let heatmap = null;
 try {
-  createHeatmapPanel({ editor, mountBefore: editor.getWrapperElement() });
+  heatmap = createHeatmapPanel({ editor, mountBefore: editor.getWrapperElement() });
 } catch (e) {
   console.warn("評価盤エディタを作れませんでした", e);
 }
-const editorReady = fetch(new URL("./othello-AI.js", import.meta.url))
-  .then((r) => r.text())
-  .then((t) => {
-    editor.setValue(t);
-    editor.clearHistory(); // 読み込み直後に「元に戻す」を押しても、空にならないように
-  })
-  .catch(() => setNotice("AIのひな形（othello-AI.js）を読み込めませんでした。"));
+
+// 自分のAIの、自動保存・共有リンク・ひな形に戻す。
+//   読み込む順番：共有リンク → 自動保存 → ひな形。読み込みが終わるまで（editorReady）、AIは「自分のAI」を使わない。
+//   共有リンクのコードは、エディタに読み込むだけ（実行はしない）。
+let templateCode = "";
+const autosave = createAutosave(window.localStorage);
+try {
+  createShareBar({
+    mountBefore: heatmap ? heatmap.root : editor.getWrapperElement(),
+    getShareUrl: () => buildShareUrl(editor.getValue(), location.origin + location.pathname + location.search),
+    onReset() {
+      if (!confirm("いまのコードは消えて、ひな形に戻ります。よろしいですか？")) return false;
+      editor.setValue(templateCode);
+      editor.clearHistory();
+      autosave.clear();
+      return true;
+    },
+  });
+} catch (e) {
+  console.warn("共有リンクのボタンを作れませんでした", e);
+}
+
+const editorReady = (async () => {
+  try {
+    templateCode = await (await fetch(new URL("./othello-AI.js", import.meta.url))).text();
+  } catch (e) {
+    setNotice("AIのひな形（othello-AI.js）を読み込めませんでした。");
+    return;
+  }
+  const payload = payloadFromHash(location.hash);
+  const shared = payload === null ? null : await decodeShare(payload);
+  const saved = autosave.load();
+  const { code, from } = chooseInitialCode({
+    template: templateCode,
+    shared,
+    saved,
+    // 保存してある自分のAIを、上書きしてよいか確かめる
+    confirmOverwrite: () => confirm("共有リンクのAIを読み込みます。いま保存されている、あなたのAIは上書きされます。よろしいですか？"),
+  });
+  editor.setValue(code);
+  editor.clearHistory(); // 読み込み直後に「元に戻す」を押しても、空にならないように
+  if (payload !== null) history.replaceState(null, "", location.pathname + location.search); // リンクの #... は、読み込んだら消す
+  if (from === "shared") {
+    // 共有リンクのコードは、確認してから使ってもらう：黒・白を「人間」に戻して、AIが勝手に動かないようにする
+    document.Preference.black_role.value = "0";
+    document.Preference.white_role.value = "0";
+    applySettings();
+    gen++;
+    gameRunner.cancel();
+    thinking = false;
+    setNotice("共有リンクのAIを読み込みました。まだ動かしていません。内容を確認してから、「自分のAI」を選んで使ってください。", "share");
+  } else if (shared && !shared.ok) {
+    setNotice(`共有リンクを読み込めませんでした（${shared.message}）。`, "share");
+  } else if (from === "saved") {
+    setNotice("前回の、自分のAIのコードを読み込みました（ひな形に戻すときは「ひな形に戻す」）。", "share");
+  }
+  // 保存は、読み込みが終わってから始める（空のエディタで、保存してあるコードを上書きしないため）
+  let saveTimer = null;
+  editor.on("change", () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => autosave.save(editor.getValue(), templateCode), 500);
+  });
+})();
 
 // ---------------------------------------------------------------- 描画
 function layout() {
@@ -326,7 +384,11 @@ async function requestMove(role, pos, myGen) {
     setNotice(`${label}：${why} かわりにランダムな手を打ちました。`, role);
     return { idx: legal[Math.floor(Math.random() * legal.length)] };
   };
-  if (role === "original") await editorReady;
+  if (role === "original") {
+    await editorReady;
+    // 共有リンクのコードを読み込んだときは、黒・白が「人間」に戻される（世代が変わる）。そのコードは動かさない。
+    if (myGen !== gen) return null;
+  }
   const req = { kind: role === "original" ? "code" : "sample", name: role, code: role === "original" ? editor.getValue() : undefined, board: toNested(pos.board), turn: pos.turn, seed: randomSeed() };
   const res = await gameRunner.run(req);
   if (myGen !== gen) return null; // 待っている間に、設定の変更などで対局が変わった。古い結果は捨てる

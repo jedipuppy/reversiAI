@@ -547,3 +547,41 @@ canvas {
 .hm-warn {
   color: var(--coral-2);
 }
+
+/* 自分のAIの、共有リンク・ひな形に戻すボタン（lesson/panels.js） */
+.lesson-bar {
+  margin-bottom: 0.6rem;
+}
+.lesson-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+.lesson-bar .btn-sm {
+  padding: 0.25rem 0.8rem;
+  font-size: 0.82rem;
+}
+.lesson-bar-msg {
+  font-size: 0.85em;
+  color: var(--rose-2);
+}
+.lesson-bar-note {
+  margin-top: 0.3rem;
+  font-size: 0.78em;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.lesson-url {
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.78em;
+  border: 1px solid var(--ink-4);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+.lesson-url[hidden] {
+  display: none;
+}

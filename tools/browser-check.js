@@ -133,7 +133,15 @@
   const before = cm.getValue();
   cells[0].value = "999"; cells[0].dispatchEvent(new Event("change", { bubbles: true })); await sleep(150);
   rec("heatmap-readonly", ro && cm.getValue() === before, "");
-  cm.setValue(template); await sleep(350);
+  cm.setValue(template); await sleep(900);
+
+  // 9) 自動保存：変えると保存され、ひな形に戻すと消える（ひな形のままのときは、保存されない）
+  const KEY = "kaduo.reversiAI.v1.code";
+  rec("autosave-template-not-saved", localStorage.getItem(KEY) === null, "");
+  cm.setValue("// 保存のテスト\n" + template); await sleep(900);
+  rec("autosave-saves", (localStorage.getItem(KEY) || "").startsWith("// 保存のテスト"), "");
+  cm.setValue(template); await sleep(900);
+  rec("autosave-cleared-at-end", localStorage.getItem(KEY) === null, String(localStorage.getItem(KEY)).slice(0, 20));
 
   const failed = Object.entries(checks).filter(([, v]) => !v.ok).map(([k]) => k);
   return { ok: failed.length === 0, failed, checks };
