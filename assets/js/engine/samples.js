@@ -11,11 +11,31 @@ import {
   copyDeep as cp,
 } from "./legacy.js";
 
+// 授業用の「調整つまみ」。サンプルAIの強さを変えたいときは、ここの数字を変える。
+// V1_PARAMS は v1（昔のコード）の値で、tests/oracle.test.mjs が v1 と照合するときに使う。
+// PARAMS が、実際に使われる値。v1 との違いは AI4 の ENDGAMEPHASE だけ（下の説明）。
+export const V1_PARAMS = Object.freeze({
+  AI1: { Factor_NumOfDiscs: 1 },
+  AI3: { Factor_NumOfOpeness: -1 },
+  AI4: { ENDGAMEPHASE: 7, Factor_NumOfOpeness: -0.2 },
+  AI5: { ENDGAMEPHASE: 8, DEPTH: 3 },
+  AI6: { ENDGAMEPHASE: 11, DEPTH: 4 },
+});
+export const PARAMS = {
+  AI1: { ...V1_PARAMS.AI1 },
+  AI3: { ...V1_PARAMS.AI3 },
+  // AI4：完全読みを始める空きマス数を 7 → 11 に変えた。v1 では、バグ修正で AI3 が強くなって AI4 と互角になったため
+  // （直接対戦の AI4 の勝率 0.54）。11 にすると AI3 に対して約0.73、AI5 には約0.13 で、AI1〜AI5 が強さの順に並ぶ。
+  AI4: { ...V1_PARAMS.AI4, ENDGAMEPHASE: 11 },
+  AI5: { ...V1_PARAMS.AI5 },
+  AI6: { ...V1_PARAMS.AI6 },
+};
+
 const argmax = (list) => list.indexOf(Math.max.apply(null, list));
 const argmin = (list) => list.indexOf(Math.min.apply(null, list));
 
 export function AI1(board, turn) {
-  const Factor_NumOfDiscs = 1;
+  const { Factor_NumOfDiscs } = PARAMS.AI1;
   const eval_board = [
     [1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1],
@@ -52,7 +72,7 @@ export function AI2(board, turn) {
 }
 
 export function AI3(board, turn) {
-  const Factor_NumOfOpeness = -1;
+  const { Factor_NumOfOpeness } = PARAMS.AI3;
   const movelist = MovelistFunc(cp(board), turn);
   const eval_list = [];
   const eval_board = [
@@ -83,8 +103,7 @@ function endgameExact(board, turn) {
 }
 
 export function AI4(board, turn) {
-  const ENDGAMEPHASE = 7; // 完全読みを始める空きマス数
-  const Factor_NumOfOpeness = -0.2; // 開放度を重視する度合い
+  const { ENDGAMEPHASE, Factor_NumOfOpeness } = PARAMS.AI4; // 完全読みを始める空きマス数、開放度を重視する度合い
   const [, , numSpace] = CountStone(board);
   if (numSpace <= ENDGAMEPHASE) return endgameExact(board, turn);
 
@@ -106,8 +125,7 @@ export function AI4(board, turn) {
 }
 
 export function AI5(board, turn) {
-  const ENDGAMEPHASE = 8; // 完全読みを始める空きマス数
-  const DEPTH = 3; // 序中盤の読みの深さ
+  const { ENDGAMEPHASE, DEPTH } = PARAMS.AI5; // 完全読みを始める空きマス数、序中盤の読みの深さ
   const [, , numSpace] = CountStone(cp(board));
   if (numSpace <= ENDGAMEPHASE) return endgameExact(board, turn);
 
@@ -125,8 +143,7 @@ export function AI5(board, turn) {
 
 // 隠しの AI6（画面の選択肢にはない）：αβ法で先を読む。
 export function AI6(board, turn) {
-  const ENDGAMEPHASE = 11; // 完全読みを始める空きマス数
-  const DEPTH = 4; // 序中盤の読みの深さ
+  const { ENDGAMEPHASE, DEPTH } = PARAMS.AI6; // 完全読みを始める空きマス数、序中盤の読みの深さ
   const [, , numSpace] = CountStone(cp(board));
   const movelist = MovelistFunc(cp(board), turn);
   // 開放度の小さい手から調べる（同じ開放度なら元の順番のまま）。評価値は元の並びで返す。

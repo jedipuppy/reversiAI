@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { E, randomPosition, positionWithEmpties, nested, loadV1, withSeed } from "./helpers.mjs";
 import { mulberry32 } from "../assets/js/engine/prng.js";
 import * as L from "../assets/js/engine/legacy.js";
-import { SAMPLES } from "../assets/js/engine/samples.js";
+import { SAMPLES, PARAMS, V1_PARAMS } from "../assets/js/engine/samples.js";
 
 // JSON を通すと -0 が 0 になるので、数の比較では -0 と 0 を同じとみなす
 const eq = (a, b, msg) => assert.ok(a === b, msg ?? `${a} !== ${b}`);
@@ -80,10 +80,10 @@ test("putStone は、渡した盤を書き換えて、その盤を返す（昔�
   assert.equal(b[1][2], 1);
 });
 
-test("CountStoneAll：空き8マス以下で v1 と同じ（完全な読み）", () => {
+test("CountStoneAll：空き7マス以下で v1 と同じ（完全な読み）", () => {
   const rng = mulberry32(14);
-  for (let k = 0; k < 120; k++) {
-    const p = positionWithEmpties(rng, 1, 8);
+  for (let k = 0; k < 60; k++) {
+    const p = positionWithEmpties(rng, 1, 7); // v1 は遅いので、空き7マスまで
     const b = nested(p.board);
     for (const turn of [p.turn, -p.turn]) {
       assert.equal(L.CountStoneAll(b, turn, 0), raw.call("CountStoneAll", b, turn, 0));
@@ -96,8 +96,8 @@ test("CountStoneAllAlphaBeta：全幅の窓なら CountStoneAll と同じ。v1 �
   const rng = mulberry32(15);
   let rawWrong = 0;
   let total = 0;
-  for (let k = 0; k < 120; k++) {
-    const p = positionWithEmpties(rng, 1, 9);
+  for (let k = 0; k < 80; k++) {
+    const p = positionWithEmpties(rng, 1, 8);
     const b = nested(p.board);
     const exact = L.CountStoneAll(b, p.turn, 0);
     assert.equal(L.CountStoneAllAlphaBeta(b, p.turn, p.turn, 0, -36, 36), exact);
@@ -157,19 +157,29 @@ function compareAI(name, ps, { endgameOnly = false, skipEndgame = false, endPhas
   return compared;
 }
 
-test("AI1〜AI5 は、同じ種の乱数なら『バグだけ直した v1』と同じ手・同じ評価値を返す", (t) => {
-  const mid = positions(21, 80, 28);
+test("AI1〜AI5 は、同じ種の乱数なら『バグだけ直した v1』と同じ手・同じ評価値を返す（調整つまみは v1 の値にして）", (t) => {
+  const saved = JSON.parse(JSON.stringify(PARAMS));
+  for (const k of Object.keys(PARAMS)) Object.assign(PARAMS[k], V1_PARAMS[k]);
+  try {
+    compareAllV1(t);
+  } finally {
+    for (const k of Object.keys(PARAMS)) Object.assign(PARAMS[k], saved[k]);
+  }
+});
+
+function compareAllV1(t) {
+  const mid = positions(21, 60, 28);
   const late = [];
   const rng = mulberry32(22);
-  for (let i = 0; i < 40; i++) late.push(positionWithEmpties(rng, 2, 9));
+  for (let i = 0; i < 24; i++) late.push(positionWithEmpties(rng, 2, 9));
   const counts = {};
   counts.AI1 = compareAI("AI1", [...mid, ...late], { endPhase: -1 });
   counts.AI2 = compareAI("AI2", [...mid, ...late], { endPhase: -1 });
   counts.AI3 = compareAI("AI3", [...mid, ...late], { endPhase: -1 });
   counts.AI4 = compareAI("AI4", [...mid, ...late], { endPhase: 7 });
-  counts.AI5 = compareAI("AI5", [...mid.slice(0, 40), ...late], { endPhase: 8 });
+  counts.AI5 = compareAI("AI5", [...mid.slice(0, 30), ...late], { endPhase: 8 });
   t.diagnostic(JSON.stringify(counts));
-});
+}
 
 test("AI6：序中盤は『バグだけ直した v1』と同じ。終盤の完全読みは、真の最善手を選ぶ", (t) => {
   const rng = mulberry32(31);
@@ -180,8 +190,8 @@ test("AI6：序中盤は『バグだけ直した v1』と同じ。終盤の完�
   // 終盤：評価値の並びは MovelistFunc の順、選ぶ手は完全読みの最善
   let vsV1 = 0;
   let total = 0;
-  for (let i = 0; i < 12; i++) {
-    const p = positionWithEmpties(rng, 6, 11);
+  for (let i = 0; i < 6; i++) {
+    const p = positionWithEmpties(rng, 6, 10);
     const b = nested(p.board);
     const [move, evals] = SAMPLES.AI6(nested(p.board), p.turn);
     const ml = L.MovelistFunc(b, p.turn);

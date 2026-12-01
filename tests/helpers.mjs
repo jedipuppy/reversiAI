@@ -25,7 +25,9 @@ export function randomPosition(rng, plies) {
 // 空きマスが minEmpty〜maxEmpty の局面をランダムに作る
 export function positionWithEmpties(rng, minEmpty, maxEmpty) {
   for (let tries = 0; tries < 1000; tries++) {
-    const p = randomPosition(rng, 36 - minEmpty - Math.floor(rng() * (maxEmpty - minEmpty + 1)));
+    // 初期局面は4石なので、パスがなければ「空きマス = 32 − 打った手数」
+    const target = minEmpty + Math.floor(rng() * (maxEmpty - minEmpty + 1));
+    const p = randomPosition(rng, 32 - target);
     const e = E.count(p.board)[2];
     if (!p.over && e >= minEmpty && e <= maxEmpty) return p;
   }
