@@ -1,4 +1,4 @@
-// 評価盤のエディタ：6×6のマスの点数を、ヒートマップのような表で編集すると、コードの eval_board の数字が書き換わる。
+// 評価盤のエディタ：6×6のマスの点数を、ヒートマップのような表で編集すると、コードの boardScore の数字が書き換わる。
 // コードを直接直しても、表に反映される（双方向）。
 //
 // 守っていること：
@@ -31,12 +31,12 @@ export function cellColor(v, maxAbs) {
 }
 
 const READONLY_MESSAGES = {
-  none: "コードに eval_board が見つからないので、ここからは編集できません。",
-  multiple: "eval_board がコードの中で何度も書き換えられている（if で切り替えている）ので、ここからは編集できません。コードを直接直してください。",
-  shape: "eval_board が 6行×6列の数字の並びになっていないので、ここからは編集できません。",
-  unexpected: "eval_board に、数字以外のものが入っているので、ここからは編集できません。",
-  unterminated: "eval_board のかっこが閉じていないので、ここからは編集できません。",
-  fullwidth: "eval_board に全角の数字や記号が入っているので、ここからは編集できません。",
+  none: "コードに boardScore が見つからないので、ここからは編集できません。",
+  multiple: "boardScore がコードの中で何度も書き換えられている（if で切り替えている）ので、ここからは編集できません。コードを直接直してください。",
+  shape: "boardScore が 6行×6列の数字の並びになっていないので、ここからは編集できません。",
+  unexpected: "boardScore に、数字以外のものが入っているので、ここからは編集できません。",
+  unterminated: "boardScore のかっこが閉じていないので、ここからは編集できません。",
+  fullwidth: "boardScore に全角の数字や記号が入っているので、ここからは編集できません。",
 };
 
 function el(tag, className, text) {
@@ -68,7 +68,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
   factor.type = "text";
   factor.inputMode = "text";
   factor.autocomplete = "off";
-  factor.setAttribute("aria-label", "返す石の数の係数（Factor_NumOfDiscs）");
+  factor.setAttribute("aria-label", "返す石の数の係数（flipFactor）");
   factorWrap.appendChild(factor);
   controls.append(symLabel, factorWrap);
 
@@ -110,7 +110,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
   function refresh() {
     const code = editor.getValue();
     const tb = findEvalBoard(code);
-    const f = findNumberVar(code, "Factor_NumOfDiscs");
+    const f = findNumberVar(code, "flipFactor");
     // 係数
     if (f.ok) {
       factor.disabled = false;
@@ -136,7 +136,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
       c.style.background = cellColor(v, maxAbs);
       c.classList.remove("hm-bad");
     });
-    setReadOnly(false, f.ok ? "" : f.reason === "multiple" ? "係数（Factor_NumOfDiscs）は、コードの中で何度も変えられているので、ここからは変えられません。" : "");
+    setReadOnly(false, f.ok ? "" : f.reason === "multiple" ? "係数（flipFactor）は、コードの中で何度も変えられているので、ここからは変えられません。" : "");
   }
 
   // 表 → コード：数字の部分だけを置き換える。1回の操作として、元に戻せる。
@@ -195,7 +195,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
 
   factor.addEventListener("change", () => {
     const v = parseNumberInput(factor.value);
-    const f = findNumberVar(editor.getValue(), "Factor_NumOfDiscs");
+    const f = findNumberVar(editor.getValue(), "flipFactor");
     if (Number.isNaN(v) || !f.ok) {
       msg.textContent = "係数には、数字（例：1、-2、0.5）を入れてください。";
       msg.classList.add("hm-warn");

@@ -7,42 +7,31 @@
 // 組み合わせを順に試して、いま返ってきた評価値を再現できる組み合わせを使う。
 import { engine } from "../game.js";
 import { findEvalBoard, findAllEvalBoards, findNumberVar, findAllNumberVars } from "./code-parse.js";
-import { SAMPLE_MODELS } from "../engine/samples.js";
 
-// AIの評価値には、0以上0.1未満の乱数が足されている（同点のときにランダムに選ぶため）
-const NOISE_MAX = 0.1;
+// 点数には、乱数は足されていない（同点のときだけ、bestMove がランダムに選ぶ）。計算のわずかな誤差だけ許す
+const NOISE_MAX = 0;
 const EPS = 1e-6;
 const MAX_COMBINATIONS = 64;
 
 const TERM_KINDS = {
-  Factor_NumOfDiscs: { key: "flips", label: "返す石の数×係数" },
-  Factor_NumOfOpeness: { key: "openness", label: "開放度×係数" },
+  flipFactor: { key: "flips", label: "返す石の数×係数" },
+  opennessFactor: { key: "openness", label: "開放度×係数" },
 };
-const KIND_LABELS = { flips: "返す石の数×係数", openness: "開放度×係数" };
 
 const REASONS = {
-  none: "評価表（eval_board）が見つからないので、内訳は出せません。",
+  none: "評価表（boardScore）が見つからないので、内訳は出せません。",
   multiple: "評価表や係数が、コードの中で何度も書き換えられていて、どの組み合わせか決められないので、内訳は出せません。",
   shape: "評価表が 6×6 の数字の並びになっていないので、内訳は出せません。",
   fullwidth: "評価表に全角の数字や記号が入っているので、内訳は出せません。",
   unexpected: "評価表や係数に、数字以外（式など）が入っているので、内訳は出せません。",
   unterminated: "評価表のかっこが閉じていないので、内訳は出せません。",
-  mismatch: "このAIの評価値は「盤面の点＋係数×返す石の数」の形になっていない（または、終盤の完全読みなど）ので、内訳は出せません。",
-  noeval: "このAIは、評価値のリストを返していないので、内訳は出せません。",
+  mismatch: "このAIの点数は「盤面の点＋係数×返す石の数＋係数×開放度」の形になっていない（先読みや、終盤の読み切りなど）ので、内訳は出せません。",
+  noeval: "このAIは、手に score をつけていないので、内訳は出せません。",
 };
 const fail = (reason) => ({ ok: false, reason, message: REASONS[reason] || REASONS.mismatch });
 
 // 試してみる「モデル」（評価表と係数の組み合わせ）のリスト。{ ok: true, models: [...] } か { ok: false, ... }
 function modelsFor(source, board) {
-  if (source.type === "sample") {
-    const m = SAMPLE_MODELS[source.name];
-    if (!m) return fail("mismatch");
-    if (m.exactAtEmpties && engine.count(board)[2] <= m.exactAtEmpties()) return fail("mismatch");
-    return {
-      ok: true,
-      models: [{ table: m.table, terms: m.terms.map((t) => ({ kind: t.kind, label: KIND_LABELS[t.kind], factor: t.factor() })) }],
-    };
-  }
   const code = source.code;
   // 評価表：1つなら、それ。複数あれば、すべて候補にする。
   let tables;

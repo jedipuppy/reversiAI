@@ -1,8 +1,10 @@
+// 自分のAI：打てる手のそれぞれに「点数」をつけて、いちばん点数の高い手を打ちます。
+
 //----------------------
-//調整する項目
+// 調整する項目
 //----------------------
-let Factor_NumOfDiscs = 1; //返す石の数をどれぐらい重要視するか（0以上の場合は多く返したがる。0以下だと少なく返したがる。）
-let eval_board = [ //盤面のそれぞれの位置の価値を設定（大きい数字なほど優先して打つようになる）
+// 盤のそれぞれの場所の点数（大きいほど、優先して打つようになる）。左上が A1
+const boardScore = [
     [1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1],
@@ -10,20 +12,20 @@ let eval_board = [ //盤面のそれぞれの位置の価値を設定（大き�
     [1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1]
 ];
+// 返せる石の数を、どれぐらい大事にするか（プラスなら、たくさん返したがる。マイナスなら、少なく返したがる）
+const flipFactor = 1;
 
 //----------------------
-//以下は触る必要はありません
+// 以下は、考え方のもと
 //----------------------
-//評価値の計算
-let movelist = MovelistFunc(board.copy(), turn); //置ける場所のリストを取得
-let eval_list = []; //評価値リストを初期化
-for (let i = 0; i < movelist.length; i++) { //評価値をeval_listに詰める
-    eval_list.push(
-        eval_board[movelist[i][0]][movelist[i][1]] +
-        Factor_NumOfDiscs * movelist[i][2] +
-        Math.random() * 0.1
-    );
+// game は、いまの局面です。いつも「いま打つ自分」から見ています（自分の石 = 1、相手の石 = -1、空き = 0）。
+//   game.moves  ... 打てる手の一覧（move.row 行、move.col 列、move.flips 返せる石の数、move.openness 開放度）
+//   game.empties ... 空きマスの数
+function chooseMove(game) {
+    // 打てる手のそれぞれに、点数（score）をつける
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col] + flipFactor * move.flips;
+    }
+    // いちばん点数の高い手を返す（同じ点数なら、ランダム）
+    return bestMove(game.moves);
 }
-best_move_index = eval_list.indexOf(Math.max.apply(null, eval_list)); //一番評価値が高いindexを選ぶ
-best_move_array = [movelist[best_move_index][0], movelist[best_move_index][1]]; //一番評価値が高い手を選ぶ
-return_arr = [best_move_array, eval_list]; //評価値の高い手と評価値リストを返す

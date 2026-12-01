@@ -1,4 +1,4 @@
-// 生徒のコードから、評価盤（eval_board）と係数（Factor_...）を読み取る。
+// 生徒のコードから、評価盤（boardScore）と係数（Factor）を読み取る。
 //   読み取れないとき・同じ名前が何度も出てくるとき（授業で教える if 文で表を切り替える書き方など）は、
 //   { ok: false, reason } を返す。呼び出し側は、その場合コードを書き換えず、読み取り専用にする。
 //   書き換えるときは、数字の部分だけを置き換える（コメント・空白・並び方はそのまま）。
@@ -103,14 +103,14 @@ function parseTableAt(code, open, size) {
 
 function evalBoardOpens(code) {
   const masked = maskCode(code);
-  const re = /\beval_board\s*=\s*\[/g;
+  const re = /\bboardScore\s*=\s*\[/g;
   const opens = [];
   let m;
   while ((m = re.exec(masked))) opens.push(m.index + m[0].length - 1);
   return opens;
 }
 
-// "eval_board = [ ... ]" の6×6の表を読む（コメントの中は数えない）。
+// "boardScore = [ ... ]" の6×6の表を読む（コメントの中は数えない）。
 // 成功: { ok: true, matrix, cells: [{ from, to, value }]（36個） }。表が複数あるときは { ok: false, reason: "multiple" }。
 export function findEvalBoard(code, size = 6) {
   const opens = evalBoardOpens(code);
@@ -132,7 +132,7 @@ export function findAllEvalBoards(code, size = 6) {
   return { ok: true, tables };
 }
 
-// "let Factor_NumOfDiscs = 1;" のような、数字ひとつの変数を探す。
+// "let flipFactor = 1;" のような、数字ひとつの変数を探す。
 // 同じ名前への代入が複数あるときは multiple（コメントの中の代入は数えない）。
 export function findNumberVar(code, name) {
   const masked = maskCode(code);
