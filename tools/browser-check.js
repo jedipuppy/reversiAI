@@ -149,6 +149,14 @@
   loadRec("");
   rec("review-clears", !rv.querySelector("svg"), "");
 
+  // 8c) 範囲外の座標（[0, 8] は、x*6+y だと C2 になってしまう）：打てた手として扱わず、「盤の外」と知らせる
+  set("0", "original", 1); restart(); loadRec("");
+  cm.setValue("return_arr = [[0, 8], [1, 2, 3, 4]];\n");
+  pickLegal(); await sleep(500);
+  rec("out-of-board-move", /盤の外/.test(notice()), notice().slice(0, 40));
+  cm.setValue(template); set("0", "0", 1); restart(); loadRec("");
+  await sleep(900); // 自動保存は、書き換えの0.5秒後に走る。ひな形に戻った分が、保存を消すのを待つ
+
   // 9) 自動保存：変えると保存され、ひな形に戻すと消える（ひな形のままのときは、保存されない）
   const KEY = "kaduo.reversiAI.v1.code";
   rec("autosave-template-not-saved", localStorage.getItem(KEY) === null, "");

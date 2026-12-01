@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>AI大会 ─ リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="assets/vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="assets/css/style.css?v=20261201" />
+    <link rel="stylesheet" href="assets/css/tournament.css?v=1" />
+    <script src="assets/vendor/jquery.slim.min.js"></script>
+    <script src="assets/vendor/popper.min.js"></script>
+    <script src="assets/vendor/bootstrap.min.js"></script>
+  </head>
+  <body class="bg-black">
+    <header>
+      <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+        <a class="navbar-brand" href="index.html">リバーシAIをつくろう</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="メニュー">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarCollapse">
+          <ul class="navbar-nav mr-auto">
+            <li class="nav-item"><a class="nav-link" href="index.html">AI作成</a></li>
+            <li class="nav-item active"><a class="nav-link" href="tournament.html">大会</a></li>
+            <li class="nav-item"><a class="nav-link" href="instruction/">使い方</a></li>
+            <li class="nav-item"><a class="nav-link" href="example/">実施例</a></li>
+          </ul>
+        </div>
+      </nav>
+    </header>
+
+    <main role="main" class="tn-main">
+      <h1 class="tn-title">AI大会</h1>
+      <p class="tn-lead">
+        みんなのAIを総当たりで戦わせて、勝率の表と順位を出します。サーバーは使わず、この画面の中だけで動きます。
+        自分のAIが、どの相手に強くて、どの相手に弱いかを、表で見られます。
+      </p>
+
+      <section class="tn-card" aria-labelledby="h-entries">
+        <h2 id="h-entries" class="tn-h">1. 参加するAI <span id="entry-count" class="tn-count"></span></h2>
+        <div class="tn-row">
+          <fieldset class="tn-fieldset">
+            <legend>サンプルAI</legend>
+            <div id="sample-list" class="tn-checks"></div>
+          </fieldset>
+          <fieldset class="tn-fieldset">
+            <legend>このブラウザの、自分のAI</legend>
+            <label class="tn-check"><input type="checkbox" id="use-mine" /> 参加させる</label>
+            <input type="text" id="mine-name" class="tn-input" value="自分のAI" maxlength="24" aria-label="自分のAIの名前" />
+            <div id="mine-note" class="tn-note"></div>
+          </fieldset>
+        </div>
+
+        <fieldset class="tn-fieldset">
+          <legend>友だちのAI（共有リンクを貼る）</legend>
+          <textarea id="links" class="tn-input tn-textarea" rows="5" placeholder="1行に1人。「名前 共有リンク」の形で貼ってください。&#10;例：たろう https://…/index.html#ai=1z.…"></textarea>
+          <div class="tn-actions">
+            <button type="button" id="add-links" class="btn btn-secondary btn-sm">リンクを読み込む</button>
+            <label class="btn btn-secondary btn-sm tn-file">.js ファイルを選ぶ<input type="file" id="add-files" accept=".js,.txt,text/javascript,text/plain" multiple hidden /></label>
+            <span id="add-msg" class="tn-msg" role="status"></span>
+          </div>
+          <p class="tn-note">共有リンクのコードは、<b>「大会を始める」を押すまで動きません</b>。コードは、それぞれ別の Worker の中で動きます（ほかの人のAIとは、変数も共有しません）。</p>
+        </fieldset>
+
+        <div id="entry-list" class="tn-entries" aria-live="polite"></div>
+        <div class="tn-actions">
+          <button type="button" id="export-entries" class="btn btn-secondary btn-sm">参加者を保存（ファイル）</button>
+          <label class="btn btn-secondary btn-sm tn-file">参加者を読み込む<input type="file" id="import-entries" accept=".json,application/json" hidden /></label>
+          <button type="button" id="clear-entries" class="btn btn-secondary btn-sm">貼り付けたAIを全部消す</button>
+        </div>
+      </section>
+
+      <section class="tn-card" aria-labelledby="h-settings">
+        <h2 id="h-settings" class="tn-h">2. 設定</h2>
+        <div class="tn-grid">
+          <label>ラウンド数
+            <input type="number" id="s-rounds" class="tn-input" min="1" max="200" value="10" />
+            <span class="tn-hint">1ラウンドで、全員が全員と、先手・後手を入れ替えて2局。</span>
+          </label>
+          <label>最初のランダムな手数
+            <input type="number" id="s-opening" class="tn-input" min="0" max="12" value="4" />
+            <span class="tn-hint">毎回同じ手を打つAIでも、違う対局になります。同じ組の2局は、同じ開局から。</span>
+          </label>
+          <label>1手の制限時間
+            <select id="s-limit" class="tn-input">
+              <option value="300">0.3秒</option>
+              <option value="1000" selected>1秒</option>
+              <option value="3000">3秒</option>
+            </select>
+            <span class="tn-hint">超えたら「時間切れ」。</span>
+          </label>
+          <label>失敗したときの扱い
+            <select id="s-policy" class="tn-input">
+              <option value="random" selected>ランダムな手で続ける</option>
+              <option value="forfeit">その対局は、負け</option>
+            </select>
+            <span class="tn-hint">時間切れ・エラー・打てない場所を返したとき。</span>
+          </label>
+          <label>失格にする、時間切れの回数
+            <input type="number" id="s-timeouts" class="tn-input" min="1" max="1000" value="8" />
+            <span class="tn-hint">無限ループのAIで、大会が終わらなくなるのを防ぎます。</span>
+          </label>
+          <label>失格にする、失敗の回数（合計）
+            <input type="number" id="s-failures" class="tn-input" min="1" max="10000" value="30" />
+          </label>
+          <label>同時に進める対局の数
+            <input type="number" id="s-concurrent" class="tn-input" min="1" max="32" value="2" />
+            <span class="tn-hint" id="concurrent-hint"></span>
+          </label>
+          <label>乱数の種
+            <input type="number" id="s-seed" class="tn-input" min="0" max="4294967295" value="1" />
+            <span class="tn-hint">同じ種なら、同じ割り振りと開局です。ただし、時間切れが起きたときや、乱数以外の状態を持つAIでは、結果が同じにならないことがあります。</span>
+          </label>
+        </div>
+        <div class="tn-actions">
+          <button type="button" id="start" class="btn btn-primary">大会を始める</button>
+          <button type="button" id="stop" class="btn btn-secondary" disabled>止める</button>
+          <span id="plan-msg" class="tn-msg"></span>
+        </div>
+        <div class="tn-progress" id="progress-wrap" hidden>
+          <div class="progress"><div id="progress-bar" class="progress-bar" role="progressbar" style="width: 0%"></div></div>
+          <div id="progress-text" class="tn-note" role="status"></div>
+        </div>
+        <div id="run-warn" class="tn-warn" hidden role="alert"></div>
+      </section>
+
+      <section class="tn-card" id="results" aria-labelledby="h-results" hidden>
+        <h2 id="h-results" class="tn-h">3. 結果</h2>
+        <p id="results-note" class="tn-note"></p>
+        <div class="tn-scroll"><table id="standings" class="tn-table"></table></div>
+        <p class="tn-note">順位は<b>得点</b>（勝ち1、引き分け0.5）で決めています。レーティングは参考の列で、全部の対局をまとめて計算した強さの目安です（1000が平均的。400点の差で、勝ちやすさが10倍）。</p>
+
+        <h3 class="tn-h3">勝率の表（行の人から見た、列の人との成績。「勝-分-負」）</h3>
+        <div class="tn-scroll"><table id="matrix" class="tn-table tn-matrix"></table></div>
+        <div id="upsets"></div>
+
+        <details class="tn-details">
+          <summary>対局の一覧と、棋譜（主ページの「棋譜を読み込む」に貼って、振り返れます）</summary>
+          <div class="tn-scroll"><table id="games" class="tn-table"></table></div>
+        </details>
+        <div class="tn-actions">
+          <button type="button" id="copy-table" class="btn btn-secondary btn-sm">順位表をコピー</button>
+          <span id="copy-msg" class="tn-msg" role="status"></span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="assets/js/tournament/page.js"></script>
+  </body>
+</html>

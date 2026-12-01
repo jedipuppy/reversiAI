@@ -31,8 +31,8 @@
             </li>
 
             <li class="nav-item">
-              <a class="nav-link" href="https://accel-kitchen.com/app/reversiAI/automatch/automatch.php"
-                >シミュレーション</a
+              <a class="nav-link" href="https://accel-kitchen.com/app/reversiAI/tournament.html"
+                >大会</a
               >
             </li>
 
