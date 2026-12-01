@@ -1,0 +1,13 @@
+# （任意）アプリの JS・CSS を、毎回「更新されていないか」確かめさせる（更新がなければ 304 で、すぐ終わる）。
+#
+# 理由：このサーバーは JS・CSS に Cache-Control / Expires を付けていなくて、Last-Modified だけで返している。
+#       その場合、ブラウザは「最終更新から今までの長さの1割」の間、確かめずに古いファイルを使うことがある。
+#       ES モジュールは、import で読み込むファイルが多いので、一部だけ古いファイルが残ると、ページ全体が動かなくなる。
+#       このファイルを置くと、授業の途中で更新しても、全員が最新のファイルになる。
+#
+# 使い方：assets/ フォルダに、このファイルを置く。mod_headers が使えないサーバーや、.htaccess が効かない設定では、無視される（害はない）。
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|html)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

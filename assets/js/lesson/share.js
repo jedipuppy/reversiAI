@@ -7,6 +7,9 @@
 // 自動保存：localStorage に、キーに名前の前置きを付けて保存する（同じサイトの、ほかのページと混ざらないように）。
 //   ひな形のままのときは、保存しない（消す）。localStorage が使えなくても、何も起きない。
 
+// 改行コードをそろえる（CRLF・CR → LF）。CodeMirror は LF で返すので、ひな形が CRLF のサーバーでも「ひな形のまま」を見分けられる。
+export const normalizeNewlines = (s) => String(s).replace(/\r\n?/g, "\n");
+
 export const MAX_CODE_CHARS = 20000;
 export const SHARE_PREFIX = "ai=";
 export const STORAGE_KEY = "kaduo.reversiAI.v1.code";

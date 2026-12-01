@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  encodeShare, decodeShare, payloadFromHash, buildShareUrl, createAutosave, chooseInitialCode, MAX_CODE_CHARS, STORAGE_KEY,
+  encodeShare, decodeShare, payloadFromHash, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines, MAX_CODE_CHARS, STORAGE_KEY,
 } from "../assets/js/lesson/share.js";
 
 const template = readFileSync(new URL("../assets/js/othello-AI.js", import.meta.url), "utf8");
@@ -123,4 +123,20 @@ test("自動保存：localStorage が使えなくても（例外）、何も起�
   assert.equal(a.load(), null);
   assert.equal(a.save("let a = 1;", template), false);
   assert.equal(a.clear(), false);
+});
+
+// 改行の文字は、バックスラッシュを使わずに作る（シェル経由で書くと、壊れやすいため）
+const LF = String.fromCharCode(10);
+const CR = String.fromCharCode(13);
+
+test("改行コード：CRLF のひな形でも、LF にそろえれば、エディタの中身と一致する（ひな形のまま保存しない）", () => {
+  const lf = "let a = 1;" + LF + "let b = 2;" + LF;
+  const crlf = lf.split(LF).join(CR + LF);
+  assert.notEqual(crlf, lf);
+  assert.equal(normalizeNewlines(crlf), lf);
+  assert.equal(normalizeNewlines("a" + CR + "b" + CR + LF + "c" + LF + "d"), ["a", "b", "c", "d"].join(LF));
+  const st = fakeStorage();
+  const a = createAutosave(st);
+  a.save(lf, normalizeNewlines(crlf)); // エディタは LF、ひな形は CRLF で来たのを、そろえたもの
+  assert.equal(st._m.size, 0, "ひな形のままは保存しない");
 });

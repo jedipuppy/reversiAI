@@ -5,7 +5,7 @@ import { toNested } from "./engine/legacy.js";
 import { AIRunner } from "./ai-runner.js";
 import { createBreakdownPanel, createShareBar, createReviewPanel } from "./lesson/panels.js";
 import { REVIEW_MAX_EMPTIES, reviewTargets, computeLosses, biggestLosses } from "./lesson/review.js";
-import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode } from "./lesson/share.js";
+import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines } from "./lesson/share.js";
 import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
 
@@ -164,13 +164,15 @@ try {
 
 const editorReady = (async () => {
   try {
-    templateCode = await (await fetch(new URL("./othello-AI.js", import.meta.url))).text();
+    // 改行は LF にそろえる（CodeMirror は LF で返す。ひな形が CRLF のサーバーでも、「ひな形のまま」を見分けるため）
+    templateCode = normalizeNewlines(await (await fetch(new URL("./othello-AI.js", import.meta.url))).text());
   } catch (e) {
     setNotice("AIのひな形（othello-AI.js）を読み込めませんでした。");
     return;
   }
   const payload = payloadFromHash(location.hash);
   const shared = payload === null ? null : await decodeShare(payload);
+  if (shared && shared.ok) shared.code = normalizeNewlines(shared.code);
   const saved = autosave.load();
   const { code, from } = chooseInitialCode({
     template: templateCode,
@@ -183,6 +185,9 @@ const editorReady = (async () => {
   editor.clearHistory(); // 読み込み直後に「元に戻す」を押しても、空にならないように
   if (payload !== null) history.replaceState(null, "", location.pathname + location.search); // リンクの #... は、読み込んだら消す
   if (from === "shared") {
+    // 受け入れたコードは、すぐ保存する（リンクの #... は消すので、保存しないと、再読み込みで失われる）。
+    // 保存してあった自分のAIの上書きは、上で確認済み。
+    autosave.save(code, templateCode);
     // 共有リンクのコードは、確認してから使ってもらう：黒・白を「人間」に戻して、AIが勝手に動かないようにする
     document.Preference.black_role.value = "0";
     document.Preference.white_role.value = "0";
@@ -351,7 +356,8 @@ function updatePassNotice() {
   const pos = cur();
   if (pos.passed) {
     // ほかのお知らせ（エラーなど）が出ているときは、それを消さない
-    if (!noticeSource || noticeSource === "pass") setNotice(`${pos.passed === 1 ? "黒" : "白"}は打てる場所がないので、パスしました。`, "pass");
+    // 「前回のコードを読み込みました」などの案内（share）は、パスのお知らせに譲る
+    if (!noticeSource || noticeSource === "pass" || noticeSource === "share") setNotice(`${pos.passed === 1 ? "黒" : "白"}は打てる場所がないので、パスしました。`, "pass");
   } else clearNoticeFrom("pass");
 }
 
@@ -363,6 +369,7 @@ function refresh() {
 
 // ---------------------------------------------------------------- 手を打つ
 function commit(next) {
+  clearNoticeFrom("share"); // 起動時の案内は、最初の1手で消す
   positions.length = cursor + 1; // 巻き戻した後に打ったら、そこから先は新しい枝になる
   positions.push(next);
   cursor = positions.length - 1;

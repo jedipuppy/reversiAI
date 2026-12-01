@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>リバーシAI 速さの測定</title>
     <link rel="stylesheet" href="assets/vendor/bootstrap.min.css" />
-    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="stylesheet" href="assets/css/style.css?v=20261201" />
     <style>
       body { padding-top: 24px; }
       pre#out { background: var(--paper); border: 1px solid var(--shade); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-size: 0.85rem; min-height: 8rem; }
@@ -106,6 +106,22 @@
         }
         say("    （* AI6 は、画面の選択肢にない隠しのAI）");
 
+        // 2b) 完全読みが始まる局面での1手（いちばん重くなる場面を、狙って測る）
+        say("\n[2b] 完全読みが始まる局面での1手（各20局面、Workerを通した時間）");
+        say("    AI    空き   平均(ms)  最悪(ms)");
+        for (const [name, e] of [["AI4", 11], ["AI4", 9], ["AI5", 8], ["AI5", 6], ["AI6", 11], ["AI6", 12]]) {
+          const times = [];
+          for (let i = 0; i < 20; i++) {
+            const p = position(rng, e);
+            t = performance.now();
+            const r = await runner.run({ kind: "sample", name, board: toNested(p.board), turn: p.turn, seed: 7 });
+            if (r.ok) times.push(performance.now() - t);
+          }
+          const worst = Math.max(...times);
+          if (name !== "AI6") worstSample = Math.max(worstSample, worst);
+          say(`    ${name}${name === "AI6" ? "*" : " "}  ${String(e).padStart(4)}  ${ms(times.reduce((a, b) => a + b, 0) / times.length).padStart(8)}  ${ms(worst).padStart(8)}`);
+        }
+
         // 3) 完全読み（振り返りで使う）：空きマス別
         say("\n[3] 完全読みの時間（振り返りで使う。空きマスごとに局面 10個）");
         say("    空き   中央値(ms)  最悪(ms)");
@@ -147,7 +163,7 @@
         runner.cancel();
 
         // まとめ
-        const pct = Math.round((worstSample / AI_TIME_LIMIT_MS) * 100);
+        const pct = ((worstSample / AI_TIME_LIMIT_MS) * 100).toFixed(1);
         const ok = worstSample < AI_TIME_LIMIT_MS * 0.5 && worstSolve12 < 5000;
         verdict.textContent = `サンプルAI1〜5の最悪の1手：${ms(worstSample)} ms（制限の ${pct}%）。完全読み（空き12マス）の最悪：${ms(worstSolve12)} ms。` + (ok ? " → この端末では、余裕があります。" : " → この端末では、余裕が小さいので、制限時間か、読み切る範囲を見直してください。");
         say("\n" + verdict.textContent);
