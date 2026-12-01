@@ -110,3 +110,8 @@ a.disabled {
   pointer-events: none;
   opacity: 0.5;
 }
+.tn-warn.tn-warn-soft {
+  background: var(--butter-pale);
+  color: var(--ink-2);
+  border-color: var(--butter);
+}

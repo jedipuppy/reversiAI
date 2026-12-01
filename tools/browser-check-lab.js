@@ -11,8 +11,8 @@
   window.addEventListener("error", (e) => errors.push(String(e.message)));
   window.addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
   const RW = window.Worker;
-  const w = { created: 0, terminated: 0 };
-  window.Worker = class extends RW { constructor(...a) { super(...a); w.created++; } terminate() { w.terminated++; return super.terminate(); } };
+  const w = { created: 0, terminated: 0, urls: [] };
+  window.Worker = class extends RW { constructor(...a) { super(...a); w.created++; w.urls.push(String(a[0])); } terminate() { w.terminated++; return super.terminate(); } };
 
   if (location.pathname.endsWith("lab.html")) {
     const waitIdle = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms && $("lab-stop").disabled === false) await sleep(100); };
@@ -25,6 +25,7 @@
     trainAI3.checked = false; trainAI3.dispatchEvent(new Event("change"));
     rec("overlap-cleared", !$("lab-start").disabled && $("lab-warn").hidden);
     // 3) 既定の設定で、最後まで動く（同じ種：2回で、同じコード）
+    $("lab-seed").value = "1";
     const runOnce = async () => { $("lab-start").click(); await waitIdle(60000); return { status: $("lab-status").textContent, code: $("lab-code").value, cells: document.querySelectorAll("#lab-heat div").length, lines: document.querySelectorAll("#lab-chart polyline").length, max: $("lab-slider").max, href: $("lab-open").href, openDisabled: $("lab-open").classList.contains("disabled") }; };
     const t0 = performance.now();
     const a = await runOnce();
@@ -38,7 +39,18 @@
     $("lab-gens").value = "200";
     $("lab-start").click(); await sleep(700); $("lab-stop").click(); await waitIdle(20000);
     const mid = Number($("lab-slider").max);
-    rec("stop-works", $("lab-status").textContent === "止めました。" && mid > 0 && mid < 200 && !$("lab-open").classList.contains("disabled"), `${$("lab-status").textContent} gens=${mid}`);
+    rec("stop-works", /^止めました/.test($("lab-status").textContent) && mid > 0 && mid < 200 && !$("lab-open").classList.contains("disabled"), `${$("lab-status").textContent} gens=${mid}`);
+    // 4b) AIサンプル4・5が訓練の相手にいると、遅いという注意が出る（始めることはできる）
+    const t4 = [...$("train-list").querySelectorAll("input")].find((i) => i.value === "AI4");
+    t4.checked = true; t4.dispatchEvent(new Event("change"));
+    rec("slow-opponent-note", !$("lab-warn").hidden && /10秒以上/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
+    t4.checked = false; t4.dispatchEvent(new Event("change"));
+    // 4c) 種を変えると、別のAIになる
+    $("lab-seed").value = "2"; $("lab-gens").value = "10";
+    const c = await runOnce();
+    $("lab-seed").value = "1";
+    const d = await runOnce();
+    rec("seed-changes-result", c.code !== d.code && c.code.length > 100, "");
     // 5) 対戦
     $("lab-opp").value = "AI1"; $("lab-match").click();
     for (let i = 0; i < 150 && $("lab-match").disabled; i++) await sleep(100);
@@ -61,6 +73,7 @@
     const noFail = !/失格|タイムアウト|エラー/.test($("games") ? $("games").innerText : "");
     rec("no-failures", noFail);
     rec("workers-all-terminated", w.created > 0 && w.created === w.terminated, JSON.stringify(w));
+    rec("nn-worker-preloads", w.urls.some((u) => u.includes("ml-worker.js?nn=1")) && w.urls.some((u) => u.includes("ml-worker.js") && !u.includes("nn=1")), JSON.stringify(w.urls.map((u) => u.split("/").pop())));
     for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2"]) { $("ml-" + n).checked = false; $("ml-" + n).dispatchEvent(new Event("change")); }
   }
   rec("no-page-errors", errors.length === 0, errors.join(" | "));

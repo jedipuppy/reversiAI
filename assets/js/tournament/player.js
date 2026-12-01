@@ -21,10 +21,16 @@ export class DisposableRunner extends AIRunner {
 
 // 機械学習のAI（MCTS・ネットワーク）を動かす Worker（生徒のコードを動かす ai-worker.js とは別）
 export const ML_WORKER_URL = new URL("../ml/ml-worker.js", import.meta.url);
+// ネットワーク（NN…）のときは、データを、Worker の準備のときに読み込ませる（?nn）
+export function mlWorkerUrl(name) {
+  const u = new URL(ML_WORKER_URL.href);
+  if (String(name).startsWith("NN")) u.searchParams.set("nn", "1");
+  return u;
+}
 
 // entry = { id, name, kind: "sample" | "code" | "ml", sampleName?, mlName?, code? }
 export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner } = {}) {
-  const make = makeRunner || ((t) => new DisposableRunner(entry.kind === "ml" ? { timeoutMs: t, workerUrl: ML_WORKER_URL } : { timeoutMs: t }));
+  const make = makeRunner || ((t) => new DisposableRunner(entry.kind === "ml" ? { timeoutMs: t, workerUrl: mlWorkerUrl(entry.mlName) } : { timeoutMs: t }));
   const runner = make(timeoutMs);
   const player = {
     id: entry.id,

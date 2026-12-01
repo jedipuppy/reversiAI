@@ -29,4 +29,13 @@ self.onmessage = async (e) => {
   }
 };
 
-self.postMessage({ type: "ready" });
+// ネットワークを使うときは、データ（約240KB）を、読み込んでから「準備できた」を知らせる（最初の1手の制限時間に、読み込みが入らないように）。
+// ネットワークを使う Worker は、URL に「?nn」が付く（player.js の mlWorkerUrl）。
+(async () => {
+  try {
+    if (new URL(self.location.href).searchParams.has("nn")) await loadModels();
+  } catch (err) {
+    // 読み込めなかったときは、最初の依頼のときに、エラーとして返る
+  }
+  self.postMessage({ type: "ready" });
+})();

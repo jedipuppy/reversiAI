@@ -21,7 +21,7 @@ const SAMPLES = ["AI1", "AI2", "AI3", "AI4", "AI5"];
 const sampleLabel = (n) => (n === "random" ? "ランダム" : "AIサンプル" + n.slice(2));
 const DEFAULT_TRAIN = ["AI1", "AI2"];
 const DEFAULT_HELD = ["AI3"];
-const SEED = 1;
+let matchSeed = 1; // いまの結果をつくった種（対戦にも使う）
 
 let worker = null;
 let running = false;
@@ -56,9 +56,11 @@ function validate() {
   if (!tr.length) msg = "訓練の相手を、1人以上、選んでください。";
   else if (overlap.length) msg = `${overlap.map(sampleLabel).join("・")} が、訓練と確認の両方に入っています。確認の相手は、訓練の相手とは、別の人にしてください。`;
   const warn = $("lab-warn");
-  warn.hidden = !msg;
-  warn.textContent = msg;
+  const slow = tr.includes("AI4") || tr.includes("AI5");
+  warn.hidden = !msg && !slow;
+  warn.textContent = msg || "AIサンプル4・5が訓練の相手にいると、1世代に10秒以上かかります（読みの深いAIなので）。世代の数を、減らすのがおすすめです。";
   $("lab-start").disabled = running || !!msg;
+  $("lab-warn").classList.toggle("tn-warn-soft", !msg && slow);
   return !msg;
 }
 
@@ -120,11 +122,16 @@ function showGeneration(i) {
   drawChart();
 }
 
+// 種（同じ数字なら、同じ結果）。研究室を開くたびに、別の数字から始める（同じクラスの全員が、同じAIにならないように）。
+function seedValue() {
+  return Math.max(1, Math.min(999999, Math.floor(Number($("lab-seed").value)) || 1));
+}
+
 function setRunning(on) {
   running = on;
   $("lab-stop").disabled = !on;
   $("lab-match").disabled = on || !finalTheta;
-  for (const i of document.querySelectorAll("#train-list input, #held-list input, #lab-gens, #lab-games")) i.disabled = on;
+  for (const i of document.querySelectorAll("#train-list input, #held-list input, #lab-gens, #lab-games, #lab-seed")) i.disabled = on;
   validate();
 }
 
@@ -161,6 +168,18 @@ function start() {
   $("lab-progress").value = 0;
   $("lab-status").textContent = "動かしています…";
   drawChart();
+  matchSeed = seedValue();
+  $("lab-seed").value = String(matchSeed);
+  freshWorker();
+  setRunning(true);
+  worker.postMessage({
+    type: "start",
+    config: { seed: matchSeed, generations: gens, lambda: 8, init: [0, 0, 0, 0, 0, 0, 1], games, evalGames: 40, train: checkedNames("train-list"), heldOut: checkedNames("held-list") },
+  });
+}
+
+// Worker を作り直す（古いものは終了させる）。「止める」は、Worker を終了させる（1世代が長くても、すぐ止まるように）。
+function freshWorker() {
   if (worker) worker.terminate();
   worker = new Worker(new URL("./lab-worker.js", import.meta.url), { type: "module" });
   worker.onmessage = (e) => onWorker(e.data);
@@ -170,11 +189,19 @@ function start() {
     $("lab-progress").hidden = true;
     setRunning(false);
   };
-  setRunning(true);
-  worker.postMessage({
-    type: "start",
-    config: { seed: SEED, generations: gens, lambda: 8, init: [0, 0, 0, 0, 0, 0, 1], games, evalGames: 40, train: checkedNames("train-list"), heldOut: checkedNames("held-list") },
-  });
+}
+
+function stop() {
+  if (!running) return;
+  if (worker) worker.terminate();
+  worker = null;
+  $("lab-progress").hidden = true;
+  // 最後に報告された世代の数字を、できたAIとして使う
+  const last = history[history.length - 1];
+  finalTheta = last ? last.theta : null;
+  $("lab-status").textContent = last ? `止めました。世代 ${last.gen} までの結果を使えます。` : "止めました。";
+  if (finalTheta) setOpenLink(finalTheta);
+  setRunning(false);
 }
 
 function onWorker(m) {
@@ -251,12 +278,9 @@ async function init() {
   sel.value = "AI3";
   validate();
   $("lab-start").addEventListener("click", start);
-  $("lab-stop").addEventListener("click", () => {
-    if (worker && running) {
-      $("lab-status").textContent = "止めています…";
-      worker.postMessage({ type: "cancel" });
-    }
-  });
+  $("lab-stop").addEventListener("click", stop);
+  // 研究室を開くたびに、別の種から始める
+  $("lab-seed").value = String(1 + Math.floor(Math.random() * 99999));
   $("lab-slider").addEventListener("input", (ev) => {
     const i = Number(ev.target.value);
     following = i >= history.length - 1;
@@ -268,10 +292,11 @@ async function init() {
     $("lab-show-code").textContent = box.hidden ? "コードを表示" : "コードを隠す";
   });
   $("lab-match").addEventListener("click", () => {
-    if (!worker || running || !finalTheta) return;
+    if (running || !finalTheta) return;
+    if (!worker) freshWorker();
     $("lab-match").disabled = true;
     $("lab-match-msg").textContent = "対戦中…";
-    worker.postMessage({ type: "match", theta: roundParams(finalTheta), opponent: $("lab-opp").value, games: 20, seed: SEED });
+    worker.postMessage({ type: "match", theta: roundParams(finalTheta), opponent: $("lab-opp").value, games: 20, seed: matchSeed });
   });
   try {
     template = normalizeNewlines(await (await fetch(new URL("../othello-AI.js", import.meta.url))).text());
