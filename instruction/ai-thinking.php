@@ -15,7 +15,7 @@ include($webroot."/app/reversiAI/header.php");
             <h5 class="pt-3">1. 評価値を、盤に出す</h5>
             <ol>
                 <li>盤の下の、<b class="ui">＜</b> <b class="ui">＞</b> で、見たい局面まで、戻ったり進んだりします。</li>
-                <li>となりの選択肢で、<b class="ui">自分のAI</b>（または、AIサンプル）を選んで、<b class="ui">解析</b> を押します。</li>
+                <li>となりの選択肢で、<b class="ui">自分のAI</b>（または、サンプルAI）を選んで、<b class="ui">解析</b> を押します。</li>
                 <li>打てる場所に、AIの評価値（点数）が出ます。いちばん大きい数字の手を、AIは打ちます。</li>
             </ol>
             <p>まず、<b>自分なら、どこに打つか</b>を、決めてから、押しましょう。AIの選んだ手と、同じですか？</p>

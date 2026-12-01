@@ -20,10 +20,12 @@ export class DisposableRunner extends AIRunner {
 
 // 機械学習のAI（MCTS・ネットワーク）を動かす Worker（生徒のコードを動かす ai-worker.js とは別）
 export const ML_WORKER_URL = new URL("../ml/ml-worker.js", import.meta.url);
-// ネットワーク（NN…）のときは、データを、Worker の準備のときに読み込ませる（?nn）
+// ネットワーク（NN…）・辺のモデル（EG…、PS…）のときは、データを、Worker の準備のときに読み込ませる（?model=…）
 export function mlWorkerUrl(name) {
   const u = new URL(ML_WORKER_URL.href);
-  if (String(name).startsWith("NN")) u.searchParams.set("nn", "1");
+  const n = String(name);
+  if (n.startsWith("NN")) u.searchParams.set("model", "nn");
+  else if (n.startsWith("EG") || n.startsWith("PS")) u.searchParams.set("model", "edge");
   return u;
 }
 

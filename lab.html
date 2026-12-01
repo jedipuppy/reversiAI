@@ -125,15 +125,55 @@
         <div id="nn-table" class="tn-scroll"></div>
         <p class="tn-note">
           数字は「得点の割合」（勝ち1、引き分け0.5）。先手・後手を入れ替えて、<span id="nn-games">100</span>局ずつ。数字には、±0.1 ほどの、運のばらつきがあります（となりの行との差は、そのくらいなら、偶然かもしれません）。
-          学習100回までは、はっきり強くなります。そのあと300回〜1000回では、あまり変わりません（いちばん強いものは、AIサンプル4・5と、互角くらいです）。
+          学習100回までは、はっきり強くなります。そのあと300回〜1000回では、あまり変わりません。<span id="nn-summary"></span>
           d1・d2 は、何手先まで読むか（1手・2手）。<b>MCTS</b> は、評価表を使わず、ランダムに最後まで打つのを何度も繰り返す方法で、回数を増やすほど強くなります（そのぶん時間がかかります）。
         </p>
       </section>
 
+      <!-- ③ 辺のパターン -->
+      <section class="tn-card" aria-labelledby="h-edge">
+        <h2 id="h-edge" class="tn-h">③ 辺のパターンを、機械に覚えさせる</h2>
+        <p>
+          盤の「ふち（辺）」は、6マスの並びごとに、有利さが、ぜんぜん違います（角を取った辺、角のとなりだけ取った辺、……）。並びは、空き・自分・相手の組み合わせで729通り（逆から読むと同じものをまとめて、378通り）。
+          <b>どの並びが、どれだけ有利かを、人が決める代わりに、機械が、自己対戦の結果から覚えます。</b>
+        </p>
+
+        <div class="tn-actions">
+          <label class="lab-inline">学習の回数
+            <input type="range" id="eg-slider" min="0" max="4" value="4" aria-label="学習の回数を選ぶ" />
+          </label>
+          <span id="eg-label" class="tn-msg" role="status"></span>
+        </div>
+        <div class="lab-cols">
+          <div class="lab-col">
+            <h3 class="tn-h3">有利だと、覚えた並び（上位）</h3>
+            <div id="eg-best" class="eg-list"></div>
+          </div>
+          <div class="lab-col">
+            <h3 class="tn-h3">不利だと、覚えた並び（下位）</h3>
+            <div id="eg-worst" class="eg-list"></div>
+          </div>
+        </div>
+        <p class="tn-note">黒い丸が自分の石、白い丸が相手の石、空いているところが空きマス。数字は「その並びがあるときの、最終的な石の差（自分−相手）への、おおよその効き」。出てきた回数が少ない並びは、出していません。</p>
+
+        <div class="tn-actions">
+          <button type="button" id="eg-train" class="btn btn-primary btn-sm">ここで、学習してみる（約10秒）</button>
+          <button type="button" id="eg-stop" class="btn btn-secondary btn-sm" disabled>止める</button>
+          <span id="eg-status" class="tn-msg" role="status" aria-live="polite"></span>
+        </div>
+
+        <h3 class="tn-h3">辺を覚えると、どれだけ強くなる？</h3>
+        <p>同じ条件で学習した、「辺のパターンも覚えるモデル（辺あり）」と、「マスの種類ごとの点数だけのモデル（辺なし）」を、比べます。</p>
+        <div id="edge-note" class="tn-note"></div>
+        <div id="edge-table" class="tn-scroll"></div>
+        <p class="tn-note" id="edge-comment"></p>
+      </section>
+
       <section class="tn-card" aria-labelledby="h-limit">
-        <h2 id="h-limit" class="tn-h">③ 機械学習の、できること・できないこと</h2>
+        <h2 id="h-limit" class="tn-h">④ 機械学習の、できること・できないこと</h2>
         <ul class="lab-list">
-          <li>評価表を調整するだけの方法では、<b>AIサンプル4・5には、勝てません</b>。数字7つでは、終盤の読みきりのような、考える手順そのものは、表現できないからです。</li>
+          <li>評価表の7つの数字を調整するだけの方法は、<b>読みの深いサンプル（Lv.4〜6）には、勝てません</b>。数字7つでは、終盤の読みきりのような、考える手順そのものは、表現できないからです。</li>
+          <li>辺のパターンのように、<b>数字を増やして（約700個）、細かく覚えさせる</b>と、評価表だけのモデルより、はっきり強くなります（③）。それでも、深く読むサンプルには、届きません。</li>
           <li>機械は「訓練の相手」にだけ強くなって、確認の相手には強くならないことがあります（過学習）。訓練の線だけが上がり続けて、確認の線が止まる・下がるときが、そのサインです。2本の線で、確かめられます。</li>
           <li>ニューラルネットワークは、もっと細かい評価ができますが、学習に、たくさんの対局が必要です。ここでは、約10万局を、パソコンで約1.5分かけて学習させました。</li>
           <li>世界で強いAI（AlphaZero など）は、さらに大きなネットワークと、膨大な計算で作られています。この研究室のしくみは、その小さな実験版です。</li>

@@ -110,6 +110,67 @@ a.disabled {
   pointer-events: none;
   opacity: 0.5;
 }
+.lab-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-weight: 700;
+}
+.lab-inline input[type="range"] {
+  width: 14rem;
+}
+.eg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eg-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+.eg-strip {
+  display: inline-grid;
+  grid-template-columns: repeat(6, 1.5rem);
+  gap: 1px;
+  background: #5a7f66;
+  padding: 2px;
+  border-radius: 4px;
+}
+.eg-cell {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: #8ab096;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.eg-cell.mine::after,
+.eg-cell.theirs::after {
+  content: "";
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  border: 1px solid #222;
+}
+.eg-cell.mine::after {
+  background: #222;
+}
+.eg-cell.theirs::after {
+  background: #fff;
+}
+.eg-value {
+  min-width: 3.6rem;
+  text-align: right;
+  font-weight: 700;
+}
+.eg-count {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
 .tn-warn.tn-warn-soft {
   background: var(--butter-pale);
   color: var(--ink-2);

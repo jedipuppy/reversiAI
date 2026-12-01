@@ -17,7 +17,16 @@
   if (location.pathname.endsWith("lab.html")) {
     const waitIdle = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms && $("lab-stop").disabled === false) await sleep(100); };
     // 1) 成績表
-    rec("report-table", document.querySelectorAll("#nn-table tr").length === 18, document.querySelectorAll("#nn-table tr").length);
+    rec("report-table", document.querySelectorAll("#nn-table tr").length === 18 && document.querySelectorAll("#edge-table tr").length === 13, document.querySelectorAll("#nn-table tr").length + " / " + document.querySelectorAll("#edge-table tr").length);
+    // 辺のパターン：同梱の結果が出る。スライダーで変わる。ここで学習すると、結果が変わる（約10秒）
+    const egRows = () => document.querySelectorAll("#eg-best .eg-row").length;
+    rec("edge-bundled-shown", egRows() === 8 && document.querySelectorAll("#eg-worst .eg-row").length === 8 && /学習300回/.test($("eg-label").textContent), $("eg-label").textContent);
+    $("eg-slider").value = "0"; $("eg-slider").dispatchEvent(new Event("input"));
+    rec("edge-slider-before-training", /学習前/.test($("eg-label").textContent) && egRows() === 0, $("eg-label").textContent + " rows " + egRows());
+    $("eg-train").click();
+    for (let i = 0; i < 240 && !/できました/.test($("eg-status").textContent); i++) await sleep(250);
+    rec("edge-live-training", /できました/.test($("eg-status").textContent) && egRows() > 0 && /学習中（60回）/.test($("eg-label").textContent), $("eg-status").textContent + " / " + $("eg-label").textContent);
+    rec("edge-buttons-reset", !$("eg-train").disabled && $("eg-stop").disabled && !$("eg-slider").disabled);
     // 2) 訓練と確認が重なると、始められない
     const trainAI3 = [...$("train-list").querySelectorAll("input")].find((i) => i.value === "AI3");
     trainAI3.checked = true; trainAI3.dispatchEvent(new Event("change"));
@@ -62,8 +71,8 @@
     $("clear-entries").click();
     for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5"]) { $("sample-" + n).checked = false; $("sample-" + n).dispatchEvent(new Event("change")); }
     $("sample-AI1").checked = true; $("sample-AI1").dispatchEvent(new Event("change"));
-    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2"]) { $("ml-" + n).checked = true; $("ml-" + n).dispatchEvent(new Event("change")); }
-    rec("ml-entries-listed", $("entry-list").textContent.includes("機械学習") && document.querySelectorAll("#entry-list .tn-entry").length === 5, $("entry-list").textContent);
+    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2", "EG300d2"]) { $("ml-" + n).checked = true; $("ml-" + n).dispatchEvent(new Event("change")); }
+    rec("ml-entries-listed", $("entry-list").textContent.includes("機械学習") && document.querySelectorAll("#entry-list .tn-entry").length === 6, $("entry-list").textContent);
     $("s-seed").value = "5"; $("s-rounds").value = "2"; $("s-limit").value = "3000";
     const t0 = performance.now();
     $("start").click(); await waitDone(120000);
@@ -73,8 +82,8 @@
     const noFail = !/失格|タイムアウト|エラー/.test($("games") ? $("games").innerText : "");
     rec("no-failures", noFail);
     rec("workers-all-terminated", w.created > 0 && w.created === w.terminated, JSON.stringify(w));
-    rec("nn-worker-preloads", w.urls.some((u) => u.includes("ml-worker.js?nn=1")) && w.urls.some((u) => u.includes("ml-worker.js") && !u.includes("nn=1")), JSON.stringify(w.urls.map((u) => u.split("/").pop())));
-    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2"]) { $("ml-" + n).checked = false; $("ml-" + n).dispatchEvent(new Event("change")); }
+    rec("nn-worker-preloads", w.urls.some((u) => u.includes("ml-worker.js?model=nn")) && w.urls.some((u) => u.includes("ml-worker.js?model=edge")) && w.urls.some((u) => u.includes("ml-worker.js") && !u.includes("model=")), JSON.stringify(w.urls.map((u) => u.split("/").pop())));
+    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2", "EG300d2"]) { $("ml-" + n).checked = false; $("ml-" + n).dispatchEvent(new Event("change")); }
   }
   rec("no-page-errors", errors.length === 0, errors.join(" | "));
   const failed = Object.entries(checks).filter(([, c]) => !c.ok).map(([k]) => k);

@@ -22,6 +22,7 @@ const ML_ENTRIES = [
   { mlName: "MCTS1600", label: "MCTS（1600回）" },
   { mlName: "NN100d2", label: "NN（学習100回）" },
   { mlName: "NN1000d2", label: "NN（学習1000回）" },
+  { mlName: "EG300d2", label: "辺の学習（学習300回）" },
 ];
 const ENTRIES_KEY = "kaduo.reversiAI.v2.tournamentEntries";
 const MAX_FILE_BYTES = 200000;

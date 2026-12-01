@@ -14,7 +14,7 @@ include($webroot."/app/reversiAI/header.php");
 
             <h5 class="pt-3">1. まず、自分で打ってみる</h5>
             <ol>
-                <li>主ページの <b class="ui">対戦設定</b> で、<b class="ui">黒番</b> を「人間」、<b class="ui">白番</b> を「AIサンプル２」などにして、<b class="ui">設定</b> を押します。</li>
+                <li>主ページの <b class="ui">対戦設定</b> で、<b class="ui">黒番</b> を「人間」、<b class="ui">白番</b> を「Lv.2 すみっこ」などにして、<b class="ui">設定</b> を押します。</li>
                 <li>盤をクリックして、打ちます。「ここが、いい手だな」と思ったら、<b>なぜそう思ったのか</b>を、声に出してみましょう。</li>
             </ol>
 

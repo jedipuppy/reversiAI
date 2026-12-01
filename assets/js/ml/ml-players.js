@@ -4,10 +4,20 @@ import { engine } from "../game.js";
 import { mulberry32 } from "../engine/prng.js";
 import { mctsChoose } from "./mcts.js";
 import { tableChoose } from "./table-ai.js";
-import { netFromJSON, moveValues } from "./mlp.js";
+import { netFromJSON, moveValues, moveValuesWith } from "./mlp.js";
+import { modelFromJSON as edgeFromJSON, valueOf as edgeValueOf } from "./edge-model.js";
 import { runAI } from "../ai-core.js";
 
 export const MCTS_NAMES = ["MCTS100", "MCTS400", "MCTS1600"];
+
+// 辺のモデルで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）
+export function edgeChoose(model, board, turn, depth) {
+  const moves = engine.legalMoves(board, turn);
+  const vals = moveValuesWith((b, t) => edgeValueOf(model, b, t), board, turn, depth);
+  let bi = 0;
+  for (let i = 1; i < vals.length; i++) if (vals[i] > vals[bi] + 1e-12) bi = i;
+  return moves[bi];
+}
 
 // ネットで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）
 export function nnChoose(net, board, turn, depth) {
@@ -49,9 +59,16 @@ export const nnPlayer = (netJson, depth, id) => {
   return wrap(id || `NN-d${depth}`, ({ board, turn }) => nnChoose(net, board, turn, depth));
 };
 
-// 名前（"MCTS400"、"NN150d2"）から、手を選ぶ。models = { checkpoints: [{ iter, net }] }（ネットワークの保存データ）
+export const edgePlayer = (modelJson, depth, id) => {
+  const model = edgeFromJSON(modelJson);
+  return wrap(id || `EG-d${depth}`, ({ board, turn }) => edgeChoose(model, board, turn, depth));
+};
+
+// 名前（"MCTS400"、"NN150d2"、"EG300d2"（辺のパターン）、"PS300d2"（辺なし））から、手を選ぶ。
+//   models = { checkpoints: [{ iter, net }]（ネットワーク）、edge: { edge: { checkpoints: [{ iter, model }] }, pos: { ... } }（辺のモデル）}
 //   戻り値：マス番号。名前が分からなければ、-1。
 const netCache = new WeakMap();
+const edgeCache = new WeakMap();
 export function mlChoose(name, board, turn, seed, models) {
   let m = /^MCTS(\d+)$/.exec(name);
   if (m) return mctsChoose(board, turn, { iterations: Number(m[1]), rng: mulberry32(seed) });
@@ -65,6 +82,18 @@ export function mlChoose(name, board, turn, seed, models) {
       netCache.set(cp, net);
     }
     return nnChoose(net, board, turn, Number(m[2]));
+  }
+  m = /^(EG|PS)(\d+)d([12])$/.exec(name);
+  if (m && models && models.edge) {
+    const group = models.edge[m[1] === "EG" ? "edge" : "pos"];
+    const cp = group && group.checkpoints.find((c) => c.iter === Number(m[2]));
+    if (!cp) return -1;
+    let model = edgeCache.get(cp);
+    if (!model) {
+      model = edgeFromJSON(cp.model);
+      edgeCache.set(cp, model);
+    }
+    return edgeChoose(model, board, turn, Number(m[3]));
   }
   return -1;
 }

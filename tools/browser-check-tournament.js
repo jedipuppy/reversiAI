@@ -4,7 +4,7 @@
 // 事前に、ブラウザのキャッシュを更新すること（fetch(url, { cache: "reload" }) か、ハードリロード）。
 // EXPECTED_DIGEST は、node tools/tournament-digest.mjs の出力（Worker 経由と同一プロセスの結果が一致することの確認）。
 (async () => {
-  const EXPECTED_DIGEST = 404201068;
+  const EXPECTED_DIGEST = 1895649693;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const checks = {};

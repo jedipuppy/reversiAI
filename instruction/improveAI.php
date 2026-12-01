@@ -30,7 +30,7 @@ include($webroot."/app/reversiAI/header.php");
 
             <h5 class="pt-3">3. もっと強くする</h5>
             <ul>
-                <li>主ページの <b class="ui">ミッション</b> で、サンプルAI1から順に、倒していきましょう。</li>
+                <li>主ページの <b class="ui">ミッション</b> で、サンプルAIの Lv.1 ガブリ から順に、倒していきましょう。</li>
                 <li><b class="ui">サンプルAIのコード</b> の欄で、サンプルAIのコードを読んで、まねできます。</li>
                 <li>新しい考え方は、<a class="text-info" href="complex.php">より複雑なAIをつくる</a> にあります。</li>
             </ul>

@@ -14,7 +14,7 @@ include($webroot."/app/reversiAI/header.php");
 
             <h5 class="pt-3">やり方</h5>
             <ol>
-                <li>盤の下の、選択肢から、調べたいAI（<b class="ui">自分のAI</b>、または、AIサンプル）を選びます。</li>
+                <li>盤の下の、選択肢から、調べたいAI（<b class="ui">自分のAI</b>、または、サンプルAI）を選びます。</li>
                 <li><b class="ui">解析</b> を押します。</li>
                 <li>打てる場所に、そのAIがつけた点数が、数字で出ます。いちばん大きい数字の手を、AIは打ちます。</li>
                 <li><b class="ui">＜</b> と <b class="ui">＞</b> で、局面を変えて、もう一度 <b class="ui">解析</b> を押すと、別の局面の点数が見られます。</li>

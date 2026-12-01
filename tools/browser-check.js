@@ -165,6 +165,10 @@
   cm.setValue(template); await sleep(900);
   rec("autosave-cleared-at-end", localStorage.getItem(KEY) === null, String(localStorage.getItem(KEY)).slice(0, 20));
 
+  // 10) サンプルAIの選択肢は、engine/samples.js から作られる（人間・自分のAI＋サンプル6人）。呼び名は「Lv.N 名前」
+  { const S = await import("./assets/js/engine/samples.js"); const opts = [...document.Preference.black_role.options].map((o) => o.textContent); const ana = [...document.Control.ana_role.options].map((o) => o.textContent);
+    rec("sample-options-from-samples", opts.length === 8 && S.SAMPLE_NAMES.every((id) => opts.includes(S.sampleLabel(id))) && ana.length === 7 && !opts.some((t) => /AIサンプル/.test(t)), opts.join(",")); }
+
   const failed = Object.entries(checks).filter(([, v]) => !v.ok).map(([k]) => k);
   return { ok: failed.length === 0, failed, checks };
 })()

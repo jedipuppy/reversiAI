@@ -19,7 +19,7 @@ export function createSamplePanel({ mount, setCode }) {
   const sel = el("select", "custom-select custom-select-sm");
   sel.setAttribute("aria-label", "サンプルAI");
   for (const n of SAMPLE_NAMES) {
-    const o = el("option", "", `${sampleLabel(n)}（${SAMPLE_INFO[n].idea}）`);
+    const o = el("option", "", `${sampleLabel(n)} ― ${SAMPLE_INFO[n].idea}`);
     o.value = n;
     sel.appendChild(o);
   }
