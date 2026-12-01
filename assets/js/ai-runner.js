@@ -98,7 +98,7 @@ export class AIRunner {
   }
 
   // req = { kind: "sample" | "code", name?, code?, board, turn, seed }
-  // 戻り値 = { ok: true, move, evals } か、{ ok: false, kind: "timeout" | "syntax" | "exception" | "load" | "crash" | "cancelled", message, line? }
+  // 戻り値 = { ok: true, move: [row, col], scores } か、{ ok: false, kind: "timeout" | "syntax" | "exception" | "load" | "crash" | "cancelled", message, line? }
   async run(req) {
     let worker;
     try {

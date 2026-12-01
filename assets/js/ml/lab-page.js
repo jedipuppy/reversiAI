@@ -58,7 +58,7 @@ function validate() {
   const warn = $("lab-warn");
   const slow = tr.includes("AI4") || tr.includes("AI5");
   warn.hidden = !msg && !slow;
-  warn.textContent = msg || "AIサンプル4・5が訓練の相手にいると、1世代に10秒以上かかります（読みの深いAIなので）。世代の数を、減らすのがおすすめです。";
+  warn.textContent = msg || "AIサンプル4・5が訓練の相手にいると、1世代に、数秒〜10秒ほど、かかります（読みの深いAIなので）。世代の数を、減らすのがおすすめです。";
   $("lab-start").disabled = running || !!msg;
   $("lab-warn").classList.toggle("tn-warn-soft", !msg && slow);
   return !msg;

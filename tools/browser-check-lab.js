@@ -43,7 +43,7 @@
     // 4b) AIサンプル4・5が訓練の相手にいると、遅いという注意が出る（始めることはできる）
     const t4 = [...$("train-list").querySelectorAll("input")].find((i) => i.value === "AI4");
     t4.checked = true; t4.dispatchEvent(new Event("change"));
-    rec("slow-opponent-note", !$("lab-warn").hidden && /10秒以上/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
+    rec("slow-opponent-note", !$("lab-warn").hidden && /数秒〜10秒/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
     t4.checked = false; t4.dispatchEvent(new Event("change"));
     // 4c) 種を変えると、別のAIになる
     $("lab-seed").value = "2"; $("lab-gens").value = "10";
