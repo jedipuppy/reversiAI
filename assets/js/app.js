@@ -8,6 +8,7 @@ import { REVIEW_MAX_EMPTIES, reviewTargets, computeLosses, biggestLosses } from 
 import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines, getLocalStorage } from "./lesson/share.js";
 import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
+import { createMissionsPanel } from "./lesson/missions-panel.js";
 
 // ---------------------------------------------------------------- 設定・状態
 const NUMSIZE = 20; // 盤の外側の、A〜F と 1〜6 の幅
@@ -160,6 +161,21 @@ try {
   });
 } catch (e) {
   console.warn("共有リンクのボタンを作れませんでした", e);
+}
+
+// ミッション（サンプルAIに勝ち越すステージ）。作れなかったら、何も出さない。
+try {
+  createMissionsPanel({
+    mount: document.querySelector(".codingarea"),
+    storage: getLocalStorage(),
+    getCode: () => editor.getValue(),
+    setCode: (text) => {
+      editor.setValue(text);
+      editor.clearHistory();
+    },
+  });
+} catch (e) {
+  console.warn("ミッションを作れませんでした", e);
 }
 
 const editorReady = (async () => {

@@ -664,3 +664,107 @@ canvas {
     letter-spacing: -0.02em;
   }
 }
+
+/* ミッション（lesson/missions-panel.js） */
+.ms-panel > .ms-body {
+  margin-top: 0.4rem;
+}
+.ms-card {
+  background: var(--paper);
+  border: 1px solid var(--shade);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem 0.65rem;
+  margin: 0.5rem 0;
+  color: var(--ink);
+}
+.ms-card.ms-done {
+  background: var(--sage-pale);
+  border-color: var(--sage);
+}
+.ms-card.ms-next {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 2px var(--rose-pale);
+}
+.ms-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+.ms-no {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--rose-2);
+}
+.ms-title {
+  font-weight: 700;
+}
+.ms-badge {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #3F6B51;
+}
+.ms-goal {
+  font-size: 0.88rem;
+  margin-top: 0.15rem;
+}
+.ms-story,
+.ms-note {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  margin: 0.2rem 0;
+}
+.ms-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.35rem 0;
+}
+.ms-progress {
+  width: 100%;
+  height: 0.5rem;
+}
+.ms-result {
+  font-size: 0.85rem;
+  min-height: 1.2em;
+}
+.ms-result.ms-ok {
+  color: #3F6B51;
+  font-weight: 700;
+}
+.ms-result.ms-bad {
+  color: var(--coral-2);
+}
+.ms-hints {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+}
+.ms-hints summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.ms-hints ul {
+  margin: 0.3rem 0 0.3rem;
+  padding-left: 1.2em;
+}
+.ms-answer {
+  margin: 0.3rem 0 0;
+}
+.ms-code {
+  max-height: 14rem;
+  overflow: auto;
+  font-size: 0.72rem;
+  background: var(--cream-2);
+  border: 1px solid var(--shade);
+  border-radius: 8px;
+  padding: 0.5rem;
+  color: var(--ink);
+  white-space: pre;
+}
+.ms-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}

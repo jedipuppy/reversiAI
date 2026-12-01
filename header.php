@@ -12,7 +12,7 @@
     <script src="https://accel-kitchen.com/app/reversiAI/assets/vendor/jquery.slim.min.js"></script>
     <script src="https://accel-kitchen.com/app/reversiAI/assets/vendor/popper.min.js"></script>
     <script src="https://accel-kitchen.com/app/reversiAI/assets/vendor/bootstrap.min.js"></script>
-    <link rel="stylesheet" type="text/css" media="screen,print" href="https://accel-kitchen.com/app/reversiAI/assets/css/style.css?v=20261201" />
+    <link rel="stylesheet" type="text/css" media="screen,print" href="https://accel-kitchen.com/app/reversiAI/assets/css/style.css?v=20261202" />
 
 </head>
 
