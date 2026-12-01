@@ -41,10 +41,7 @@ function noticeEl() {
   if (!el) {
     el = document.createElement("div");
     el.id = "notice";
-    el.className = "text-warning mt-2";
-    el.setAttribute("role", "status");
-    el.style.minHeight = "1.5em";
-    el.style.wordBreak = "break-word";
+    el.setAttribute("role", "status"); // 見た目は assets/css/style.css の #notice
     canvas.insertAdjacentElement("afterend", el);
   }
   return el;
@@ -61,7 +58,7 @@ function clearNoticeFrom(source) {
 const editor = CodeMirror.fromTextArea(document.CodingForm.AIfunc, {
   lineNumbers: true,
   mode: "javascript",
-  theme: "monokai",
+  theme: "stardust",
 });
 editor.setSize(null, 700);
 const editorReady = fetch(new URL("./othello-AI.js", import.meta.url))
@@ -72,7 +69,11 @@ const editorReady = fetch(new URL("./othello-AI.js", import.meta.url))
 // ---------------------------------------------------------------- 描画
 function layout() {
   const area = document.getElementsByClassName("boardarea")[0];
-  cssSize = Math.max(220, Math.floor(area.clientWidth * 0.8));
+  // 広い画面では、昔と同じ「枠の幅の0.8倍」。スマホ幅（576px未満）では、枠の中の幅いっぱいに使う。
+  const cs = getComputedStyle(area);
+  const inner = area.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const frac = window.innerWidth < 576 ? 1 : 0.8;
+  cssSize = Math.max(220, Math.floor(Math.min(inner, area.clientWidth * frac)));
   const dpr = window.devicePixelRatio || 1;
   canvas.style.width = cssSize + "px";
   canvas.style.height = cssSize + "px";
@@ -93,7 +94,7 @@ function disc(x, y, fill, alpha = 1) {
   ctx.beginPath();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = fill;
-  ctx.strokeStyle = "#000000";
+  ctx.strokeStyle = "#2A2730";
   ctx.arc(x, y, (block / 2) * 0.8, 0, 2 * Math.PI);
   ctx.fill();
   ctx.stroke();
@@ -106,7 +107,7 @@ function draw() {
 
   // 罫線
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = "#000000";
+  ctx.strokeStyle = "rgba(42, 39, 48, 0.7)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let i = 0; i <= SIZE; i++) {
@@ -123,7 +124,7 @@ function draw() {
     const v = pos.board[idx];
     if (v === 0) continue;
     const [x, y] = center(idx);
-    disc(x, y, v === 1 ? "#000000" : "#ffffff");
+    disc(x, y, v === 1 ? "#26232B" : "#FFFDF7");
   }
 
   // 置ける場所（次に打つ側の石の色の、うすい丸）
@@ -135,7 +136,7 @@ function draw() {
     const isHover = !thinking && r === hover.r && c === hover.c;
     if (isHover) hoverLegal = true;
     const [x, y] = center(idx);
-    disc(x, y, pos.turn === 1 ? "#000000" : "#ffffff", isHover ? 0.5 : 0.2);
+    disc(x, y, pos.turn === 1 ? "#26232B" : "#FFFDF7", isHover ? 0.55 : 0.25);
   }
   canvas.style.cursor = hoverLegal ? "pointer" : "default";
 
@@ -143,7 +144,7 @@ function draw() {
   if (pos.move >= 0) {
     const [x, y] = center(pos.move);
     ctx.beginPath();
-    ctx.fillStyle = "#e0453a";
+    ctx.fillStyle = "#E4572E";
     ctx.arc(x, y, Math.max(2, block * 0.08), 0, 2 * Math.PI);
     ctx.fill();
   }
@@ -153,9 +154,9 @@ function draw() {
     ctx.font = `${Math.round(block * 0.5)}px sans-serif`;
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#FFFDF7";
     ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(0,0,0,0.6)";
+    ctx.strokeStyle = "rgba(42, 39, 48, 0.75)";
     for (const [idx, v] of overlay.evals) {
       const [x, y] = center(idx);
       const label = String(Math.floor(v));
@@ -166,14 +167,14 @@ function draw() {
 
   // 盤の外側（A〜F、1〜6）
   ctx.beginPath();
-  ctx.fillStyle = "#343A40";
+  ctx.fillStyle = "#E8DFC8";
   ctx.rect(0, 0, cssSize, NUMSIZE);
   ctx.rect(0, 0, NUMSIZE, cssSize);
   ctx.fill();
   ctx.font = `${NUMSIZE}px sans-serif`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#4F4956";
   for (let i = 0; i < SIZE; i++) {
     ctx.fillText(COLS[i], NUMSIZE + (i + 0.5) * block, NUMSIZE * 0.5);
     ctx.fillText(ROWS[i], NUMSIZE * 0.5, NUMSIZE + (i + 0.5) * block);
@@ -187,7 +188,7 @@ function updateLog() {
     const s = document.createElement("span");
     s.textContent = engine.moveToString(positions[i].move);
     if (i === cursor) {
-      s.style.color = "#ffc107";
+      s.style.color = "#B4546F";
       s.style.fontWeight = "700";
     }
     el.appendChild(s);
