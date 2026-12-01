@@ -351,27 +351,6 @@
   <script src="assets/codemirror/lib/codemirror.js"></script>
   <script src="assets/codemirror/mode/javascript/javascript.js"></script>
   <link rel="stylesheet" href="assets/codemirror/theme/monokai.css" />
-  <script type="text/javascript" src="./assets/js/reversi-core.js"></script>
-  <script type="text/javascript">
-    //----------------------------------------
-    // CodeMirrorの設定
-    //----------------------------------------
-    let editor = CodeMirror.fromTextArea(document.CodingForm.AIfunc, {
-      lineNumbers: true,
-      mode: "javascript",
-      theme: "monokai",
-    });
-    editor.setSize(null, 700);
-    editor.setValue(loadAI());
-
-    //----------------------------------------
-    // AIファイルの読み込み
-    //----------------------------------------
-    function loadAI() {
-      let xmlHttp = new XMLHttpRequest();
-      xmlHttp.open("GET", "./assets/js/othello-AI.js", false);
-      xmlHttp.send(null);
-      return xmlHttp.responseText;
-    }
-  </script>
+  <!-- ゲームの本体（ES モジュール）。CodeMirror の設定もここで行う -->
+  <script type="module" src="./assets/js/app.js"></script>
 </html>
