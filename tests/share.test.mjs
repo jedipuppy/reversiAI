@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  encodeShare, decodeShare, payloadFromHash, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines, MAX_CODE_CHARS, STORAGE_KEY,
+  encodeShare, decodeShare, payloadFromHash, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines, getLocalStorage, MAX_CODE_CHARS, STORAGE_KEY,
 } from "../assets/js/lesson/share.js";
 
 const template = readFileSync(new URL("../assets/js/othello-AI.js", import.meta.url), "utf8");
@@ -139,4 +139,18 @@ test("改行コード：CRLF のひな形でも、LF にそろえれば、エデ
   const a = createAutosave(st);
   a.save(lf, normalizeNewlines(crlf)); // エディタは LF、ひな形は CRLF で来たのを、そろえたもの
   assert.equal(st._m.size, 0, "ひな形のままは保存しない");
+});
+
+test("localStorage を取り出すだけで例外になる設定（Cookie 全ブロックなど）でも、null になり、自動保存は何も起きずに動く", () => {
+  const throwing = () => {
+    throw new DOMException("denied", "SecurityError");
+  };
+  assert.equal(getLocalStorage(throwing), null);
+  assert.equal(getLocalStorage(() => undefined), null);
+  const fake = { getItem() { return null; } };
+  assert.equal(getLocalStorage(() => fake), fake);
+  const a = createAutosave(getLocalStorage(throwing)); // storage が null
+  assert.equal(a.load(), null);
+  assert.equal(a.save("let a = 1;", "template"), false);
+  assert.equal(a.clear(), false);
 });

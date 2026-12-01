@@ -58,6 +58,73 @@
   rec("beforeunload-warns", ev.defaultPrevented, "");
   rec("stop-workers-terminated", w.created === w.terminated && w.created > 0, JSON.stringify(w));
 
+  // 4) 失敗の理由が備考に出る／反則負けの設定／自分のAI／.js ファイル／書き出し・読み込み／×で別の人が消えない
+  const template = (await (await fetch("assets/js/othello-AI.js")).text()).split(String.fromCharCode(13)).join("");
+  const link = (name, code) => share.buildShareUrl(code, location.origin + "/index.html").then((u) => name + " " + u);
+  const only = (names) => { for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5"]) { const c = $("sample-" + n); c.checked = names.includes(n); c.dispatchEvent(new Event("change")); } };
+  const remarkOf = (name) => { const r = [...$("standings").rows].slice(1).find((x) => x.cells[1].textContent === name); return r ? r.cells[10].textContent : null; };
+  $("clear-entries").click(); only(["AI1"]);
+  $("links").value = await link("文法", "let a = [1, 2,, ;\n"); $("add-links").click(); await sleep(400);
+  $("s-rounds").value = "2"; $("s-limit").value = "1000"; $("s-timeouts").value = "50"; $("s-failures").value = "9"; $("s-policy").value = "random"; $("s-seed").value = "4";
+  $("start").click(); await waitDone(60000);
+  rec("failure-reason-shown", /最後の失敗：.*文法/.test(remarkOf("文法") || ""), (remarkOf("文法") || "").slice(0, 60));
+  $("s-policy").value = "forfeit"; $("s-failures").value = "30"; $("start").click(); await waitDone(60000);
+  rec("forfeit-policy", /反則負け/.test(remarkOf("文法") || ""), (remarkOf("文法") || "").slice(0, 40));
+  $("s-policy").value = "random";
+
+  const KEY = "kaduo.reversiAI.v1.code";
+  const hadMine = localStorage.getItem(KEY);
+  localStorage.setItem(KEY, template);
+  $("use-mine").dispatchEvent(new Event("change"));
+  rec("mine-enabled", !$("use-mine").disabled, $("mine-note").textContent.slice(0, 20));
+  $("use-mine").checked = true; $("use-mine").dispatchEvent(new Event("change")); $("mine-name").value = "ぼくのAI"; $("mine-name").dispatchEvent(new Event("input"));
+  only(["AI1", "AI2"]); $("s-rounds").value = "1";
+  $("start").click(); await waitDone(60000);
+  const names4 = [...$("standings").rows].slice(1).map((r) => r.cells[1].textContent);
+  rec("mine-participates", names4.includes("ぼくのAI"), names4.join(","));
+  $("use-mine").checked = false; $("use-mine").dispatchEvent(new Event("change"));
+  if (hadMine === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, hadMine);
+
+  const countOf = () => Number(/（(\d+)人/.exec($("entry-count").textContent)[1]);
+  $("clear-entries").click(); only(["AI1"]);
+  const legacy = "othello_AI.X = function(board, turn){" + template + "\n return return_arr; \n }";
+  const dt = new DataTransfer(); dt.items.add(new File([legacy], "テスト君.js", { type: "text/javascript" }));
+  $("add-files").files = dt.files; $("add-files").dispatchEvent(new Event("change")); await sleep(500);
+  const listNames = () => [...document.querySelectorAll("#entry-list .tn-entry-name")].map((e) => e.textContent);
+  rec("file-add", listNames().includes("テスト君") && countOf() === 2, listNames().join(","));
+  const origCreate = URL.createObjectURL; let blob = null;
+  URL.createObjectURL = (b) => { blob = b; return origCreate.call(URL, b); };
+  $("export-entries").click(); await sleep(100); URL.createObjectURL = origCreate;
+  const exported = blob ? JSON.parse(await blob.text()) : null;
+  rec("export", exported && exported.entries.length === 1 && exported.entries[0].name === "テスト君", exported ? JSON.stringify(exported.entries.map((e) => e.name)) : "no blob");
+  $("clear-entries").click();
+  const dt2 = new DataTransfer(); dt2.items.add(new File([JSON.stringify(exported)], "e.json", { type: "application/json" }));
+  $("import-entries").files = dt2.files; $("import-entries").dispatchEvent(new Event("change")); await sleep(500);
+  rec("import", listNames().includes("テスト君") && countOf() === 2, listNames().join(","));
+  $("clear-entries").click();
+  $("links").value = [await link("同名", "let a=1;"), await link("同名", "let b=2;"), await link("他", "let c=3;")].join("\n"); $("add-links").click(); await sleep(500);
+  const chip = [...document.querySelectorAll("#entry-list .tn-entry")].find((c) => c.querySelector(".tn-entry-name").textContent === "同名(2)");
+  chip.querySelector("button").click();
+  rec("delete-right-entry", ["同名", "他"].every((n) => listNames().includes(n)) && !listNames().includes("同名(2)"), listNames().join(","));
+
+  // 5) 40人（サンプル5＋貼り付け35）で、2ラウンド
+  $("clear-entries").click(); only(["AI1", "AI2", "AI3", "AI4", "AI5"]);
+  let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+  const lines = [];
+  for (let k = 0; k < 35; k++) {
+    const rows = [...Array(6)].map(() => "[" + [...Array(6)].map(() => Math.round(rnd() * 40 - 10)).join(", ") + "]").join(",\n    ");
+    lines.push(await link("生徒" + (k + 1), template.replace(/let eval_board = \[[\s\S]*?\];/, "let eval_board = [\n    " + rows + "\n];")));
+  }
+  $("links").value = lines.join("\n"); $("add-links").click(); await sleep(1500);
+  rec("forty-entries", countOf() === 40, $("entry-count").textContent);
+  $("s-rounds").value = "2"; $("s-limit").value = "3000"; $("s-timeouts").value = "8"; $("s-failures").value = "30"; $("s-seed").value = "1";
+  w.created = 0; w.terminated = 0;
+  $("start").click(); const fortyMs = await waitDone(240000);
+  const fortyRows = [...$("standings").rows].slice(1);
+  const fortyFails = fortyRows.reduce((a, r) => a + Number(r.cells[7].textContent) + Number(r.cells[8].textContent) + Number(r.cells[9].textContent), 0);
+  rec("forty-run", fortyRows.length === 40 && /2ラウンド（3120局）/.test($("results-note").textContent) && w.created === 40 && w.terminated === 40, Math.round(fortyMs / 1000) + "秒 / " + $("results-note").textContent.slice(0, 24) + " / 失敗 " + fortyFails + " / " + JSON.stringify(w));
+  $("clear-entries").click();
+
   window.Worker = RW;
   const failed = Object.entries(checks).filter(([, v]) => !v.ok).map(([k]) => k);
   return { ok: failed.length === 0, failed, count: Object.keys(checks).length, details: failed.map((k) => [k, checks[k].detail]) };

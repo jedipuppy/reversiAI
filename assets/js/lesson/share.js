@@ -107,6 +107,16 @@ export function chooseInitialCode({ template, shared, saved, confirmOverwrite })
   return { code: template, from: "template" };
 }
 
+// localStorage を取り出す。Cookie やサイトのデータを全部ブロックする設定では、取り出すだけで例外が出るので、
+// その場合は null を返す（createAutosave は、null でも、何も起きずに動く）。getter は、テスト用。
+export function getLocalStorage(getter = () => window.localStorage) {
+  try {
+    return getter() || null;
+  } catch (e) {
+    return null;
+  }
+}
+
 // ---- 自動保存（storage は localStorage。テストでは、偽物を渡す） ----
 export function createAutosave(storage, key = STORAGE_KEY) {
   const safe = (fn, fallback) => {

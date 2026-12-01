@@ -167,6 +167,8 @@
         const ok = worstSample < AI_TIME_LIMIT_MS * 0.5 && worstSolve12 < 5000;
         verdict.textContent = `サンプルAI1〜5の最悪の1手：${ms(worstSample)} ms（制限の ${pct}%）。完全読み（空き12マス）の最悪：${ms(worstSolve12)} ms。` + (ok ? " → この端末では、余裕があります。" : " → この端末では、余裕が小さいので、制限時間か、読み切る範囲を見直してください。");
         say("\n" + verdict.textContent);
+        // 大会の制限時間（0.3秒・1秒・3秒）に対する、最悪の1手の割合
+        say("大会で選べる1手の制限時間に対する、サンプルAI1〜5の最悪の1手の割合：" + [300, 1000, 3000].map((l) => `${l / 1000}秒 → ${((worstSample / l) * 100).toFixed(0)}%`).join("、") + "（100%を超えると、サンプルAIが時間切れになります。大会の既定は3秒）");
         copyBtn.disabled = false;
       }
 

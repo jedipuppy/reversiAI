@@ -5,7 +5,7 @@ import { toNested } from "./engine/legacy.js";
 import { AIRunner } from "./ai-runner.js";
 import { createBreakdownPanel, createShareBar, createReviewPanel } from "./lesson/panels.js";
 import { REVIEW_MAX_EMPTIES, reviewTargets, computeLosses, biggestLosses } from "./lesson/review.js";
-import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines } from "./lesson/share.js";
+import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines, getLocalStorage } from "./lesson/share.js";
 import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
 
@@ -145,7 +145,7 @@ try {
 //   読み込む順番：共有リンク → 自動保存 → ひな形。読み込みが終わるまで（editorReady）、AIは「自分のAI」を使わない。
 //   共有リンクのコードは、エディタに読み込むだけ（実行はしない）。
 let templateCode = "";
-const autosave = createAutosave(window.localStorage);
+const autosave = createAutosave(getLocalStorage()); // 取り出せない設定（Cookie 全ブロックなど）でも、盤は動く
 try {
   createShareBar({
     mountBefore: heatmap ? heatmap.root : editor.getWrapperElement(),

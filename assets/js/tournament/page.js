@@ -4,7 +4,7 @@ import { runTournament, DEFAULT_OPTIONS } from "./runner.js";
 import { createWorkerPlayer } from "./player.js";
 import { summarize, rank, fitRatings, findUpsets } from "./standings.js";
 import { parseEntryLines, codeFromPayload, codeFromFile, sanitizeName, uniqueNames, MAX_ENTRIES } from "./entries.js";
-import { createAutosave, MAX_CODE_CHARS } from "../lesson/share.js";
+import { createAutosave, getLocalStorage, MAX_CODE_CHARS } from "../lesson/share.js";
 import { cellColor } from "../lesson/heatmap.js";
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +25,8 @@ let stopRequested = false;
 let players = [];
 let lastRun = null; // { entries, results, disqualified, completedRounds, totalRounds, options, finished }
 let concurrentTouched = false;
-const mineStore = createAutosave(window.localStorage);
+const store = getLocalStorage();
+const mineStore = createAutosave(store);
 
 // ---------------------------------------------------------------- 参加者
 function mineCode() {
@@ -39,21 +40,21 @@ function currentEntries() {
   for (const n of SAMPLE_NAMES) if ($("sample-" + n).checked) list.push({ name: sampleLabel(n), kind: "sample", sampleName: n });
   const mine = mineCode();
   if ($("use-mine").checked && mine) list.push({ name: sanitizeName($("mine-name").value, "自分のAI"), kind: "code", code: mine });
-  for (const p of pasted) list.push({ name: p.name, kind: "code", code: p.code, pasted: true });
+  pasted.forEach((p, i) => list.push({ name: p.name, kind: "code", code: p.code, pasted: true, pastedIndex: i }));
   const names = uniqueNames(list.map((e) => e.name));
   return list.map((e, i) => ({ ...e, id: "e" + i, name: names[i] }));
 }
 
 function savePasted() {
   try {
-    localStorage.setItem(ENTRIES_KEY, JSON.stringify(pasted));
+    store.setItem(ENTRIES_KEY, JSON.stringify(pasted));
   } catch (e) {
     // 保存できなくても、大会はできる
   }
 }
 function loadPasted() {
   try {
-    const raw = JSON.parse(localStorage.getItem(ENTRIES_KEY) || "[]");
+    const raw = JSON.parse(store.getItem(ENTRIES_KEY) || "[]");
     if (Array.isArray(raw)) {
       pasted = raw
         .filter((x) => x && typeof x.code === "string" && x.code.length <= MAX_CODE_CHARS)
@@ -78,13 +79,12 @@ function renderEntries() {
     const row = el("div", "tn-entry");
     row.append(el("span", "tn-entry-name", e.name), el("span", "tn-entry-meta", e.kind === "sample" ? "サンプル" : `${e.code.length}文字`));
     if (e.pasted) {
-      const idx = pasted.findIndex((p) => p.code === e.code && sanitizeName(p.name) === sanitizeName(e.name.replace(/\(\d+\)$/, "")));
       const del = el("button", "", "×");
       del.type = "button";
       del.setAttribute("aria-label", `${e.name} を外す`);
       del.addEventListener("click", () => {
         if (running) return;
-        pasted.splice(idx >= 0 ? idx : 0, 1);
+        pasted.splice(e.pastedIndex, 1); // 名前が (2) で終わる人でも、別の人が消えないように、貼り付けの番号で消す
         savePasted();
         renderEntries();
       });
@@ -233,7 +233,13 @@ function renderResults() {
     cell(String(s.timeout), s.timeout ? "tn-fail" : "");
     cell(String(s.error), s.error ? "tn-fail" : "");
     cell(String(s.illegal), s.illegal ? "tn-fail" : "");
-    cell(run.disqualified[s.id] || (s.forfeits ? `${s.forfeits}局が反則負け` : ""), "tn-left");
+    // 備考：失格の理由、反則負けの数、そして、直近の失敗の説明（文法エラーなどの理由が、講師にも分かるように）
+    const why = [];
+    if (run.disqualified[s.id]) why.push(run.disqualified[s.id]);
+    else if (s.forfeits) why.push(`${s.forfeits}局が反則負け`);
+    const msg = run.messages && run.messages[s.id];
+    if (msg && s.timeout + s.error + s.illegal > 0) why.push(`最後の失敗：${String(msg).slice(0, 80)}`);
+    cell(why.join("　"), "tn-left");
     t.appendChild(tr);
   });
 
@@ -350,7 +356,7 @@ async function start() {
     maxConcurrent: readInt("s-concurrent", 1, 32, 2),
     seed: readInt("s-seed", 0, 4294967295, 1),
   };
-  const timeoutMs = Number($("s-limit").value) || 1000;
+  const timeoutMs = Number($("s-limit").value) || 3000;
   stopRequested = false;
   $("run-warn").hidden = true;
   $("progress-wrap").hidden = false;
@@ -390,7 +396,8 @@ async function start() {
     $("run-warn").hidden = false;
     $("run-warn").textContent = "大会の途中でエラーが起きました：" + (e && e.message ? e.message : e);
   }
-  // 後片づけ：Worker を、すべて終了させる
+  // 失敗の説明を残してから、Worker を、すべて終了させる
+  lastRun.messages = Object.fromEntries(players.map((p) => [p.id, p.lastMessage]));
   for (const p of players) p.dispose();
   const f = fatal();
   if (out) {
