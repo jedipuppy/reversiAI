@@ -159,13 +159,82 @@ test("内訳：合計が合わないAI（式を変えた・乱数が大きい・
   assert.equal(r.reason, "noeval");
 });
 
-test("内訳：if で係数を切り替えているコードは、出さない（multiple）", () => {
+test("内訳：授業の if の段階（空きマスの数で係数を 1 → 3 に切り替える）でも、実際に使われた係数で内訳が出る", () => {
   const rng = mulberry32(84);
-  const p = positionWithEmpties(rng, 12, 28);
-  const hint = template.replace("let Factor_NumOfDiscs = 1;", "let Factor_NumOfDiscs = 1;\nif (turn == 1) { Factor_NumOfDiscs = 3; }");
-  const r = deriveBreakdown({ board: p.board, turn: p.turn, evals: evalsOf({ type: "code", code: hint }, p, 1), source: { type: "code", code: hint } });
+  const hint = template.replace(
+    "let Factor_NumOfDiscs = 1;",
+    "let Factor_NumOfDiscs = 1;\n[numBlack, numWhite, numSpace] = CountStone(board.copy());\nif (numSpace < 8) { Factor_NumOfDiscs = 3; }"
+  );
+  const source = { type: "code", code: hint };
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const p = positionWithEmpties(rng, 3, 20);
+    const r = deriveBreakdown({ board: p.board, turn: p.turn, evals: evalsOf(source, p, i), source });
+    assert.ok(r.ok, r.message);
+    const empties = E.count(p.board)[2];
+    // 使われた係数が、空きマスの数に合っている（返す石が1以上の手の、内訳の係数×石の数÷石の数）
+    const used = r.rows.map((row) => row.parts[1].value / E.flipsAt(p.board, row.idx, p.turn))[0];
+    assert.equal(used, empties < 8 ? 3 : 1);
+    seen.add(used);
+  }
+  assert.deepEqual([...seen].sort(), [1, 3], "両方の場合を確かめた");
+});
+
+test("内訳：評価表を if の中で書き換えるコードでも、実際に使われた表で内訳が出る。式の代入は、出さない", () => {
+  const rng = mulberry32(86);
+  const z = "[0,0,0,0,0,0]";
+  const code = template + "\nif (turn == -1) { eval_board = [" + [z, z, z, z, z, z].join(",") + "]; }\n";
+  // return_arr は上のテンプレートの最後で作られるので、表の切り替えは、その前に入れる
+  const before = template.replace("//評価値の計算", "if (turn == -1) { eval_board = [" + [z, z, z, z, z, z].join(",") + "]; }\n//評価値の計算");
+  assert.notEqual(before, template);
+  const source = { type: "code", code: before };
+  for (let i = 0; i < 20; i++) {
+    const p = positionWithEmpties(rng, 8, 28);
+    const r = deriveBreakdown({ board: p.board, turn: p.turn, evals: evalsOf(source, p, i), source });
+    assert.ok(r.ok, r.message);
+  }
+  const expr = template.replace("let Factor_NumOfDiscs = 1;", "let Factor_NumOfDiscs = 1;\nFactor_NumOfDiscs = Factor_NumOfDiscs * 2;");
+  const p = positionWithEmpties(rng, 8, 28);
+  const r = deriveBreakdown({ board: p.board, turn: p.turn, evals: evalsOf({ type: "code", code: expr }, p, 1), source: { type: "code", code: expr } });
   assert.equal(r.ok, false);
-  assert.equal(r.reason, "multiple");
+  assert.equal(r.reason, "unexpected");
+  assert.ok(code.length > 0);
+});
+
+test("コメントの中の古い表や係数は、数えない（複数あるとは見なさない）", () => {
+  const z = "[0,0,0,0,0,0]";
+  const commentedTable = "// eval_board = [" + [z, z, z, z, z, z].join(",") + "];\n" + template;
+  const t = findEvalBoard(commentedTable);
+  assert.ok(t.ok, JSON.stringify(t));
+  assert.deepEqual(t.matrix[0], [1, 1, 1, 1, 1, 1]);
+  const commentedHint = template.replace("let Factor_NumOfDiscs = 1;", "let Factor_NumOfDiscs = 1;\n//  numSpace が少ないときは Factor_NumOfDiscs = 3; にする\n/* Factor_NumOfDiscs = 5; */");
+  const f = findNumberVar(commentedHint, "Factor_NumOfDiscs");
+  assert.ok(f.ok, JSON.stringify(f));
+  assert.equal(f.value, 1);
+  // 文字列の中も数えない
+  const inString = template.replace("let Factor_NumOfDiscs = 1;", "let Factor_NumOfDiscs = 1;\nlet msg = 'Factor_NumOfDiscs = 9';");
+  assert.ok(findNumberVar(inString, "Factor_NumOfDiscs").ok);
+  // 数字を書き換えるときの位置は、コメントがあっても正しい
+  const out = applyChanges(commentedTable, [{ from: t.cells[0].from, to: t.cells[0].to, value: 42 }]);
+  assert.equal(findEvalBoard(out).matrix[0][0], 42);
+});
+
+test("ひとこと：外れた1手に引きずられず、測った割合だけを言う", () => {
+  // 盤面の点は、1手だけが大きく外れていて、ほかの5手は同じ。返す石の数の項は、手ごとにばらつく
+  const mk = (b, f) => ({ idx: 0, total: b + f, parts: [{ key: "board", label: "盤面の点", value: b }, { key: "flips", label: "返す石の数×係数", value: f }] });
+  const rows = [mk(30, 0), mk(0, 6), mk(0, -6), mk(0, 4), mk(0, -4), mk(0, 2)];
+  const result = { ok: true, rows, spread: null };
+  // spread は deriveBreakdown が作る。ここでは、平均からのずれの平均を、同じ式で作る
+  const spread = {};
+  for (const key of ["board", "flips"]) {
+    const vs = rows.map((r) => r.parts.find((p) => p.key === key).value);
+    const mean = vs.reduce((a, b) => a + b, 0) / vs.length;
+    spread[key] = vs.reduce((a, v) => a + Math.abs(v - mean), 0) / vs.length;
+  }
+  result.spread = spread;
+  const h = dominantHint(result);
+  // 外れた1手があっても、「手が決まっている」とは言わない（言い方は、割合だけ）
+  if (h) assert.doesNotMatch(h, /決まっ/);
 });
 
 test("内訳：ひとこと（ほとんど1つの項目で手が決まっているとき）", () => {

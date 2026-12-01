@@ -84,7 +84,10 @@ try {
 }
 const editorReady = fetch(new URL("./othello-AI.js", import.meta.url))
   .then((r) => r.text())
-  .then((t) => editor.setValue(t))
+  .then((t) => {
+    editor.setValue(t);
+    editor.clearHistory(); // 読み込み直後に「元に戻す」を押しても、空にならないように
+  })
   .catch(() => setNotice("AIのひな形（othello-AI.js）を読み込めませんでした。"));
 
 // ---------------------------------------------------------------- 描画
