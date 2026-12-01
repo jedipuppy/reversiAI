@@ -37,6 +37,12 @@
             </li>
 
             <li class="nav-item">
+              <a class="nav-link" href="https://accel-kitchen.com/app/reversiAI/lab.html"
+                >研究室</a
+              >
+            </li>
+
+            <li class="nav-item">
               <a class="nav-link" href="https://accel-kitchen.com/app/reversiAI/instruction/"
                 >使い方</a
               >

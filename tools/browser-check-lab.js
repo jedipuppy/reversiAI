@@ -1,0 +1,69 @@
+// 研究室（lab.html）と、大会ページの機械学習のAIの、ブラウザでの動作確認。
+// サーバー経由でページを開いた直後に、javascript_tool で、この式全体を実行する（lab.html でも tournament.html でも）。約20秒。
+// 結果: { ok, failed, checks }
+// 事前に、ブラウザのキャッシュを更新すること（fetch(url, { cache: "reload" }) か、ハードリロード）。
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const checks = {};
+  const rec = (name, ok, detail) => { checks[name] = { ok: !!ok, detail }; };
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message)));
+  window.addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
+  const RW = window.Worker;
+  const w = { created: 0, terminated: 0 };
+  window.Worker = class extends RW { constructor(...a) { super(...a); w.created++; } terminate() { w.terminated++; return super.terminate(); } };
+
+  if (location.pathname.endsWith("lab.html")) {
+    const waitIdle = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms && $("lab-stop").disabled === false) await sleep(100); };
+    // 1) 成績表
+    rec("report-table", document.querySelectorAll("#nn-table tr").length === 18, document.querySelectorAll("#nn-table tr").length);
+    // 2) 訓練と確認が重なると、始められない
+    const trainAI3 = [...$("train-list").querySelectorAll("input")].find((i) => i.value === "AI3");
+    trainAI3.checked = true; trainAI3.dispatchEvent(new Event("change"));
+    rec("overlap-blocks-start", $("lab-start").disabled && !$("lab-warn").hidden, $("lab-warn").textContent);
+    trainAI3.checked = false; trainAI3.dispatchEvent(new Event("change"));
+    rec("overlap-cleared", !$("lab-start").disabled && $("lab-warn").hidden);
+    // 3) 既定の設定で、最後まで動く（同じ種：2回で、同じコード）
+    const runOnce = async () => { $("lab-start").click(); await waitIdle(60000); return { status: $("lab-status").textContent, code: $("lab-code").value, cells: document.querySelectorAll("#lab-heat div").length, lines: document.querySelectorAll("#lab-chart polyline").length, max: $("lab-slider").max, href: $("lab-open").href, openDisabled: $("lab-open").classList.contains("disabled") }; };
+    const t0 = performance.now();
+    const a = await runOnce();
+    const secs = (performance.now() - t0) / 1000;
+    rec("evolve-finishes", a.status === "できました。" && a.cells === 36 && a.lines === 2 && a.max === "40", JSON.stringify({ status: a.status, cells: a.cells, lines: a.lines, max: a.max, secs }));
+    rec("open-link-ready", !a.openDisabled && a.href.includes("#ai="), a.href.slice(0, 60));
+    rec("code-has-numbers", /let Factor_NumOfDiscs = -?\d/.test(a.code) && /let eval_board = \[/.test(a.code));
+    const b = await runOnce();
+    rec("same-seed-same-result", a.code === b.code && a.code.length > 100);
+    // 4) 止める：途中で止まり、そこまでのAIを使える
+    $("lab-gens").value = "200";
+    $("lab-start").click(); await sleep(700); $("lab-stop").click(); await waitIdle(20000);
+    const mid = Number($("lab-slider").max);
+    rec("stop-works", $("lab-status").textContent === "止めました。" && mid > 0 && mid < 200 && !$("lab-open").classList.contains("disabled"), `${$("lab-status").textContent} gens=${mid}`);
+    // 5) 対戦
+    $("lab-opp").value = "AI1"; $("lab-match").click();
+    for (let i = 0; i < 150 && $("lab-match").disabled; i++) await sleep(100);
+    rec("match-runs", /AIサンプル1 との20局：得点の割合 [01]\.\d\d/.test($("lab-match-msg").textContent), $("lab-match-msg").textContent);
+    rec("workers-created-and-terminated", w.created >= 3 && w.terminated >= 2, JSON.stringify(w));
+  } else if (location.pathname.endsWith("tournament.html")) {
+    const waitDone = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms) { await sleep(100); if (!$("start").disabled) break; } };
+    window.confirm = () => true;
+    $("clear-entries").click();
+    for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5"]) { $("sample-" + n).checked = false; $("sample-" + n).dispatchEvent(new Event("change")); }
+    $("sample-AI1").checked = true; $("sample-AI1").dispatchEvent(new Event("change"));
+    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2"]) { $("ml-" + n).checked = true; $("ml-" + n).dispatchEvent(new Event("change")); }
+    rec("ml-entries-listed", $("entry-list").textContent.includes("機械学習") && document.querySelectorAll("#entry-list .tn-entry").length === 5, $("entry-list").textContent);
+    $("s-seed").value = "5"; $("s-rounds").value = "2"; $("s-limit").value = "3000";
+    const t0 = performance.now();
+    $("start").click(); await waitDone(120000);
+    const secs = (performance.now() - t0) / 1000;
+    const text = document.body.innerText;
+    rec("tournament-finishes", !$("start").disabled && /MCTS（1600回）/.test(text) && /NN（学習1000回）/.test(text), `secs=${secs}`);
+    const noFail = !/失格|タイムアウト|エラー/.test($("games") ? $("games").innerText : "");
+    rec("no-failures", noFail);
+    rec("workers-all-terminated", w.created > 0 && w.created === w.terminated, JSON.stringify(w));
+    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2"]) { $("ml-" + n).checked = false; $("ml-" + n).dispatchEvent(new Event("change")); }
+  }
+  rec("no-page-errors", errors.length === 0, errors.join(" | "));
+  const failed = Object.entries(checks).filter(([, c]) => !c.ok).map(([k]) => k);
+  return { ok: failed.length === 0, failed, checks };
+})()

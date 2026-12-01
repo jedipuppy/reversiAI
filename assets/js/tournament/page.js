@@ -16,6 +16,14 @@ function el(tag, className, text) {
 }
 const SAMPLE_NAMES = ["AI1", "AI2", "AI3", "AI4", "AI5"];
 const sampleLabel = (n) => "AIサンプル" + n.slice(2);
+// 機械学習のAI（実験）。初めは、選ばれていない。名前（mlName）は、ml-worker.js が読む。
+const ML_ENTRIES = [
+  { mlName: "MCTS100", label: "MCTS（100回）" },
+  { mlName: "MCTS400", label: "MCTS（400回）" },
+  { mlName: "MCTS1600", label: "MCTS（1600回）" },
+  { mlName: "NN100d2", label: "NN（学習100回）" },
+  { mlName: "NN1000d2", label: "NN（学習1000回）" },
+];
 const ENTRIES_KEY = "kaduo.reversiAI.v1.tournamentEntries";
 const MAX_FILE_BYTES = 200000;
 
@@ -38,6 +46,7 @@ function mineCode() {
 function currentEntries() {
   const list = [];
   for (const n of SAMPLE_NAMES) if ($("sample-" + n).checked) list.push({ name: sampleLabel(n), kind: "sample", sampleName: n });
+  for (const m of ML_ENTRIES) if ($("ml-" + m.mlName).checked) list.push({ name: m.label, kind: "ml", mlName: m.mlName });
   const mine = mineCode();
   if ($("use-mine").checked && mine) list.push({ name: sanitizeName($("mine-name").value, "自分のAI"), kind: "code", code: mine });
   pasted.forEach((p, i) => list.push({ name: p.name, kind: "code", code: p.code, pasted: true, pastedIndex: i }));
@@ -77,7 +86,7 @@ function renderEntries() {
   box.textContent = "";
   for (const e of entries) {
     const row = el("div", "tn-entry");
-    row.append(el("span", "tn-entry-name", e.name), el("span", "tn-entry-meta", e.kind === "sample" ? "サンプル" : `${e.code.length}文字`));
+    row.append(el("span", "tn-entry-name", e.name), el("span", "tn-entry-meta", e.kind === "sample" ? "サンプル" : e.kind === "ml" ? "機械学習" : `${e.code.length}文字`));
     if (e.pasted) {
       const del = el("button", "", "×");
       del.type = "button";
@@ -438,6 +447,17 @@ function init() {
     cb.addEventListener("change", renderEntries);
     label.append(cb, document.createTextNode(" " + sampleLabel(n)));
     sl.appendChild(label);
+  }
+  const ml = $("ml-list");
+  for (const m of ML_ENTRIES) {
+    const label = el("label", "tn-check");
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.id = "ml-" + m.mlName;
+    cb.checked = false;
+    cb.addEventListener("change", renderEntries);
+    label.append(cb, document.createTextNode(" " + m.label));
+    ml.appendChild(label);
   }
   $("use-mine").addEventListener("change", renderEntries);
   $("mine-name").addEventListener("input", renderEntries);

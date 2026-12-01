@@ -346,3 +346,26 @@ test("mcts: 打てる手がない局面では -1（例外にしない）", () =>
   b[0] = 1;
   assert.equal(mctsChoose(b, -1, { iterations: 10, rng: mulberry32(1) }), -1);
 });
+
+// ---- 大会の Worker 用の窓口（本物の Worker は、ブラウザで確認する） ----
+test("player: 機械学習のAIの依頼は、kind=ml・名前つきで届く。結果の座標は、マス番号に直る", async () => {
+  const { createWorkerPlayer } = await import("../assets/js/tournament/player.js");
+  const seen = [];
+  const fake = { run: async (req) => { seen.push(req); return { ok: true, move: [1, 2], evals: null }; }, cancel() {} };
+  const pl = createWorkerPlayer({ id: "e1", name: "MCTS（400回）", kind: "ml", mlName: "MCTS400" }, { timeoutMs: 1000, makeRunner: () => fake });
+  const r = await pl.chooseMove({ board: E.initialBoard(), turn: 1, seed: 5 });
+  assert.deepEqual(r, { ok: true, idx: 8 });
+  assert.equal(seen[0].kind, "ml");
+  assert.equal(seen[0].name, "MCTS400");
+  assert.equal(seen[0].code, undefined);
+  assert.equal(seen[0].board.length, 6);
+});
+
+test("ml-worker と同じ変換：2次元の盤を平らに直して名前で選ぶと、打てる手", () => {
+  const p = randomPosition(mulberry32(71), 10);
+  const nested = toNested(p.board);
+  const flat = Int8Array.from(nested.flat());
+  assert.deepEqual(Array.from(flat), Array.from(p.board));
+  const idx = mlChoose("MCTS30", flat, p.turn, 3, null);
+  assert.ok(E.legalMoves(p.board, p.turn).includes(idx));
+});

@@ -34,6 +34,7 @@
       import { toNested } from "./assets/js/engine/legacy.js";
       import { SAMPLES } from "./assets/js/engine/samples.js";
       import { mulberry32 } from "./assets/js/engine/prng.js";
+      import { ML_WORKER_URL } from "./assets/js/tournament/player.js";
 
       const out = document.getElementById("out");
       const verdict = document.getElementById("verdict");
@@ -122,6 +123,29 @@
           say(`    ${name}${name === "AI6" ? "*" : " "}  ${String(e).padStart(4)}  ${ms(times.reduce((a, b) => a + b, 0) / times.length).padStart(8)}  ${ms(worst).padStart(8)}`);
         }
 
+        // 2c) 機械学習のAI（MCTS・ネットワーク）の1手：序盤〜中盤（空き 22〜32マス）が、いちばん重い
+        say("\n[2c] 機械学習のAIの1手（空き 22〜32マスの局面 20個、Workerを通した時間。ネットワークは、最初の1手でデータを読み込む）");
+        say("    AI           平均(ms)  最悪(ms)");
+        const mlRunner = new AIRunner({ timeoutMs: 60000, workerUrl: ML_WORKER_URL });
+        const mlPositions = [];
+        for (let i = 0; i < 20; i++) {
+          const p = position(rng, 22 + Math.floor(rng() * 11));
+          if (p) mlPositions.push(p);
+        }
+        let worstMl = 0;
+        for (const name of ["MCTS100", "MCTS400", "MCTS1600", "NN1000d2"]) {
+          const times = [];
+          for (const p of mlPositions) {
+            t = performance.now();
+            const r = await mlRunner.run({ kind: "ml", name, board: toNested(p.board), turn: p.turn, seed: 7 });
+            if (r.ok) times.push(performance.now() - t);
+          }
+          const worst = Math.max(...times);
+          worstMl = Math.max(worstMl, worst);
+          say(`    ${name.padEnd(10)} ${ms(times.reduce((a, b) => a + b, 0) / times.length).padStart(9)}  ${ms(worst).padStart(8)}`);
+        }
+        mlRunner.cancel();
+
         // 3) 完全読み（振り返りで使う）：空きマス別
         say("\n[3] 完全読みの時間（振り返りで使う。空きマスごとに局面 10個）");
         say("    空き   中央値(ms)  最悪(ms)");
@@ -168,6 +192,7 @@
         verdict.textContent = `サンプルAI1〜5の最悪の1手：${ms(worstSample)} ms（制限の ${pct}%）。完全読み（空き12マス）の最悪：${ms(worstSolve12)} ms。` + (ok ? " → この端末では、余裕があります。" : " → この端末では、余裕が小さいので、制限時間か、読み切る範囲を見直してください。");
         say("\n" + verdict.textContent);
         // 大会の制限時間（0.3秒・1秒・3秒）に対する、最悪の1手の割合
+        say(`機械学習のAI（MCTS1600 など）の最悪の1手：${ms(worstMl)} ms（制限 ${AI_TIME_LIMIT_MS} ms の ${((worstMl / AI_TIME_LIMIT_MS) * 100).toFixed(1)}%）。` + (worstMl < AI_TIME_LIMIT_MS * 0.5 ? "余裕があります。" : "余裕が小さいので、大会では MCTS の回数を減らしてください。"));
         say("大会で選べる1手の制限時間に対する、サンプルAI1〜5の最悪の1手の割合：" + [300, 1000, 3000].map((l) => `${l / 1000}秒 → ${((worstSample / l) * 100).toFixed(0)}%`).join("、") + "（100%を超えると、サンプルAIが時間切れになります。大会の既定は3秒）");
         copyBtn.disabled = false;
       }

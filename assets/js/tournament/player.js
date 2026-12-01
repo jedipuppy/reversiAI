@@ -19,18 +19,22 @@ export class DisposableRunner extends AIRunner {
   }
 }
 
-// entry = { id, name, kind: "sample" | "code", sampleName?, code? }
-export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner = (t) => new DisposableRunner({ timeoutMs: t }) } = {}) {
-  const runner = makeRunner(timeoutMs);
+// 機械学習のAI（MCTS・ネットワーク）を動かす Worker（生徒のコードを動かす ai-worker.js とは別）
+export const ML_WORKER_URL = new URL("../ml/ml-worker.js", import.meta.url);
+
+// entry = { id, name, kind: "sample" | "code" | "ml", sampleName?, mlName?, code? }
+export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner } = {}) {
+  const make = makeRunner || ((t) => new DisposableRunner(entry.kind === "ml" ? { timeoutMs: t, workerUrl: ML_WORKER_URL } : { timeoutMs: t }));
+  const runner = make(timeoutMs);
   const player = {
     id: entry.id,
     lastMessage: "", // 直近の失敗の説明（画面に出す用）
     loadError: "", // Worker を読み込めなかったとき（AIの失敗ではない。大会全体を止める）
     async chooseMove({ board, turn, seed }) {
       const res = await runner.run({
-        kind: entry.kind === "sample" ? "sample" : "code",
-        name: entry.sampleName,
-        code: entry.kind === "sample" ? undefined : entry.code,
+        kind: entry.kind === "sample" ? "sample" : entry.kind === "ml" ? "ml" : "code",
+        name: entry.kind === "ml" ? entry.mlName : entry.sampleName,
+        code: entry.kind === "code" ? entry.code : undefined,
         board: toNested(board),
         turn,
         seed,

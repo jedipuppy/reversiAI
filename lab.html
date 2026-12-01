@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>研究室 ─ リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="assets/vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="assets/css/style.css?v=20261201" />
+    <link rel="stylesheet" href="assets/css/tournament.css?v=1" />
+    <link rel="stylesheet" href="assets/css/lab.css?v=1" />
+    <script src="assets/vendor/jquery.slim.min.js"></script>
+    <script src="assets/vendor/popper.min.js"></script>
+    <script src="assets/vendor/bootstrap.min.js"></script>
+  </head>
+  <body class="bg-black">
+    <header>
+      <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+        <a class="navbar-brand" href="./">リバーシAIをつくろう</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="メニュー">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarCollapse">
+          <ul class="navbar-nav mr-auto">
+            <li class="nav-item"><a class="nav-link" href="./">AI作成</a></li>
+            <li class="nav-item"><a class="nav-link" href="tournament.html">大会</a></li>
+            <li class="nav-item active"><a class="nav-link" href="lab.html">研究室</a></li>
+            <li class="nav-item"><a class="nav-link" href="instruction/">使い方</a></li>
+            <li class="nav-item"><a class="nav-link" href="example/">実施例</a></li>
+          </ul>
+        </div>
+      </nav>
+    </header>
+
+    <main role="main" class="tn-main">
+      <h1 class="tn-title">研究室：機械にAIを育ててもらう</h1>
+      <p class="tn-lead">
+        これまでは、人が評価表の数字を決めていました。ここでは、<b>機械が自分で試して、数字を決めて</b>いきます。
+        機械がどんなふうに強くなるのか、そして<b>どこで行き止まりになるのか</b>を、実験して見てみましょう。サーバーは使わず、この画面の中だけで動きます。
+      </p>
+
+      <!-- ① 山登り法 -->
+      <section class="tn-card" aria-labelledby="h-evo">
+        <h2 id="h-evo" class="tn-h">① 評価表を、機械に調整させる（山登り法）</h2>
+        <ol class="lab-steps">
+          <li>いまの数字（親）に、ランダムな変化を加えた「子」を、8人つくる。</li>
+          <li>親と子を、同じ相手・同じ開局で戦わせる。</li>
+          <li>親より強い子がいたら、いちばん強い子を、新しい親にする。これを何世代もくり返す。</li>
+        </ol>
+        <p class="tn-note">調整するのは7つの数字だけ：角などの6種類のマスの点数と、返す石の数の係数。（上下左右・回転で同じ位置は、同じ点数にそろえています）</p>
+
+        <div class="tn-row">
+          <fieldset class="tn-fieldset">
+            <legend>訓練の相手（これと戦って強くなる）</legend>
+            <div id="train-list" class="tn-checks"></div>
+          </fieldset>
+          <fieldset class="tn-fieldset">
+            <legend>確認の相手（強さを確かめるだけ。選ぶのには使わない）</legend>
+            <div id="held-list" class="tn-checks"></div>
+          </fieldset>
+        </div>
+        <div class="tn-grid">
+          <label>世代の数
+            <input type="number" id="lab-gens" class="tn-input" min="1" max="200" value="40" />
+          </label>
+          <label>1世代の対局数（相手1人あたり）
+            <input type="number" id="lab-games" class="tn-input" min="4" max="200" value="30" />
+            <span class="tn-hint">少ないと、運で決まってしまう。</span>
+          </label>
+        </div>
+        <div class="tn-actions">
+          <button type="button" id="lab-start" class="btn btn-primary">進化を始める</button>
+          <button type="button" id="lab-stop" class="btn btn-secondary" disabled>止める</button>
+          <span id="lab-status" class="tn-msg" role="status" aria-live="polite"></span>
+        </div>
+        <div id="lab-warn" class="tn-warn" role="alert" hidden></div>
+        <div class="tn-progress"><progress id="lab-progress" value="0" max="1" hidden></progress></div>
+
+        <div id="lab-result" class="lab-result" hidden>
+          <div class="lab-cols">
+            <div class="lab-col">
+              <h3 class="tn-h3">グラフ：世代ごとの強さ（得点の割合）</h3>
+              <div id="lab-chart" class="lab-chart"></div>
+              <div class="lab-legend"><span class="lab-key lab-key-train"></span>訓練の相手 <span class="lab-key lab-key-held"></span>確認の相手（選ぶのに使っていない）</div>
+              <p class="tn-note">グラフが上下にゆれるのは、対局の運と、そのとき親が変わったため。確認の相手のほうが低いのは、訓練の相手に合わせすぎる（過学習）から。</p>
+            </div>
+            <div class="lab-col">
+              <h3 class="tn-h3">世代 <span id="lab-gen-label">0</span> の評価表</h3>
+              <input type="range" id="lab-slider" min="0" max="0" value="0" aria-label="世代を選ぶ" />
+              <div id="lab-heat" class="lab-heat" aria-label="評価表"></div>
+              <div id="lab-factor" class="tn-note"></div>
+              <div id="lab-scores" class="tn-note"></div>
+            </div>
+          </div>
+
+          <h3 class="tn-h3">できたAIを使う</h3>
+          <div class="tn-actions">
+            <a id="lab-open" class="btn btn-secondary btn-sm disabled" href="#" aria-disabled="true">エディタで開く（このブラウザの自分のAIが、置き換わります）</a>
+            <button type="button" id="lab-show-code" class="btn btn-secondary btn-sm">コードを表示</button>
+          </div>
+          <textarea id="lab-code" class="tn-input tn-textarea" rows="8" readonly hidden aria-label="できたAIのコード"></textarea>
+          <div class="tn-actions">
+            <label>相手
+              <select id="lab-opp" class="tn-input"></select>
+            </label>
+            <button type="button" id="lab-match" class="btn btn-secondary btn-sm">20局、対戦させる</button>
+            <span id="lab-match-msg" class="tn-msg" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② ニューラルネットワーク・MCTS -->
+      <section class="tn-card" aria-labelledby="h-nn">
+        <h2 id="h-nn" class="tn-h">② 自己対戦で育てたニューラルネットワーク</h2>
+        <p>
+          盤面を見て「どちらがどれだけ有利か」を出す、小さなニューラルネットワークです。<b>人が数字を決める代わりに、自分どうしの対局（約10万局）から、自分で覚えました。</b>
+          学習のたびに、ネットの数字（約4700個）を少しずつ直しています。
+        </p>
+        <div id="nn-note" class="tn-note"></div>
+        <div id="nn-table" class="tn-scroll"></div>
+        <p class="tn-note">
+          数字は「得点の割合」（勝ち1、引き分け0.5）。先手・後手を入れ替えて、<span id="nn-games">100</span>局ずつ。数字には、±0.05 ほどの、運のばらつきがあります。
+          学習100回までは、はっきり強くなります。そのあと300回〜1000回では、ほとんど変わりません。
+          d1・d2 は、何手先まで読むか（1手・2手）。<b>MCTS</b> は、評価表を使わず、ランダムに最後まで打つのを何度も繰り返す方法で、回数を増やすほど強くなります（そのぶん時間がかかります）。
+        </p>
+      </section>
+
+      <section class="tn-card" aria-labelledby="h-limit">
+        <h2 id="h-limit" class="tn-h">③ 機械学習の、できること・できないこと</h2>
+        <ul class="lab-list">
+          <li>評価表を調整するだけの方法では、<b>AIサンプル4・5には、勝てません</b>。数字7つでは、終盤の読みきりのような、考える手順そのものは、表現できないからです。</li>
+          <li>機械は「訓練の相手」にだけ強くなって、確認の相手には強くならないことがあります（過学習）。グラフの2本の線で、確かめられます。</li>
+          <li>ニューラルネットワークは、もっと細かい評価ができますが、学習に、たくさんの対局が必要です。ここでは、約10万局を、パソコンで約1.5分かけて学習させました。</li>
+          <li>世界で強いAI（AlphaZero など）は、さらに大きなネットワークと、膨大な計算で作られています。この研究室のしくみは、その小さな実験版です。</li>
+        </ul>
+      </section>
+    </main>
+
+    <script type="module" src="assets/js/ml/lab-page.js"></script>
+  </body>
+</html>

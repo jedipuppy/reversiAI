@@ -1,0 +1,112 @@
+/* 研究室（lab.html）。基本の見た目は、tournament.css（tn-*）と style.css のトークンを使う。 */
+.lab-steps {
+  margin: 0 0 0.5rem;
+  padding-left: 1.3em;
+}
+.lab-list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.lab-list li {
+  margin: 0.3rem 0;
+}
+.lab-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.lab-col {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.lab-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--cream);
+  border: 1px solid var(--shade);
+  border-radius: 10px;
+}
+.lab-chart .axis {
+  stroke: var(--ink-4);
+  stroke-width: 1;
+}
+.lab-chart .grid {
+  stroke: var(--shade);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.lab-chart text {
+  fill: var(--ink-3);
+  font-size: 11px;
+  font-family: var(--f-jp);
+}
+.lab-chart .line-train {
+  fill: none;
+  stroke: var(--rose-2);
+  stroke-width: 2.2;
+}
+.lab-chart .line-held {
+  fill: none;
+  stroke: #5E8A6E;
+  stroke-width: 2.2;
+  stroke-dasharray: 6 4;
+}
+.lab-chart .cursor {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+.lab-legend {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  margin-top: 0.3rem;
+}
+.lab-key {
+  display: inline-block;
+  width: 1.6rem;
+  height: 0;
+  border-top: 3px solid var(--rose-2);
+  vertical-align: middle;
+  margin: 0 0.2rem 0 0.6rem;
+}
+.lab-key-held {
+  border-top: 3px dashed #5E8A6E;
+}
+.lab-heat {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  max-width: 22rem;
+  margin: 0.4rem 0;
+}
+.lab-heat div {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--shade);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+#lab-slider {
+  width: 100%;
+  max-width: 22rem;
+}
+.lab-warnbox {
+  margin-top: 0.4rem;
+}
+#nn-table table td.lab-cell {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.4rem;
+}
+#nn-table table td.lab-best {
+  font-weight: 700;
+  outline: 2px solid var(--ink-3);
+  outline-offset: -2px;
+}
+a.disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
