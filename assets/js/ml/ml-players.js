@@ -6,7 +6,7 @@ import { mctsChoose } from "./mcts.js";
 import { tableChoose } from "./table-ai.js";
 import { netFromJSON, moveValues } from "./mlp.js";
 
-export const MCTS_NAMES = ["MCTS100", "MCTS400"];
+export const MCTS_NAMES = ["MCTS100", "MCTS400", "MCTS1600"];
 
 // ネットで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）
 export function nnChoose(net, board, turn, depth) {

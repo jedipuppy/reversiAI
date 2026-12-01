@@ -1,0 +1,172 @@
+{
+ "games": 100,
+ "opponents": [
+  "random",
+  "AI1",
+  "AI2",
+  "AI3",
+  "AI4",
+  "AI5"
+ ],
+ "meta": {
+  "description": "6x6 reversi value network, trained by self-play (epsilon-greedy 1-ply, final-score targets, exact-solve targets in the endgame)",
+  "seed": 1,
+  "hidden": 64,
+  "iterations": 1000,
+  "games": 100000,
+  "seconds": 97,
+  "stoppedByTimeBudget": false,
+  "commit": "1494771",
+  "config": {
+   "hidden": 64,
+   "gamesPerIter": 100,
+   "stepsPerIter": 60,
+   "batch": 128,
+   "bufferMax": 80000,
+   "exactEmpties": 8,
+   "openingRandomPlies": 2,
+   "epsilon0": 0.15,
+   "epsilon1": 0.03,
+   "lr0": 0.003,
+   "lr1": 0.0005
+  }
+ },
+ "results": {
+  "NN0d1": {
+   "random": 0.485,
+   "AI1": 0.36,
+   "AI2": 0.16,
+   "AI3": 0.1,
+   "AI4": 0.01,
+   "AI5": 0
+  },
+  "NN0d2": {
+   "random": 0.515,
+   "AI1": 0.5,
+   "AI2": 0.18,
+   "AI3": 0.125,
+   "AI4": 0.015,
+   "AI5": 0.01
+  },
+  "NN10d1": {
+   "random": 0.86,
+   "AI1": 0.84,
+   "AI2": 0.42,
+   "AI3": 0.295,
+   "AI4": 0.16,
+   "AI5": 0.05
+  },
+  "NN10d2": {
+   "random": 0.96,
+   "AI1": 0.89,
+   "AI2": 0.765,
+   "AI3": 0.615,
+   "AI4": 0.28,
+   "AI5": 0.095
+  },
+  "NN30d1": {
+   "random": 0.94,
+   "AI1": 0.845,
+   "AI2": 0.69,
+   "AI3": 0.505,
+   "AI4": 0.29,
+   "AI5": 0.065
+  },
+  "NN30d2": {
+   "random": 0.96,
+   "AI1": 0.905,
+   "AI2": 0.72,
+   "AI3": 0.655,
+   "AI4": 0.445,
+   "AI5": 0.225
+  },
+  "NN100d1": {
+   "random": 0.975,
+   "AI1": 0.94,
+   "AI2": 0.72,
+   "AI3": 0.71,
+   "AI4": 0.48,
+   "AI5": 0.18
+  },
+  "NN100d2": {
+   "random": 0.99,
+   "AI1": 0.925,
+   "AI2": 0.82,
+   "AI3": 0.71,
+   "AI4": 0.65,
+   "AI5": 0.4
+  },
+  "NN300d1": {
+   "random": 0.965,
+   "AI1": 0.905,
+   "AI2": 0.81,
+   "AI3": 0.77,
+   "AI4": 0.54,
+   "AI5": 0.32
+  },
+  "NN300d2": {
+   "random": 0.98,
+   "AI1": 0.955,
+   "AI2": 0.835,
+   "AI3": 0.885,
+   "AI4": 0.585,
+   "AI5": 0.355
+  },
+  "NN600d1": {
+   "random": 0.965,
+   "AI1": 0.89,
+   "AI2": 0.8,
+   "AI3": 0.67,
+   "AI4": 0.63,
+   "AI5": 0.325
+  },
+  "NN600d2": {
+   "random": 1,
+   "AI1": 0.99,
+   "AI2": 0.865,
+   "AI3": 0.82,
+   "AI4": 0.57,
+   "AI5": 0.41
+  },
+  "NN1000d1": {
+   "random": 0.98,
+   "AI1": 0.935,
+   "AI2": 0.835,
+   "AI3": 0.785,
+   "AI4": 0.61,
+   "AI5": 0.2
+  },
+  "NN1000d2": {
+   "random": 0.985,
+   "AI1": 0.94,
+   "AI2": 0.88,
+   "AI3": 0.81,
+   "AI4": 0.625,
+   "AI5": 0.4
+  },
+  "MCTS100": {
+   "random": 1,
+   "AI1": 0.98,
+   "AI2": 0.945,
+   "AI3": 0.755,
+   "AI4": 0.37,
+   "AI5": 0.12
+  },
+  "MCTS400": {
+   "random": 1,
+   "AI1": 1,
+   "AI2": 0.985,
+   "AI3": 0.89,
+   "AI4": 0.64,
+   "AI5": 0.285
+  },
+  "MCTS1600": {
+   "random": 1,
+   "AI1": 0.995,
+   "AI2": 1,
+   "AI3": 0.955,
+   "AI4": 0.845,
+   "AI5": 0.42
+  }
+ }
+}
