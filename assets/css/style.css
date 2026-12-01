@@ -4,7 +4,7 @@
    加速キッチンのライトテーマ「Stardust Notebook」に合わせた見た目。
    色・フォントの決め方は accel-kitchen.com の assets/style.css と同じ（変数名も同じ）。
    サイトの CSS は読み込まず、必要な分だけをここに取り込んで、Bootstrap 4 の暗い見た目を上書きしている。
-   index / instruction / example / automatch の各ページが、このファイルを共有している。
+   index / instruction / example の各ページが、このファイルを共有している。
    ============================================================ */
 :root {
   /* paper */

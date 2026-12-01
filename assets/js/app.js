@@ -642,7 +642,7 @@ function loadRecord() {
   if (window.jQuery && window.jQuery.fn.modal) window.jQuery("#loadRecord").modal("hide");
 }
 
-// AIの登録は、セキュリティ上の問題のため停止中です（automatch/upload.php 参照）。
+// AIの登録は、セキュリティ上の問題のため停止中です（旧 automatch/ は削除済み）。
 function uploadAI() {
   alert("AIの登録は現在停止しています。");
 }
