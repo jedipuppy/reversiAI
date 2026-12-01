@@ -15,7 +15,9 @@ const emptyFails = () => ({ timeout: 0, error: 0, illegal: 0 });
 // 戻り値:
 //   { cancelled: true }
 //   { cancelled: false, diff（黒−白）, forfeit（負けにした側の 1 / -1、なければ 0）, record（"C4D3…"）, fails: { 1: {...}, -1: {...} }, plies }
-export async function playGame({ black, white, opening = [], gameSeed = 1, policy = "random", isCancelled = () => false }) {
+//   onFailure(side, kind, fails): 失敗のたびに呼ばれる。true を返すと、その場で対局を打ち切り、失敗した側の負けにする
+//   （失格の上限に達した参加者に、対局の残りの手ぶんの時間を使わせないため）。このとき forfeit は失敗した側、disqualified: true。
+export async function playGame({ black, white, opening = [], gameSeed = 1, policy = "random", isCancelled = () => false, onFailure = () => false }) {
   const players = { 1: black, [-1]: white };
   const fails = { 1: emptyFails(), [-1]: emptyFails() };
   let pos = startPosition();
@@ -46,8 +48,9 @@ export async function playGame({ black, white, opening = [], gameSeed = 1, polic
     } else {
       const kind = !reply || reply.ok ? "illegal" : reply.kind === "timeout" ? "timeout" : reply.kind === "illegal" ? "illegal" : "error";
       fails[side][kind]++;
-      if (policy === "forfeit") {
-        return { cancelled: false, diff: side === 1 ? -engine.n : engine.n, forfeit: side, record: rec(), fails, plies: ply };
+      const abort = onFailure(side, kind, fails[side]) === true;
+      if (policy === "forfeit" || abort) {
+        return { cancelled: false, diff: side === 1 ? -engine.n : engine.n, forfeit: side, record: rec(), fails, plies: ply, disqualified: abort };
       }
       const rng = mulberry32(hash32(gameSeed, ply, 7));
       idx = legal[Math.floor(rng() * legal.length)];

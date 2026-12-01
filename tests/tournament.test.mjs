@@ -1,7 +1,7 @@
 // 大会の核：割り振り・審判・集計・進行役。サンプルAIは、Worker を使わず、同じプロセスの中で動かす。
 import test from "node:test";
 import assert from "node:assert/strict";
-import { engine } from "../assets/js/game.js";
+import { engine, startPosition, play } from "../assets/js/game.js";
 import { SAMPLES } from "../assets/js/engine/samples.js";
 import { toNested } from "../assets/js/engine/legacy.js";
 import { mulberry32 } from "../assets/js/engine/prng.js";
@@ -43,7 +43,6 @@ test("開局：種が同じなら同じ手、すべて打てる手で、指定�
   assert.equal(a.length, 4);
   assert.notDeepEqual(makeOpening(6, 4), a);
   // 打てる手だけ
-  let pos = null;
   let board = engine.initialBoard();
   let turn = 1;
   for (const idx of a) {
@@ -51,8 +50,9 @@ test("開局：種が同じなら同じ手、すべて打てる手で、指定�
     engine.applyMove(board, idx, turn);
     turn = engine.nextTurn(board, turn).turn;
   }
-  assert.ok(pos === null);
   assert.equal(makeOpening(1, 0).length, 0);
+  // 手数が多くても、終局・パスの手前までで止まる（例外にならない）
+  assert.ok(makeOpening(3, 80).length <= 80);
 });
 
 test("ラウンド：全員が全員と2局（先後入れ替え）。どのラウンドで止めても、先手・後手が釣り合う", () => {
@@ -153,20 +153,27 @@ test("審判：時間切れ・エラー・例外を、種類ごとに数える�
 });
 
 test("審判：パスのある対局でも、最後まで進む（返事を信用せず、打てる手を確かめる）", async () => {
-  let sawPass = false;
-  for (let s = 1; s < 200 && !sawPass; s++) {
-    const rng = mulberry32(s);
-    const rnd = (id) => scripted(id, (ctx) => {
-      const legal = engine.legalMoves(ctx.board, ctx.turn);
-      return { ok: true, idx: legal[Math.floor(rng() * legal.length)] };
-    });
-    const res = await playGame({ black: rnd("a"), white: rnd("b"), opening: [], gameSeed: s });
-    // パスがあると、棋譜の手数が、黒白の交互の数と合わなくなることがある。ここでは、終局まで行ったことだけ確かめる
-    assert.equal(res.cancelled, false);
-    assert.ok(res.plies >= 8);
-    sawPass = res.plies < 32 || res.plies > 32 || true;
+  // Phase 1 で使った、途中（31手目のあと）に白のパスが入る棋譜を、台本どおりに打たせる
+  const PASS_GAME = "B3B4C5B6A4A3A2B2E4D5C2A1B5A5A6D1E5E6C1E3F4F5E2F3F6C6F1D6E1B1F2D2";
+  const script = PASS_GAME.match(/.{2}/g).map((m) => engine.parseMove(m));
+  const reader = (id) => scripted(id, (ctx) => ({ ok: true, idx: script[ctx.ply] }));
+  // 台本の棋譜に、パスがあることを、別の方法で確かめる
+  let p = startPosition();
+  let passes = 0;
+  for (const idx of script) {
+    p = play(p, idx);
+    if (p.passed) passes++;
   }
-  assert.ok(sawPass);
+  assert.equal(passes, 1);
+  const res = await playGame({ black: reader("a"), white: reader("b"), opening: [], gameSeed: 1 });
+  assert.equal(res.cancelled, false);
+  assert.equal(res.record, PASS_GAME, "パスをまたいでも、棋譜どおりに進む");
+  assert.equal(res.plies, 32);
+  assert.deepEqual([res.fails[1].illegal, res.fails[-1].illegal], [0, 0]);
+  // 台本と違う手（打てない手）が混ざると、審判は、失敗として扱う
+  const wrong = scripted("w", (ctx) => ({ ok: true, idx: ctx.ply === 31 ? 0 : script[ctx.ply] }));
+  const res2 = await playGame({ black: wrong, white: reader("b"), opening: [], gameSeed: 1, policy: "forfeit" });
+  assert.equal(res2.forfeit, 1);
 });
 
 // ---- 集計 ----
@@ -290,7 +297,12 @@ test("進行役：同じ人は、同時に2局に出ない。同時に進める�
   const names = ["a", "b", "c", "d", "e", "f"];
   await runTournament({ entries: entriesOf(names), options: { rounds: 1, maxConcurrent: 3 }, makePlayer: (e) => slow(e.id) });
   assert.equal(overlap, false);
-  assert.ok(maxRunning <= 6 && maxRunning >= 2, "同時に動いた数: " + maxRunning);
+  // 1局の中では、一度に考えているのは1人だけ。だから「同時に考えている人の数」＝「同時に進んでいる対局の数」
+  assert.equal(maxRunning, 3, "同時に進んだ対局の数は、上限ちょうど: " + maxRunning);
+  running = 0;
+  maxRunning = 0;
+  await runTournament({ entries: entriesOf(names), options: { rounds: 1, maxConcurrent: 1 }, makePlayer: (e) => slow(e.id) });
+  assert.equal(maxRunning, 1);
 });
 
 test("進行役：失敗ばかりの参加者は、上限に達したら失格。残りの対局は、打たずに相手の勝ち", async () => {
@@ -300,6 +312,8 @@ test("進行役：失敗ばかりの参加者は、上限に達したら失格�
   const out = await runTournament({ entries: entriesOf(names), options: { rounds: 6, maxFailures: 20, maxConcurrent: 2 }, makePlayer });
   assert.ok(out.disqualified.dead, "失格になる");
   assert.ok(!out.disqualified.p && !out.disqualified.q);
+  // 失敗の数は、上限（20）ちょうどで止まる（対局の途中で打ち切られる）
+  assert.equal(summarize(out.results, names).stats.dead.error, 20);
   const played = out.results.filter((r) => (r.black === "dead" || r.white === "dead") && !r.walkover);
   const walkovers = out.results.filter((r) => r.walkover);
   assert.ok(walkovers.length > 0, "不戦の対局がある");
@@ -319,7 +333,11 @@ test("進行役：時間切れが続く参加者は、時間切れの回数で�
   const out = await runTournament({ entries: entriesOf(["hang", "ok"]), options: { rounds: 5, maxTimeouts: 4, maxFailures: 1000 }, makePlayer });
   assert.match(out.disqualified.hang, /時間切れ/);
   const { stats } = summarize(out.results, ["hang", "ok"]);
-  assert.ok(stats.hang.timeout >= 4 && stats.hang.timeout < 20, "時間切れの数: " + stats.hang.timeout);
+  // 時間切れは、上限（4回）ちょうどで失格になり、その対局は打ち切られる（1局で、自分の手番すべて＝約16回は使わせない）
+  assert.equal(stats.hang.timeout, 4);
+  const aborted = out.results.filter((r) => !r.walkover && r.disqualified);
+  assert.equal(aborted.length, 1, "打ち切られた対局は1局");
+  assert.equal(aborted[0].forfeit, aborted[0].black === "hang" ? 1 : -1);
 });
 
 test("進行役：途中で止めると、完了したラウンドまでの結果が返る（先手・後手は釣り合っている）", async () => {

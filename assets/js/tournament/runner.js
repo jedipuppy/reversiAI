@@ -42,14 +42,15 @@ export async function runTournament({ entries, options = {}, makePlayer, onProgr
     const elapsed = Date.now() - t0;
     onProgress({ done, total: totalGames, round: res.round, elapsedMs: elapsed, etaMs: done > 0 ? (elapsed / done) * (totalGames - done) : null, disqualified: { ...disqualified } });
   };
-  const note = (id, fails) => {
-    if (!fails) return;
-    counts[id].failures += fails.timeout + fails.error + fails.illegal;
-    counts[id].timeouts += fails.timeout;
+  // 失敗は、起きた瞬間に数える（対局の途中でも、上限に達したら、すぐ失格にして、その対局を打ち切る）
+  const countFailure = (id, kind) => {
+    counts[id].failures++;
+    if (kind === "timeout") counts[id].timeouts++;
     if (!disqualified[id]) {
       if (counts[id].timeouts >= o.maxTimeouts) disqualified[id] = `時間切れが${counts[id].timeouts}回になったため、失格`;
       else if (counts[id].failures >= o.maxFailures) disqualified[id] = `失敗が${counts[id].failures}回になったため、失格`;
     }
+    return !!disqualified[id];
   };
 
   for (const round of schedule) {
@@ -88,6 +89,7 @@ export async function runTournament({ entries, options = {}, makePlayer, onProgr
           active++;
           playGame({
             black: getPlayer(g.black), white: getPlayer(g.white), opening: g.opening, gameSeed: g.gameSeed, policy: o.policy, isCancelled,
+            onFailure: (side, kind) => countFailure(side === 1 ? g.black : g.white, kind),
           }).then(
             (res) => res,
             (err) => ({ cancelled: false, diff: 0, forfeit: 0, record: "", fails: null, crashed: String(err && err.message ? err.message : err) })
@@ -96,8 +98,6 @@ export async function runTournament({ entries, options = {}, makePlayer, onProgr
             busy.delete(g.white);
             active--;
             if (!res.cancelled) {
-              note(g.black, res.fails && res.fails[1]);
-              note(g.white, res.fails && res.fails[-1]);
               record({ id: g.id, round: g.round, black: g.black, white: g.white, walkover: false, opening: g.opening, gameSeed: g.gameSeed, ...res });
             } else {
               cancelled = true;

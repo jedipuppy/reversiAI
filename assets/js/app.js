@@ -467,9 +467,12 @@ async function requestMove(role, pos, myGen) {
     return fallback(`コードにエラーがあります${where}。${res.message}`);
   }
   if (!res.move) return fallback("手が返ってきませんでした（最後に return_arr = [手, 評価値のリスト] を設定していますか？）。");
-  const idx = res.move[0] * SIZE + res.move[1];
+  // 範囲の外の座標（例：[0, 8]）が、x*6+y で別のマスに化けて、打てる手になってしまわないように、先に範囲を確かめる
+  const [mx, my] = res.move;
+  const inBoard = Number.isInteger(mx) && Number.isInteger(my) && mx >= 0 && mx < SIZE && my >= 0 && my < SIZE;
+  const idx = inBoard ? mx * SIZE + my : -1;
   if (!legal.includes(idx)) {
-    return fallback(`選んだ場所（${engine.moveToString(idx >= 0 && idx < SIZE * SIZE ? idx : 0)}、x=${res.move[0]} y=${res.move[1]}）には打てません。`);
+    return fallback(inBoard ? `選んだ場所（${engine.moveToString(idx)}）には打てません。` : `選んだ場所が盤の外です（x=${mx} y=${my}）。`);
   }
   clearNoticeFrom(role);
   return { idx };
