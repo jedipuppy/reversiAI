@@ -3,6 +3,8 @@
 import { engine, SIZE, startPosition, play, parseRecord, result } from "./game.js";
 import { toNested } from "./engine/legacy.js";
 import { AIRunner } from "./ai-runner.js";
+import { createBreakdownPanel } from "./lesson/panels.js";
+import { deriveBreakdown } from "./lesson/breakdown.js";
 
 // ---------------------------------------------------------------- 設定・状態
 const NUMSIZE = 20; // 盤の外側の、A〜F と 1〜6 の幅
@@ -52,6 +54,18 @@ function setNotice(text, source = "") {
 }
 function clearNoticeFrom(source) {
   if (noticeSource && noticeSource === source) setNotice("");
+}
+
+// 授業用のパネル。作れなかったときは、何も出さずに、対局は普通に続ける。
+let breakdownPanel = null;
+try {
+  breakdownPanel = createBreakdownPanel(document.Control); // ボタンと棋譜の下（ボタンが動かないように）
+} catch (e) {
+  console.warn("点数の内訳のパネルを作れませんでした", e);
+}
+function clearOverlay() {
+  overlay = null;
+  if (breakdownPanel) breakdownPanel.clear();
 }
 
 // ---------------------------------------------------------------- CodeMirror（自分のAIのコード）
@@ -228,7 +242,7 @@ function commit(next) {
   positions.length = cursor + 1; // 巻き戻した後に打ったら、そこから先は新しい枝になる
   positions.push(next);
   cursor = positions.length - 1;
-  overlay = null;
+  clearOverlay();
   refresh();
   if (next.over) onGameOver(next);
 }
@@ -254,7 +268,7 @@ function newGame() {
   thinking = false;
   positions = [startPosition()];
   cursor = 0;
-  overlay = null;
+  clearOverlay();
   setNotice("");
   refresh();
   maybeStartLoop();
@@ -403,7 +417,7 @@ function moves_back() {
   gameRunner.cancel();
   thinking = false;
   if (cursor > 0) cursor--;
-  overlay = null;
+  clearOverlay();
   refresh();
 }
 
@@ -412,7 +426,7 @@ function moves_next() {
   gameRunner.cancel();
   thinking = false;
   if (cursor < positions.length - 1) cursor++;
-  overlay = null;
+  clearOverlay();
   refresh();
 }
 
@@ -448,6 +462,15 @@ async function analysis() {
   // 評価値のリストは、MovelistFunc の順（＝マス番号の小さい順）に並んでいる
   overlay = { pos, evals: new Map(legal.map((idx, i) => [idx, res.evals[i]])) };
   draw();
+  if (breakdownPanel) {
+    try {
+      const source = role === "original" ? { type: "code", code: editor.getValue() } : { type: "sample", name: role };
+      breakdownPanel.show(deriveBreakdown({ board: pos.board, turn: pos.turn, evals: res.evals, source }));
+    } catch (e) {
+      console.warn("点数の内訳を出せませんでした", e);
+      breakdownPanel.clear();
+    }
+  }
 }
 
 // 「棋譜を読み込む」：初期局面から棋譜どおりに並べて、最後の局面を表示する
@@ -458,7 +481,7 @@ function loadRecord() {
   gen++;
   gameRunner.cancel();
   thinking = false;
-  overlay = null;
+  clearOverlay();
   const parsed = parseRecord(document.getElementById("record").value);
   let list = [startPosition()];
   let problem = "";

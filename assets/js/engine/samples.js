@@ -31,19 +31,54 @@ export const PARAMS = {
   AI6: { ...V1_PARAMS.AI6 },
 };
 
+// 評価表（サンプルAI1〜4）。解析の「点数の内訳」（lesson/breakdown.js）からも使う。
+const TABLE_AI1 = [
+  [1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1],
+];
+const TABLE_AI2 = [
+  [10, 0, 4, 4, 0, 10],
+  [0, 1, 2, 2, 1, 0],
+  [4, 2, 0, 0, 2, 4],
+  [4, 2, 0, 0, 2, 4],
+  [0, 1, 2, 2, 1, 0],
+  [10, 0, 4, 4, 0, 10],
+];
+const TABLE_AI3 = [
+  [100, -20, 4, 4, -20, 100],
+  [-20, -50, 2, 2, -50, -20],
+  [4, 2, 0, 0, 2, 4],
+  [4, 2, 0, 0, 2, 4],
+  [-20, -50, 2, 2, -50, -20],
+  [100, -20, 4, 4, -20, 100],
+];
+const TABLE_AI4 = [
+  [100, -20, 4, 4, -20, 100],
+  [-20, -50, 2, 2, -50, -20],
+  [4, 2, 0, 0, 2, 4],
+  [4, 2, 0, 0, 2, 4],
+  [-20, -50, 2, 2, -50, -20],
+  [100, -20, 4, 4, -20, 100],
+];
+
+// 「評価値 = 盤面の点 + 係数 × 返す石の数（または開放度）+ 乱数」と書けるAIの仕組み。内訳の表示に使う。
+export const SAMPLE_MODELS = {
+  AI1: { table: TABLE_AI1, terms: [{ kind: "flips", factor: () => PARAMS.AI1.Factor_NumOfDiscs }] },
+  AI2: { table: TABLE_AI2, terms: [] },
+  AI3: { table: TABLE_AI3, terms: [{ kind: "openness", factor: () => PARAMS.AI3.Factor_NumOfOpeness }] },
+  AI4: { table: TABLE_AI4, terms: [{ kind: "openness", factor: () => PARAMS.AI4.Factor_NumOfOpeness }], exactAtEmpties: () => PARAMS.AI4.ENDGAMEPHASE },
+};
+
 const argmax = (list) => list.indexOf(Math.max.apply(null, list));
 const argmin = (list) => list.indexOf(Math.min.apply(null, list));
 
 export function AI1(board, turn) {
   const { Factor_NumOfDiscs } = PARAMS.AI1;
-  const eval_board = [
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1],
-  ];
+  const eval_board = TABLE_AI1;
   const movelist = MovelistFunc(cp(board), turn);
   const eval_list = [];
   for (let i = 0; i < movelist.length; i++) {
@@ -56,14 +91,7 @@ export function AI1(board, turn) {
 export function AI2(board, turn) {
   const movelist = MovelistFunc(cp(board), turn);
   const eval_list = [];
-  const eval_board = [
-    [10, 0, 4, 4, 0, 10],
-    [0, 1, 2, 2, 1, 0],
-    [4, 2, 0, 0, 2, 4],
-    [4, 2, 0, 0, 2, 4],
-    [0, 1, 2, 2, 1, 0],
-    [10, 0, 4, 4, 0, 10],
-  ];
+  const eval_board = TABLE_AI2;
   for (let i = 0; i < movelist.length; i++) {
     eval_list.push(eval_board[movelist[i][0]][movelist[i][1]] + Math.random() * 0.1);
   }
@@ -75,14 +103,7 @@ export function AI3(board, turn) {
   const { Factor_NumOfOpeness } = PARAMS.AI3;
   const movelist = MovelistFunc(cp(board), turn);
   const eval_list = [];
-  const eval_board = [
-    [100, -20, 4, 4, -20, 100],
-    [-20, -50, 2, 2, -50, -20],
-    [4, 2, 0, 0, 2, 4],
-    [4, 2, 0, 0, 2, 4],
-    [-20, -50, 2, 2, -50, -20],
-    [100, -20, 4, 4, -20, 100],
-  ];
+  const eval_board = TABLE_AI3;
   for (let i = 0; i < movelist.length; i++) {
     eval_list.push(eval_board[movelist[i][0]][movelist[i][1]] + Factor_NumOfOpeness * movelist[i][3] + Math.random() * 0.1);
   }
@@ -109,14 +130,7 @@ export function AI4(board, turn) {
 
   const movelist = MovelistFunc(cp(board), turn);
   const eval_list = [];
-  const eval_board = [
-    [100, -20, 4, 4, -20, 100],
-    [-20, -50, 2, 2, -50, -20],
-    [4, 2, 0, 0, 2, 4],
-    [4, 2, 0, 0, 2, 4],
-    [-20, -50, 2, 2, -50, -20],
-    [100, -20, 4, 4, -20, 100],
-  ];
+  const eval_board = TABLE_AI4;
   for (let i = 0; i < movelist.length; i++) {
     eval_list.push(eval_board[movelist[i][0]][movelist[i][1]] + Factor_NumOfOpeness * movelist[i][3] + Math.random() * 0.1);
   }
