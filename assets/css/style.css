@@ -1,40 +1,86 @@
 @import url("https://fonts.googleapis.com/css?family=Noto+Sans+JP:400,500,700&subset=japanese");
-
 .navbar-brand {
-  font-weight: 500;
-  font-size: 1.4em;
+    font-weight: 500;
+    font-size: 1.4em;
 }
+
+
 /* canvas要素 */
+
 canvas {
-  border-style: solid;
-  border-width: 1px;
-  background-color: #708090;
-  padding: 0;
-  margin: 0;
+    border-style: solid;
+    border-width: 1px;
+    background-color: #708090;
+    padding: 0;
+    margin: 0;
 }
+
 
 /* body要素 */
+
 body {
-  font-family: "Noto Sans JP", sans-serif !important;
-  font-size: 1em
-  padding: 20px;
-  padding-top: 80px;
-  margin: 0;
+    font-family: "Noto Sans JP", sans-serif !important;
+    font-size: 1em;
+    padding: 20px;
+    padding-top: 80px;
+    margin: 0;
 }
 
-div.contents {
+.text-white {
+    font-weight: 400 !important
+}
+
+#log_title {
+    font-size: 1.2em;
+}
+
+label {
+    font-size: 1.1em;
 }
 
 .codingarea .form-control {
-  height: 300px;
+    height: 200px;
 }
 
 .bg-black {
-  background-color: #292b2c;
+    background-color: #292b2c;
 }
 
 .CodeMirror {
-  font-size: 1.1em;
+    font-size: 1.4em;
 }
 
-.progress {height: 3.5%;}
+.progress {
+    height: 30px!important;
+    font-size: 1em;
+    font-weight: 500
+}
+
+div.card:hover {
+    box-shadow: 0 0 7px rgba(128, 128, 128, 0.479) !important;
+}
+
+.card-link {
+    text-decoration: none;
+}
+
+.card-body {
+    font-weight: 400;
+    font-size: 0.8em;
+}
+
+hr {
+    border-top: 1.5px dashed rgb(88, 88, 88);
+    margin-top: 3%;
+    margin-bottom: 2%;
+}
+
+a {
+    color: #2179c7;
+    font-weight: 500;
+}
+
+a:hover {
+    color: #8bafce;
+    text-decoration: none;
+}
