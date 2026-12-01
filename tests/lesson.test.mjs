@@ -9,6 +9,8 @@ import {
   findEvalBoard, findNumberVar, findFullWidth, parseNumberInput, applyChanges, lineOf,
 } from "../assets/js/lesson/code-parse.js";
 import { deriveBreakdown, dominantHint } from "../assets/js/lesson/breakdown.js";
+import { symmetricIndices, cellColor } from "../assets/js/lesson/heatmap.js";
+import { describeError } from "../assets/js/ai-core.js";
 
 const template = readFileSync(new URL("../assets/js/othello-AI.js", import.meta.url), "utf8");
 
@@ -182,4 +184,34 @@ test("内訳：ひとこと（ほとんど1つの項目で手が決まってい�
     }
   }
   assert.ok(hinted > 10, "ひとことが出た局面: " + hinted);
+});
+
+test("対称な位置：角は4つ、辺は8つ、中央は4つ。どれも自分を含む", () => {
+  assert.deepEqual(symmetricIndices(0), [0, 5, 30, 35]);
+  assert.equal(symmetricIndices(1).length, 8); // B1
+  assert.deepEqual(symmetricIndices(1), [1, 4, 6, 11, 24, 29, 31, 34]);
+  assert.equal(symmetricIndices(14).length, 4); // C3
+  for (let i = 0; i < 36; i++) assert.ok(symmetricIndices(i).includes(i));
+  // 対称の関係は、どこから始めても同じ集まりになる
+  for (let i = 0; i < 36; i++) for (const j of symmetricIndices(i)) assert.deepEqual(symmetricIndices(j), symmetricIndices(i));
+});
+
+test("ヒートマップの色：0は紙の色、プラスは緑、マイナスはローズ、絶対値が大きいほど濃い", () => {
+  assert.equal(cellColor(0, 10), "var(--paper)");
+  assert.match(cellColor(5, 10), /110, 154, 124/);
+  assert.match(cellColor(-5, 10), /215, 122, 149/);
+  const alpha = (c) => Number(/, ([\d.]+)\)$/.exec(c)[1]);
+  assert.ok(alpha(cellColor(10, 10)) > alpha(cellColor(2, 10)));
+  assert.equal(cellColor(NaN, 10), "var(--paper)");
+});
+
+test("構文エラーの説明：全角の文字があれば、その行を教える（コメントの中の全角は無視）", () => {
+  const code = "let a = 1; // コメントの全角\n\nlet b = ２;\n";
+  let err;
+  try { new Function(code); } catch (e) { err = e; }
+  const d = describeError(err, code);
+  assert.equal(d.kind, "syntax");
+  assert.match(d.message, /3行目に、全角の「２」/);
+  const d2 = describeError(err);
+  assert.doesNotMatch(d2.message, /行目に、全角/);
 });

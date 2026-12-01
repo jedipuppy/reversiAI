@@ -5,6 +5,7 @@ import { toNested } from "./engine/legacy.js";
 import { AIRunner } from "./ai-runner.js";
 import { createBreakdownPanel } from "./lesson/panels.js";
 import { deriveBreakdown } from "./lesson/breakdown.js";
+import { createHeatmapPanel } from "./lesson/heatmap.js";
 
 // ---------------------------------------------------------------- 設定・状態
 const NUMSIZE = 20; // 盤の外側の、A〜F と 1〜6 の幅
@@ -75,6 +76,12 @@ const editor = CodeMirror.fromTextArea(document.CodingForm.AIfunc, {
   theme: "stardust",
 });
 editor.setSize(null, 700);
+// 評価盤エディタ（コードの eval_board と、双方向につながる）。作れなかったときは、何も出さない。
+try {
+  createHeatmapPanel({ editor, mountBefore: editor.getWrapperElement() });
+} catch (e) {
+  console.warn("評価盤エディタを作れませんでした", e);
+}
 const editorReady = fetch(new URL("./othello-AI.js", import.meta.url))
   .then((r) => r.text())
   .then((t) => editor.setValue(t))

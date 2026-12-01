@@ -5,6 +5,7 @@
 import { installLegacy } from "./engine/legacy.js";
 import { SAMPLES } from "./engine/samples.js";
 import { mulberry32 } from "./engine/prng.js";
+import { findFullWidth } from "./lesson/code-parse.js";
 
 installLegacy(globalThis);
 
@@ -25,12 +26,15 @@ function compile(code) {
 }
 
 // エラーを、生徒に見せるための形にする。{ kind, message, line }
-export function describeError(err) {
+export function describeError(err, code) {
   const name = err && err.name ? err.name : "Error";
   const raw = err && err.message ? String(err.message) : String(err);
   let hint = "";
   if (name === "SyntaxError") {
     hint = "文法のまちがいがあります（カンマ・かっこ・引用符の閉じ忘れ、全角の文字や数字が入っていないか確認してください）。";
+    // 全角の文字（数字・記号）が原因のことが多いので、見つかったら、その行を教える
+    const fw = typeof code === "string" ? findFullWidth(code) : null;
+    if (fw) hint = `${fw.line}行目に、全角の「${fw.char}」があります。半角に直してください。` + hint;
   } else if (name === "ReferenceError") {
     const m = /^(\S+) is not defined/.exec(raw);
     hint = m ? `「${m[1]}」という名前の変数や関数が見つかりません（つづりのまちがいや、let の付け忘れがないか確認してください）。` : "存在しない名前を使っています。";

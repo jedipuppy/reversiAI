@@ -8,7 +8,7 @@ self.onmessage = (e) => {
     const r = runAI(req);
     self.postMessage({ id, ok: true, move: r.move, evals: r.evals });
   } catch (err) {
-    self.postMessage({ id, ok: false, ...describeError(err) });
+    self.postMessage({ id, ok: false, ...describeError(err, req.code) });
   }
 };
 
