@@ -261,8 +261,9 @@ function newGame() {
 
 // AIの番なら、AIに打たせる。人間の番なら何もしない。
 function maybeStartLoop() {
+  // 戻った局面から始めてもよい（そこから打つと、そこから先は新しい枝になる）
   const pos = cur();
-  if (pos.over || cursor !== positions.length - 1) return;
+  if (pos.over) return;
   if (roles[pos.turn] === "0") return;
   aiLoop(gen);
 }
@@ -293,7 +294,7 @@ async function aiLoop(myGen) {
 
 // AIに1手を聞く。AIが失敗したときは、理由をお知らせ欄に出して、ランダムな手にする。
 // 戻り値: { idx } か、続けられないとき null
-async function requestMove(role, pos) {
+async function requestMove(role, pos, myGen) {
   const legal = engine.legalMoves(pos.board, pos.turn);
   const label = roleLabel(role);
   const fallback = (why) => {
@@ -303,6 +304,7 @@ async function requestMove(role, pos) {
   if (role === "original") await editorReady;
   const req = { kind: role === "original" ? "code" : "sample", name: role, code: role === "original" ? editor.getValue() : undefined, board: toNested(pos.board), turn: pos.turn, seed: randomSeed() };
   const res = await gameRunner.run(req);
+  if (myGen !== gen) return null; // 待っている間に、設定の変更などで対局が変わった。古い結果は捨てる
   if (!res.ok) {
     if (res.kind === "cancelled") return null;
     if (res.kind === "load") {
