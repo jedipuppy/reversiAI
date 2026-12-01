@@ -2,7 +2,7 @@
 //
 // 生徒のコードは new Function で関数にして動かす。Function コンストラクタで作った関数は、
 // モジュールの中から呼んでも strict モードにならないので、昔と同じ書き方（var を付けない変数など）が使える。
-import { installLegacy } from "./engine/legacy.js";
+import { installLegacy, E } from "./engine/legacy.js";
 import { SAMPLES } from "./engine/samples.js";
 import { mulberry32 } from "./engine/prng.js";
 import { findFullWidth } from "./lesson/code-parse.js";
@@ -81,4 +81,10 @@ export function runAI(req) {
     fn = compile(req.code);
   }
   return normalize(fn(req.board, req.turn));
+}
+
+// 局面の完全読み：turn の番から最後まで、両者が最善を尽くしたときの（黒−白）の石数差。
+// req = { kind: "solve", board: [36個の数], turn }
+export function solvePosition(req) {
+  return E.solve(Int8Array.from(req.board), req.turn);
 }

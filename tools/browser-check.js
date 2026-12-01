@@ -135,6 +135,20 @@
   rec("heatmap-readonly", ro && cm.getValue() === before, "");
   cm.setValue(template); await sleep(900);
 
+  // 8b) 振り返り：序盤だけなら「まだない」、パスを含む全局なら、グラフと損の一覧が出る。進行表示も出る
+  set("0", "0", 1); restart();
+  const rv = document.getElementById("review");
+  rv.open = true;
+  const rvBtn = rv.querySelector("button");
+  loadRec(PASS_GAME.slice(0, 30)); rvBtn.click(); await sleep(300);
+  const earlyMsg = rv.querySelector(".lesson-bar-msg").textContent;
+  loadRec(PASS_GAME); rvBtn.click();
+  let progressSeen = false;
+  for (let i = 0; i < 100 && !rv.querySelector("svg"); i++) { await sleep(100); if (/読み切っています/.test(rv.querySelector(".lesson-bar-msg").textContent)) progressSeen = true; }
+  rec("review", /まだありません/.test(earlyMsg) && !!rv.querySelector("svg") && rv.querySelectorAll(".rv-dot").length >= 10 && rv.querySelectorAll(".rv-list li").length >= 1, earlyMsg.slice(0, 20) + " / 点 " + rv.querySelectorAll(".rv-dot").length + " / 進行表示 " + progressSeen);
+  loadRec("");
+  rec("review-clears", !rv.querySelector("svg"), "");
+
   // 9) 自動保存：変えると保存され、ひな形に戻すと消える（ひな形のままのときは、保存されない）
   const KEY = "kaduo.reversiAI.v1.code";
   rec("autosave-template-not-saved", localStorage.getItem(KEY) === null, "");

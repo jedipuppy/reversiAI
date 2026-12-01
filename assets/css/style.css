@@ -585,3 +585,63 @@ canvas {
 .lesson-url[hidden] {
   display: none;
 }
+
+/* 対局の振り返り（lesson/panels.js） */
+.rv-panel > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+.rv-desc {
+  margin: 0.4rem 0 0.5rem;
+  font-size: 0.85em;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.rv-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--shade);
+  border-radius: 8px;
+}
+.rv-zero {
+  stroke: var(--ink-4);
+  stroke-dasharray: 4 3;
+}
+.rv-axis {
+  font-size: 9px;
+  fill: var(--ink-3);
+  font-family: var(--f-jp);
+}
+.rv-line {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+}
+.rv-dot {
+  fill: var(--paper);
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+}
+.rv-loss {
+  fill: var(--rose);
+  stroke: var(--rose-2);
+}
+.rv-summary {
+  margin-top: 0.4rem;
+  font-size: 0.88em;
+  font-weight: 700;
+}
+.rv-list {
+  margin: 0.3rem 0 0;
+  padding-left: 1.3em;
+  font-size: 0.85em;
+  line-height: 1.7;
+}
+.rv-none {
+  list-style: none;
+  margin-left: -1.3em;
+  color: var(--ink-3);
+}

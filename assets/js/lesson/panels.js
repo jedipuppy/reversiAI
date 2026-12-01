@@ -90,7 +90,141 @@ export function createBreakdownPanel(anchor) {
     }
   }
 
-  return { show, clear };
+  return { show, clear, root };
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs = {}) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  return e;
+}
+const who = (mover) => (mover === 1 ? "黒" : "白");
+const signed = (v) => (v > 0 ? "+" + v : String(v));
+
+// 対局の振り返りのパネル（最善の石数差のグラフ）。anchor の直後に差し込む。
+//   onStart: 「振り返る」ボタンが押されたときの処理
+export function createReviewPanel({ anchor, onStart, maxEmpties }) {
+  const root = el("details", "lesson-panel rv-panel");
+  root.id = "review";
+  root.append(el("summary", "lesson-title", "対局の振り返り（最善の石数差のグラフ）"));
+  const body = el("div", "rv-body");
+  body.append(
+    el(
+      "p",
+      "rv-desc",
+      `空きマスが${maxEmpties}個以下の局面を、最後まで読み切って、「最善に打ち合ったときの石数差」を求めます。グラフが下がった手が、勝負の分かれ目の候補です（それより前の局面は、読み切れないので出ません）。`
+    )
+  );
+  const bar = el("div", "lesson-bar-row");
+  const start = el("button", "btn btn-secondary btn-sm", "この対局を振り返る");
+  start.type = "button";
+  const status = el("span", "lesson-bar-msg");
+  status.setAttribute("role", "status");
+  bar.append(start, status);
+  const chart = el("div", "rv-chart");
+  const summary = el("div", "rv-summary");
+  const list = el("ol", "rv-list");
+  body.append(bar, chart, summary, list);
+  root.appendChild(body);
+  anchor.insertAdjacentElement("afterend", root);
+  start.addEventListener("click", () => onStart());
+
+  function clearResult() {
+    chart.textContent = "";
+    summary.textContent = "";
+    list.textContent = "";
+  }
+  function clear() {
+    clearResult();
+    status.textContent = "";
+    start.disabled = false;
+  }
+  function begin(total) {
+    clearResult();
+    start.disabled = true;
+    status.textContent = `読み切っています… 0 / ${total}`;
+  }
+  function progress(done, total) {
+    status.textContent = `読み切っています… ${done} / ${total}`;
+  }
+  function message(text) {
+    clearResult();
+    start.disabled = false;
+    status.textContent = text;
+  }
+
+  // data = { positions, values, losses, losers: [{ ply, mover, move, loss }], note, seconds }
+  function show(data) {
+    clearResult();
+    start.disabled = false;
+    status.textContent = data.note || `読み切りにかかった時間：${data.seconds.toFixed(1)}秒`;
+    const { positions, values, losses } = data;
+    const ks = values.map((v, k) => (v == null ? -1 : k)).filter((k) => k >= 0);
+    if (ks.length === 0) {
+      status.textContent = data.note || "読み切れた局面がありませんでした。";
+      return;
+    }
+    const s = ks[0];
+    const n = ks[ks.length - 1];
+    const W = 360;
+    const H = 170;
+    const padL = 34;
+    const padR = 10;
+    const padT = 18;
+    const padB = 24;
+    const vs = ks.map((k) => values[k]);
+    const lo = Math.min(...vs, 0) - 2;
+    const hi = Math.max(...vs, 0) + 2;
+    const x = (k) => padL + (n === s ? (W - padL - padR) / 2 : ((k - s) / (n - s)) * (W - padL - padR));
+    const y = (v) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
+
+    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "rv-svg", role: "img" });
+    g.setAttribute("aria-label", `${s}手目から${n}手目までの、最善の石数差（黒−白）のグラフ`);
+    g.append(svg("line", { x1: padL, x2: W - padR, y1: y(0), y2: y(0), class: "rv-zero" }));
+    const t1 = svg("text", { x: 2, y: padT + 3, class: "rv-axis" });
+    t1.textContent = "黒が有利";
+    const t2 = svg("text", { x: 2, y: H - padB + 3, class: "rv-axis" });
+    t2.textContent = "白が有利";
+    const t3 = svg("text", { x: padL, y: H - 6, class: "rv-axis" });
+    t3.textContent = `${s}手目`;
+    const t4 = svg("text", { x: W - padR, y: H - 6, class: "rv-axis", "text-anchor": "end" });
+    t4.textContent = `${n}手目`;
+    g.append(t1, t2, t3, t4);
+    g.append(svg("polyline", { class: "rv-line", points: ks.map((k) => `${x(k).toFixed(1)},${y(values[k]).toFixed(1)}`).join(" ") }));
+    for (const k of ks) {
+      const loss = losses[k];
+      const c = svg("circle", {
+        cx: x(k).toFixed(1),
+        cy: y(values[k]).toFixed(1),
+        r: loss != null && loss > 0 ? Math.min(3 + loss * 0.7, 9) : 2.2,
+        class: loss != null && loss > 0 ? "rv-dot rv-loss" : "rv-dot",
+      });
+      const tip = svg("title");
+      tip.textContent =
+        k === s
+          ? `${k}手目の局面：最善の石数差 ${signed(values[k])}`
+          : `${k}手目（${who(positions[k].mover)} ${engine.moveToString(positions[k].move)}）：最善の石数差 ${signed(values[k])}` +
+            (loss ? `、最善より ${loss} 石の損` : "、最善の手");
+      c.appendChild(tip);
+      g.appendChild(c);
+    }
+    chart.appendChild(g);
+
+    const v0 = values[s];
+    summary.textContent =
+      `${s}手目の局面から、両者が最善を尽くすと、` + (v0 > 0 ? `黒が ${v0} 石差で勝ちます。` : v0 < 0 ? `白が ${-v0} 石差で勝ちます。` : "引き分けです。");
+    const top = data.losers;
+    if (top.length === 0) {
+      list.appendChild(el("li", "rv-none", "読み切れた範囲では、最善から外れた手はありませんでした。"));
+    } else {
+      for (const r of top) {
+        list.appendChild(el("li", "", `${r.ply}手目 ${who(r.mover)} ${engine.moveToString(r.move)}：最善より ${r.loss} 石の損`));
+      }
+    }
+  }
+
+  return { root, begin, progress, message, show, clear };
 }
 
 // 自分のAIの、共有リンクのコピーと、ひな形に戻すボタン。mountBefore の前に差し込む。

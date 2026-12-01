@@ -3,7 +3,8 @@
 import { engine, SIZE, startPosition, play, parseRecord, result } from "./game.js";
 import { toNested } from "./engine/legacy.js";
 import { AIRunner } from "./ai-runner.js";
-import { createBreakdownPanel, createShareBar } from "./lesson/panels.js";
+import { createBreakdownPanel, createShareBar, createReviewPanel } from "./lesson/panels.js";
+import { REVIEW_MAX_EMPTIES, reviewTargets, computeLosses, biggestLosses } from "./lesson/review.js";
 import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode } from "./lesson/share.js";
 import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
@@ -27,6 +28,7 @@ let noticeSource = "";
 
 const gameRunner = new AIRunner();
 const analysisRunner = new AIRunner();
+const reviewRunner = new AIRunner({ timeoutMs: 15000 }); // 振り返りの完全読み（1局面ごと）
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
@@ -64,6 +66,60 @@ try {
   breakdownPanel = createBreakdownPanel(document.Control); // ボタンと棋譜の下（ボタンが動かないように）
 } catch (e) {
   console.warn("点数の内訳のパネルを作れませんでした", e);
+}
+// 対局の振り返り（棋譜の最後の局面の、最善の石数差のグラフ）。ボタンを押したときだけ計算する。
+let reviewPanel = null;
+let reviewToken = 0;
+const reviewCache = new WeakMap(); // 局面 -> 読み切った値
+try {
+  reviewPanel = createReviewPanel({ anchor: breakdownPanel ? breakdownPanel.root : document.Control, onStart: () => startReview(), maxEmpties: REVIEW_MAX_EMPTIES });
+} catch (e) {
+  console.warn("振り返りのパネルを作れませんでした", e);
+}
+function clearReview() {
+  reviewToken++;
+  reviewRunner.cancel();
+  if (reviewPanel) reviewPanel.clear();
+}
+async function startReview() {
+  if (!reviewPanel) return;
+  const snap = positions.slice();
+  const token = ++reviewToken;
+  const targets = reviewTargets(snap, REVIEW_MAX_EMPTIES);
+  if (targets.length === 0) {
+    reviewPanel.message(`空きマスが${REVIEW_MAX_EMPTIES}個以下の局面が、まだありません。対局がもう少し進んでから、押してください。`);
+    return;
+  }
+  const values = new Array(snap.length).fill(null);
+  const t0 = performance.now();
+  let note = "";
+  reviewPanel.begin(targets.length);
+  let done = 0;
+  // 終局に近い局面（読み切りが速い）から、後ろ向きに求める。時間切れ・失敗したら、そこまでの分で止める。
+  for (const i of targets) {
+    if (token !== reviewToken) return;
+    if (performance.now() - t0 > 30000) {
+      note = "時間がかかりすぎたので、途中までにしました。";
+      break;
+    }
+    const pos = snap[i];
+    let v = reviewCache.get(pos);
+    if (v === undefined) {
+      const res = await reviewRunner.run({ kind: "solve", board: Array.from(pos.board), turn: pos.turn });
+      if (token !== reviewToken || res.kind === "cancelled") return;
+      if (!res.ok) {
+        note = res.kind === "timeout" ? "読み切りに時間がかかりすぎたので、途中までにしました。" : res.message;
+        break;
+      }
+      v = res.value;
+      reviewCache.set(pos, v);
+    }
+    values[i] = v;
+    reviewPanel.progress(++done, targets.length);
+  }
+  if (token !== reviewToken) return;
+  const losses = computeLosses(snap, values);
+  reviewPanel.show({ positions: snap, values, losses, losers: biggestLosses(snap, losses, 5), note, seconds: (performance.now() - t0) / 1000 });
 }
 function clearOverlay() {
   overlay = null;
@@ -331,6 +387,7 @@ function onGameOver(pos) {
 }
 
 function newGame() {
+  clearReview();
   gen++;
   gameRunner.cancel();
   thinking = false;
@@ -547,6 +604,7 @@ async function analysis() {
 
 // 「棋譜を読み込む」：初期局面から棋譜どおりに並べて、最後の局面を表示する
 function loadRecord() {
+  clearReview();
   applySettings();
   stats.black = stats.white = stats.draw = 0;
   updateScore();

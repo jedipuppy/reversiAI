@@ -1,6 +1,6 @@
 // AIを動かす Worker（module worker）。メインのページとは別のスレッドで動くので、
 // 生徒のコードが無限ループになっても、ページは固まらない（メイン側が時間切れで止める）。
-import { runAI, describeError } from "./ai-core.js";
+import { runAI, describeError, solvePosition } from "./ai-core.js";
 
 // 生徒のコードから、通信や保存に使える道具を、できるだけ取り除く（共有リンクで、他人のコードが届くことがあるため）。
 // ただし、これは「砂場（サンドボックス）」ではない：動的な import() など、塞げない経路が残る。
@@ -24,6 +24,10 @@ try {
 self.onmessage = (e) => {
   const { id, req } = e.data;
   try {
+    if (req.kind === "solve") {
+      self.postMessage({ id, ok: true, value: solvePosition(req) });
+      return;
+    }
     const r = runAI(req);
     self.postMessage({ id, ok: true, move: r.move, evals: r.evals });
   } catch (err) {
