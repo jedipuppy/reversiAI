@@ -645,3 +645,22 @@ canvas {
   margin-left: -1.3em;
   color: var(--ink-3);
 }
+
+/* スマホ幅：評価盤の欄に「-100」が収まるように、余白と文字を小さくする */
+@media (max-width: 575px) {
+  .p-3 {
+    padding: 0.75rem !important;
+  }
+  .lesson-panel {
+    padding: 0.6rem 0.5rem 0.7rem;
+  }
+  .hm-grid {
+    grid-template-columns: 1.1em repeat(6, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .hm-cell {
+    padding: 0.3rem 0;
+    font-size: 0.74rem;
+    letter-spacing: -0.02em;
+  }
+}

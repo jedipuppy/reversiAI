@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>リバーシAI 速さの測定</title>
+    <link rel="stylesheet" href="assets/vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <style>
+      body { padding-top: 24px; }
+      pre#out { background: var(--paper); border: 1px solid var(--shade); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-size: 0.85rem; min-height: 8rem; }
+      .verdict { font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <main class="container" style="max-width: 760px">
+      <h1 class="h3">リバーシAI 速さの測定</h1>
+      <p>
+        この端末で、AIの1手や、完全読みにかかる時間を測ります（約30秒）。結果は、授業で使う端末で
+        「1手の制限時間（3秒）が足りるか」「振り返りで読み切る範囲（空き12マス）が重すぎないか」を決めるのに使います。
+        測っている間、ほかのタブやアプリは閉じておいてください。
+      </p>
+      <div class="d-flex flex-wrap" style="gap: 0.5rem">
+        <button id="run" type="button" class="btn btn-primary">測定を始める</button>
+        <button id="copy" type="button" class="btn btn-secondary" disabled>結果をコピー</button>
+      </div>
+      <p id="verdict" class="verdict mt-3"></p>
+      <pre id="out" aria-live="polite"></pre>
+    </main>
+
+    <script type="module">
+      import { AIRunner, AI_TIME_LIMIT_MS } from "./assets/js/ai-runner.js";
+      import { engine } from "./assets/js/game.js";
+      import { toNested } from "./assets/js/engine/legacy.js";
+      import { SAMPLES } from "./assets/js/engine/samples.js";
+      import { mulberry32 } from "./assets/js/engine/prng.js";
+
+      const out = document.getElementById("out");
+      const verdict = document.getElementById("verdict");
+      const runBtn = document.getElementById("run");
+      const copyBtn = document.getElementById("copy");
+      const lines = [];
+      const say = (t) => {
+        lines.push(t);
+        out.textContent = lines.join("\n");
+      };
+
+      // 空きマスが empties の、ランダムな局面（パスなしの対局を進める）
+      function position(rng, empties) {
+        for (let tries = 0; tries < 2000; tries++) {
+          const b = engine.initialBoard();
+          let turn = 1;
+          const plies = 32 - empties;
+          let ok = true;
+          for (let i = 0; i < plies; i++) {
+            const moves = engine.legalMoves(b, turn);
+            if (moves.length === 0) { ok = false; break; }
+            engine.applyMove(b, moves[Math.floor(rng() * moves.length)], turn);
+            const nt = engine.nextTurn(b, turn);
+            if (nt.over) { ok = false; break; }
+            turn = nt.turn;
+          }
+          if (ok && engine.count(b)[2] === empties) return { board: b, turn };
+        }
+        return null;
+      }
+      const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+      const ms = (v) => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+
+      async function measure() {
+        lines.length = 0;
+        verdict.textContent = "";
+        say(`端末：${navigator.userAgent}`);
+        say(`論理CPU数：${navigator.hardwareConcurrency || "不明"} ／ 測定の日時：${new Date().toLocaleString("ja-JP")}`);
+        say(`いまの設定：1手の制限時間 ${AI_TIME_LIMIT_MS} ms`);
+        const rng = mulberry32(2026);
+        const runner = new AIRunner({ timeoutMs: 60000 });
+
+        // 1) Worker の起動と、最初の1手（キャッシュのない状態に近い）
+        const p0 = position(rng, 20);
+        let t = performance.now();
+        const first = await runner.run({ kind: "sample", name: "AI1", board: toNested(p0.board), turn: p0.turn, seed: 1 });
+        const coldMs = performance.now() - t;
+        say(`\n[1] Worker の起動 + 最初の1手（AI1）：${ms(coldMs)} ms ${first.ok ? "" : "（失敗：" + first.message + "）"}`);
+
+        // 2) サンプルAIの1手（Worker とのやりとりを含む）
+        say("\n[2] サンプルAIの1手（空き 4〜30マスの局面 60個、Workerを通した時間）");
+        say("    AI    平均(ms)  最悪(ms)");
+        let worstSample = 0;
+        const positions = [];
+        for (let i = 0; i < 60; i++) {
+          const p = position(rng, 4 + Math.floor(rng() * 27));
+          if (p) positions.push(p);
+        }
+        for (const name of ["AI1", "AI2", "AI3", "AI4", "AI5", "AI6"]) {
+          const times = [];
+          for (const p of positions) {
+            t = performance.now();
+            const r = await runner.run({ kind: "sample", name, board: toNested(p.board), turn: p.turn, seed: 7 });
+            if (r.ok) times.push(performance.now() - t);
+          }
+          const mean = times.reduce((a, b) => a + b, 0) / times.length;
+          const worst = Math.max(...times);
+          if (name !== "AI6") worstSample = Math.max(worstSample, worst);
+          say(`    ${name}${name === "AI6" ? "*" : " "}  ${ms(mean).padStart(8)}  ${ms(worst).padStart(8)}`);
+        }
+        say("    （* AI6 は、画面の選択肢にない隠しのAI）");
+
+        // 3) 完全読み（振り返りで使う）：空きマス別
+        say("\n[3] 完全読みの時間（振り返りで使う。空きマスごとに局面 10個）");
+        say("    空き   中央値(ms)  最悪(ms)");
+        let worstSolve12 = 0;
+        for (const e of [8, 10, 11, 12, 13, 14]) {
+          const times = [];
+          for (let i = 0; i < 10; i++) {
+            const p = position(rng, e);
+            t = performance.now();
+            const r = await runner.run({ kind: "solve", board: Array.from(p.board), turn: p.turn });
+            if (r.ok) times.push(performance.now() - t);
+          }
+          if (e === 12) worstSolve12 = Math.max(...times);
+          say(`    ${String(e).padStart(3)}    ${ms(median(times)).padStart(9)}  ${ms(Math.max(...times)).padStart(8)}`);
+        }
+
+        // 4) 1秒あたりの対局数（メインスレッド。AI同士の大会や、強さの測定の目安）
+        say("\n[4] AI同士の対局数（メインスレッドで、各2秒）");
+        for (const [a, b] of [["AI1", "AI2"], ["AI5", "AI5"]]) {
+          let games = 0;
+          const end = performance.now() + 2000;
+          const orig = Math.random;
+          Math.random = mulberry32(9);
+          while (performance.now() < end) {
+            const bd = engine.initialBoard();
+            let turn = 1;
+            for (;;) {
+              const o = SAMPLES[turn === 1 ? a : b](toNested(bd), turn);
+              engine.applyMove(bd, o[0][0] * 6 + o[0][1], turn);
+              const nt = engine.nextTurn(bd, turn);
+              if (nt.over) break;
+              turn = nt.turn;
+            }
+            games++;
+          }
+          Math.random = orig;
+          say(`    ${a} 対 ${b}：${(games / 2).toFixed(1)} 局/秒`);
+        }
+        runner.cancel();
+
+        // まとめ
+        const pct = Math.round((worstSample / AI_TIME_LIMIT_MS) * 100);
+        const ok = worstSample < AI_TIME_LIMIT_MS * 0.5 && worstSolve12 < 5000;
+        verdict.textContent = `サンプルAI1〜5の最悪の1手：${ms(worstSample)} ms（制限の ${pct}%）。完全読み（空き12マス）の最悪：${ms(worstSolve12)} ms。` + (ok ? " → この端末では、余裕があります。" : " → この端末では、余裕が小さいので、制限時間か、読み切る範囲を見直してください。");
+        say("\n" + verdict.textContent);
+        copyBtn.disabled = false;
+      }
+
+      runBtn.addEventListener("click", async () => {
+        runBtn.disabled = true;
+        runBtn.textContent = "測定しています…";
+        try {
+          await measure();
+        } catch (e) {
+          say("\nエラー：" + (e && e.message ? e.message : e));
+        }
+        runBtn.disabled = false;
+        runBtn.textContent = "もう一度測る";
+      });
+      copyBtn.addEventListener("click", async () => {
+        const text = lines.join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = "コピーしました";
+        } catch (e) {
+          const range = document.createRange();
+          range.selectNodeContents(out);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          copyBtn.textContent = "選択しました。コピーしてください";
+        }
+      });
+    </script>
+  </body>
+</html>
