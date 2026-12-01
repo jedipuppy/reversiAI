@@ -263,7 +263,6 @@ include($webroot."/app/reversiAI/header.php");
     <link rel="stylesheet" href="assets/codemirror/lib/codemirror.css" />
     <script src="assets/codemirror/lib/codemirror.js"></script>
     <script src="assets/codemirror/mode/javascript/javascript.js"></script>
-    <link rel="stylesheet" href="assets/codemirror/theme/monokai.css" />
     <!-- ゲームの本体（ES モジュール）。CodeMirror の設定もここで行う -->
   <script type="module" src="./assets/js/app.js"></script>
 </html>

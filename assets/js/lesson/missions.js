@@ -91,14 +91,14 @@ export const MISSIONS = [
     ],
   },
   {
-    id: "m2", no: 2, opponent: "AI2", pass: 0.6, seed: 2612,
+    id: "m2", no: 2, opponent: "AI2", pass: 0.5, seed: 2632,
     title: "もっと考えて勝ち越す",
-    goal: "AIサンプル2 に勝ち越す",
-    story: "AIサンプル2は、隅や辺の価値を知っています。評価表を工夫するだけでも、互角にはなります。勝ち越すには、もうひと工夫が必要です。",
+    goal: "AIサンプル2 と、互角以上に戦う",
+    story: "AIサンプル2は、隅や辺の価値を知っています。評価表の点数と、返す石の数の係数、そして開放度（相手に打つ場所をあげない工夫）を、組み合わせて、互角以上を目指そう。",
     hints: [
       "「解析」ボタンで、いまの局面で、自分のAIが、どの手を何点と考えているかを見てみよう。変な手を選んでいたら、その場所の点数を直そう。",
       "「研究室」では、機械が評価表を調整してくれます。できたAIを「エディタで開く」で、ここに持ってこられます。",
-      "それでも勝てないときは、ミッション3のヒント（終盤の読み切り）を、先にやってみよう。",
+      "それでも勝てないときは、「使い方」の「より複雑なAIをつくる」の段階1（開放度を使う）を、試してみよう。",
     ],
   },
   {
@@ -120,7 +120,7 @@ export const MISSIONS = [
     story: "AIサンプル4は、終盤を読み切ります。それでも勝つには、序盤・中盤も、先を読む必要があります。",
     hints: [
       "MinMax(盤面, 自分の手番, 次の手番, 深さ) は、何手か先まで読んだ評価値を返します。深さ 2〜3 から試そう。",
-      "先を読むと、時間がかかります。深さを大きくしすぎて、1手の制限時間（3秒）を超えると、その手はランダムになります。",
+      "先を読むと、時間がかかります。深さを大きくしすぎて、1手の制限時間（3秒）を超えると、その手は反則になり、3回で失格です。",
       "読み切りを始める空きマスの数を、12 より大きくしすぎると、遅くなります。",
     ],
     code: { label: "先読み＋終盤の読み切りのコード", text: CODE_LOOKAHEAD },
@@ -146,16 +146,20 @@ export function scoreMission(results, meId = "me") {
   let draws = 0;
   let losses = 0;
   let forfeits = 0;
+  let oppForfeits = 0;
   for (const r of results) {
     const mine = r.black === meId ? "black" : "white";
     const p = outcomeOf(r)[mine];
     if (p === 1) wins++;
     else if (p === 0.5) draws++;
     else losses++;
-    if (r.forfeit && (r.forfeit === 1) === (mine === "black")) forfeits++;
+    if (r.forfeit) {
+      if ((r.forfeit === 1) === (mine === "black")) forfeits++;
+      else oppForfeits++;
+    }
   }
   const games = wins + draws + losses;
-  return { games, wins, draws, losses, forfeits, points: wins + draws / 2, rate: games ? (wins + draws / 2) / games : 0 };
+  return { games, wins, draws, losses, forfeits, oppForfeits, points: wins + draws / 2, rate: games ? (wins + draws / 2) / games : 0 };
 }
 
 // クリアか。決められた局数が、全部、終わっていること（途中で止めたものは、クリアにしない）
@@ -164,7 +168,8 @@ export function judge(mission, score, { completed = true } = {}) {
 }
 
 // 実行。entries は { me（コード）, opp（サンプルAI）}。makePlayer(entry) は、審判用の player を返す。
-// 戻り値：{ score, passed, cancelled, disqualified: { me?: 理由 } }
+// 戻り値：{ score, passed, unjudged, cancelled, disqualified }
+//   unjudged：相手のサンプルAIが、時間切れなどで反則負け・失格になった（端末が遅いときなど）。そのときは、判定しない（クリアにしない）。
 export async function runMission({ mission, code, makePlayer, onProgress = () => {}, isCancelled = () => false }) {
   const entries = [
     { id: "me", name: "自分のAI", kind: "code", code },
@@ -179,7 +184,8 @@ export async function runMission({ mission, code, makePlayer, onProgress = () =>
   });
   const score = scoreMission(res.results, "me");
   const completed = !res.cancelled && res.results.length === MISSION_GAMES;
-  return { score, passed: judge(mission, score, { completed }), cancelled: res.cancelled, disqualified: res.disqualified };
+  const unjudged = score.oppForfeits > 0 || !!res.disqualified.opp;
+  return { score, passed: !unjudged && judge(mission, score, { completed }), unjudged, cancelled: res.cancelled, disqualified: res.disqualified };
 }
 
 // ---- 進み具合の保存（このブラウザの localStorage。取り出せなくても、動く） ----

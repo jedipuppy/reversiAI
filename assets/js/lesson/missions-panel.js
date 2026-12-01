@@ -75,7 +75,8 @@ export function createMissionsPanel({ mount, storage, getCode, setCode }) {
         mission: m,
         code,
         makePlayer: (entry) => {
-          const p = createWorkerPlayer(entry, { timeoutMs: 3000 });
+          // 相手のサンプルAIには、長い制限時間を与える（遅い端末で、相手が時間切れになって、勝ちになってしまわないように）
+          const p = createWorkerPlayer(entry, { timeoutMs: entry.id === "me" ? 3000 : 20000 });
           players.push(p);
           return p;
         },
@@ -102,7 +103,9 @@ export function createMissionsPanel({ mount, storage, getCode, setCode }) {
     } else {
       const s = outcome.score;
       const line = `${s.wins}勝 ${s.draws}分 ${s.losses}敗（${s.games}局）　得点の割合 ${pct(s.rate)}（クリアは ${pct(m.pass)} 以上）`;
-      if (outcome.disqualified.me) {
+      if (outcome.unjudged) {
+        showResult(m, "相手のAIが、うまく動きませんでした（端末が遅いのかもしれません）。判定できないので、もう一度、試してください。", "bad");
+      } else if (outcome.disqualified.me) {
         showResult(m, `${outcome.disqualified.me}。${lastMessage ? "最後のエラー：" + lastMessage : ""}`, "bad");
       } else if (outcome.passed) {
         cleared = store.clear(m.id, s.rate);
