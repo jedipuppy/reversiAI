@@ -12,7 +12,7 @@ export const normalizeNewlines = (s) => String(s).replace(/\r\n?/g, "\n");
 
 export const MAX_CODE_CHARS = 20000;
 export const SHARE_PREFIX = "ai=";
-export const STORAGE_KEY = "kaduo.reversiAI.v1.code";
+export const STORAGE_KEY = "kaduo.reversiAI.v2.code";
 
 const toBase64Url = (bytes) => {
   let bin = "";

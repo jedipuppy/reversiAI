@@ -105,8 +105,8 @@ test("手で書いた最後までの探索（パス処理つき）は、solve() 
 
 test("solve: 空きが多すぎるときは、日本語のエラー", () => {
   const g = createGame(E.initialBoard(), 1);
-  assert.throws(() => g.solve(), (e) => e instanceof StudentError && /空きマスが 14 個以下/.test(e.message));
-  assert.equal(SOLVE_MAX_EMPTIES, 14);
+  assert.throws(() => g.solve(), (e) => e instanceof StudentError && /空きマスが 12 個以下/.test(e.message));
+  assert.equal(SOLVE_MAX_EMPTIES, 12);
 });
 
 test("game.after: 別の局面の手や、打てない場所を渡すと、日本語のエラー", () => {

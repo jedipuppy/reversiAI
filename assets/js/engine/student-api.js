@@ -22,7 +22,7 @@ import { createEngine } from "./engine.js";
 
 const E = createEngine(6);
 const SIZE = 6;
-export const SOLVE_MAX_EMPTIES = 14; // game.solve() を使える空きマスの数の上限（これより多いと、時間がかかりすぎる）
+export const SOLVE_MAX_EMPTIES = 12; // game.solve() を使える空きマスの数の上限（これより多いと、遅い端末で、1手の制限時間に間に合わない。bench.html の測定が目安）
 
 // 生徒に見せるエラー（kind は、画面での分類用）
 export class StudentError extends Error {

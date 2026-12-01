@@ -11,7 +11,7 @@ import { runTournament } from "../tournament/runner.js";
 import { outcomeOf } from "../tournament/standings.js";
 
 export const MISSION_GAMES = 40;
-export const MISSION_STORAGE_KEY = "kaduo.reversiAI.v1.missions";
+export const MISSION_STORAGE_KEY = "kaduo.reversiAI.v2.missions";
 
 // ---- 答えのコード（どうしても分からないとき用。tests/missions.test.mjs で、合格することを確かめている） ----
 const TABLE = `[
@@ -118,8 +118,8 @@ export const MISSIONS = [
   {
     id: "m2", no: 2, opponent: "AI2", pass: 0.55, seed: 2632,
     title: "もっと考えて勝ち越す",
-    goal: "AIサンプル2 と、互角以上に戦う",
-    story: "AIサンプル2は、隅や辺の価値を知っています。評価表の点数と、返す石の数の係数、そして開放度（相手に打つ場所をあげない工夫）を、組み合わせて、互角以上を目指そう。",
+    goal: "AIサンプル2 に勝ち越す",
+    story: "AIサンプル2は、隅や辺の価値を知っています。評価表の点数と、返す石の数の係数、そして開放度（相手に打つ場所をあげない工夫）を、組み合わせて、勝ち越しを目指そう。",
     hints: [
       "「解析」ボタンで、いまの局面で、自分のAIが、どの手を何点と考えているかを見てみよう。変な手を選んでいたら、その場所の点数を直そう。",
       "「研究室」では、機械が評価表を調整してくれます。できたAIを「エディタで開く」で、ここに持ってこられます。",

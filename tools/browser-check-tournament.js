@@ -4,7 +4,7 @@
 // 事前に、ブラウザのキャッシュを更新すること（fetch(url, { cache: "reload" }) か、ハードリロード）。
 // EXPECTED_DIGEST は、node tools/tournament-digest.mjs の出力（Worker 経由と同一プロセスの結果が一致することの確認）。
 (async () => {
-  const EXPECTED_DIGEST = 2225858458;
+  const EXPECTED_DIGEST = 404201068;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const checks = {};
@@ -33,7 +33,7 @@
   rec("workers-all-terminated", w.created === 5 && w.terminated === 5, JSON.stringify(w));
 
   // 2) 無限ループのAI：時間切れが上限（4回）ちょうどで失格。追加の時間は、おおよそ「4回 × 制限時間」
-  const loop = await share.buildShareUrl("let i = 0;\nwhile (true) { i++; }\n", location.origin + "/index.html");
+  const loop = await share.buildShareUrl("function chooseMove(game) {\n  let i = 0;\n  while (true) { i++; }\n}\n", location.origin + "/index.html");
   for (const n of ["AI3", "AI4", "AI5"]) { $("sample-" + n).checked = false; $("sample-" + n).dispatchEvent(new Event("change")); }
   $("links").value = "ループ " + loop; $("add-links").click(); await sleep(500);
   $("s-rounds").value = "3"; $("s-limit").value = "300"; $("s-timeouts").value = "4"; $("s-seed").value = "5";
@@ -72,7 +72,7 @@
   rec("forfeit-policy", /反則負け/.test(remarkOf("文法") || ""), (remarkOf("文法") || "").slice(0, 40));
   $("s-policy").value = "random";
 
-  const KEY = "kaduo.reversiAI.v1.code";
+  const KEY = "kaduo.reversiAI.v2.code";
   const hadMine = localStorage.getItem(KEY);
   localStorage.setItem(KEY, template);
   $("use-mine").dispatchEvent(new Event("change"));
@@ -87,8 +87,12 @@
 
   const countOf = () => Number(/（(\d+)人/.exec($("entry-count").textContent)[1]);
   $("clear-entries").click(); only(["AI1"]);
-  const legacy = "othello_AI.X = function(board, turn){" + template + "\n return return_arr; \n }";
-  const dt = new DataTransfer(); dt.items.add(new File([legacy], "テスト君.js", { type: "text/javascript" }));
+  // 古い書き方のファイルは、取り込まない（理由を出す）
+  const oldStyle = "let movelist = MovelistFunc(board.copy(), turn);\nreturn_arr = [[0, 0], []];\n";
+  const dtOld = new DataTransfer(); dtOld.items.add(new File([oldStyle], "古い君.js", { type: "text/javascript" }));
+  $("add-files").files = dtOld.files; $("add-files").dispatchEvent(new Event("change")); await sleep(500);
+  rec("old-style-refused", countOf() === 1 && /古い書き方/.test(document.body.innerText), String(countOf()));
+  const dt = new DataTransfer(); dt.items.add(new File([template], "テスト君.js", { type: "text/javascript" }));
   $("add-files").files = dt.files; $("add-files").dispatchEvent(new Event("change")); await sleep(500);
   const listNames = () => [...document.querySelectorAll("#entry-list .tn-entry-name")].map((e) => e.textContent);
   rec("file-add", listNames().includes("テスト君") && countOf() === 2, listNames().join(","));
@@ -113,7 +117,7 @@
   const lines = [];
   for (let k = 0; k < 35; k++) {
     const rows = [...Array(6)].map(() => "[" + [...Array(6)].map(() => Math.round(rnd() * 40 - 10)).join(", ") + "]").join(",\n    ");
-    lines.push(await link("生徒" + (k + 1), template.replace(/let eval_board = \[[\s\S]*?\];/, "let eval_board = [\n    " + rows + "\n];")));
+    lines.push(await link("生徒" + (k + 1), template.replace(/const boardScore = \[[\s\S]*?\];/, "const boardScore = [\n    " + rows + "\n];")));
   }
   $("links").value = lines.join("\n"); $("add-links").click(); await sleep(1500);
   rec("forty-entries", countOf() === 40, $("entry-count").textContent);

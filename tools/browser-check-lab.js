@@ -32,7 +32,7 @@
     const secs = (performance.now() - t0) / 1000;
     rec("evolve-finishes", a.status === "できました。" && a.cells === 36 && a.lines === 2 && a.max === "40", JSON.stringify({ status: a.status, cells: a.cells, lines: a.lines, max: a.max, secs }));
     rec("open-link-ready", !a.openDisabled && a.href.includes("#ai="), a.href.slice(0, 60));
-    rec("code-has-numbers", /let Factor_NumOfDiscs = -?\d/.test(a.code) && /let eval_board = \[/.test(a.code));
+    rec("code-has-numbers", /const flipFactor = -?\d/.test(a.code) && /const boardScore = \[/.test(a.code));
     const b = await runOnce();
     rec("same-seed-same-result", a.code === b.code && a.code.length > 100);
     // 4) 止める：途中で止まり、そこまでのAIを使える

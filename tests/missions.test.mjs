@@ -134,9 +134,9 @@ test("store: 記録・読み込み・リセット。よい成績だけ、上書�
 
 test("store: 壊れたデータ・知らない名前・保存できない環境でも、動く", () => {
   const st = fakeStorage();
-  st.setItem("kaduo.reversiAI.v1.missions", "{broken");
+  st.setItem("kaduo.reversiAI.v2.missions", "{broken");
   assert.deepEqual(createMissionStore(st).load(), {});
-  st.setItem("kaduo.reversiAI.v1.missions", JSON.stringify({ cleared: { m1: { rate: "x" }, zzz: { rate: 1 }, m2: { rate: 0.9, at: 5 } } }));
+  st.setItem("kaduo.reversiAI.v2.missions", JSON.stringify({ cleared: { m1: { rate: "x" }, zzz: { rate: 1 }, m2: { rate: 0.9, at: 5 } } }));
   assert.deepEqual(createMissionStore(st).load(), { m2: { rate: 0.9, at: 5 } });
   const none = createMissionStore(null);
   assert.deepEqual(none.load(), {});

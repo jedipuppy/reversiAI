@@ -55,7 +55,7 @@
   rec("stop-works", stopVisible && /止めました/.test(result(5)) && !btn(5, /挑戦/).disabled && performance.now() - t0 < 2000, Math.round(performance.now() - t0) + "ms");
 
   // 無限ループ：時間切れで失格（約10秒）
-  cm.setValue("while (true) {}");
+  cm.setValue("function chooseMove(game) { while (true) {} }");
   const t1 = performance.now();
   btn(3, /挑戦/).click();
   await waitResult(3, /失格|時間切れ/, 40000);
@@ -63,11 +63,11 @@
 
   // 答えのコードで、ミッション3をクリア → 保存される
   btn(3, /エディタに入れる/).click();
-  rec("answer-goes-to-editor", /numSpace <= 12/.test(cm.getValue()));
+  rec("answer-goes-to-editor", /game.empties <= 12/.test(cm.getValue()));
   btn(3, /挑戦/).click();
   await waitResult(3, /クリア！|あと/, 40000);
   rec("answer-clears-m3", /クリア！/.test(result(3)) && /1 \/ 5/.test(summary()) && /✓/.test(card(3).querySelector(".ms-badge").textContent), result(3).slice(0, 80));
-  const stored = JSON.parse(localStorage.getItem("kaduo.reversiAI.v1.missions") || "null");
+  const stored = JSON.parse(localStorage.getItem("kaduo.reversiAI.v2.missions") || "null");
   rec("progress-saved", stored && stored.cleared && stored.cleared.m3 && stored.cleared.m3.rate >= 0.6, JSON.stringify(stored));
 
   rec("workers-all-terminated", w.created > 0 && w.created === w.terminated, JSON.stringify(w));

@@ -28,7 +28,7 @@
   const PASS_GAME = "B3B4C5B6A4A3A2B2E4D5C2A1B5A5A6D1E5E6C1E3F4F5E2F3F6C6F1D6E1B1F2D2";
 
   // 1) 画面から呼ばれる関数
-  const names = ["restart", "moves_back", "moves_next", "analysis", "loadRecord", "uploadAI"];
+  const names = ["restart", "moves_back", "moves_next", "analysis", "loadRecord"];
   rec("handlers", names.every((n) => typeof window[n] === "function"), names.map((n) => n + ":" + typeof window[n]).join(" "));
 
   // 2) 人間(黒) vs AIサンプル1(白)：打つと応手が来る。10手打っても Worker は増えない
@@ -81,7 +81,7 @@
 
   // 6) 自分のAIの失敗：無限ループ、文法エラー、実行時エラー、手を返さない、直すと消える
   set("0", "original", 1); restart(); loadRec("");
-  cm.setValue("let i = 0;\nwhile (true) { i++; }\n");
+  cm.setValue("function chooseMove(game) {\n  let i = 0;\n  while (true) { i++; }\n}\n");
   let ticks = 0;
   const iv = setInterval(() => ticks++, 50);
   const t0 = Date.now();
@@ -93,7 +93,7 @@
   const failCase = async (name, code, re) => { cm.setValue(code); pickLegal(); await sleep(500); rec(name, re.test(notice()), notice().slice(0, 60)); };
   await failCase("syntax-error", "let a = [1, 2,, ;\n", /文法/);
   await failCase("runtime-error-line", "let a = 1;\nlet b = 2;\nfoo(a, b);\n", /3行目/);
-  await failCase("no-return", "let a = 1;\n", /return_arr/);
+  await failCase("no-choosemove", "let a = 1;\n", /chooseMove/);
   await failCase("fullwidth-hint", "let a = 1;\nlet b = ２;\n", /2行目に、全角/);
   cm.setValue(template); pickLegal(); await sleep(500);
   rec("recovers", notice() === "", notice());
@@ -104,7 +104,7 @@
   const proto = CanvasRenderingContext2D.prototype;
   const origFill = proto.fillText;
   proto.fillText = function (t, x, y) { calls.push([String(t), x, y]); return origFill.apply(this, arguments); };
-  cm.setValue("let ml = MovelistFunc(board.copy(), turn);\nreturn_arr = [[ml[0][0], ml[0][1]], ml.map(m => m[0]*10 + m[1])];\n");
+  cm.setValue("function chooseMove(game) {\n  for (const m of game.moves) m.score = m.row * 10 + m.col;\n  return game.moves[0];\n}\n");
   document.Control.ana_role.value = "original";
   calls.length = 0; await analysis(); await sleep(300);
   const block = (canvas.clientWidth - 21) / 6;
@@ -122,13 +122,13 @@
   cm.setValue(template); cm.clearHistory(); await sleep(300);
   const cells = [...document.querySelectorAll("#heatmap .hm-cell")];
   cells[0].focus(); cells[0].value = "１００"; cells[0].dispatchEvent(new Event("change", { bubbles: true })); await sleep(250);
-  rec("heatmap-write", cm.getValue().split("\n")[5].includes("[100,") && cells[0].value === "100", cm.getValue().split("\n")[5]);
+  rec("heatmap-write", cm.getValue().split("\n")[7].includes("[100,") && cells[0].value === "100", cm.getValue().split("\n")[7]);
   cm.undo(); await sleep(250);
   rec("heatmap-undo", cm.getValue() === template, "");
-  cm.replaceRange("7", { line: 7, ch: 5 }, { line: 7, ch: 6 }); await sleep(350);
+  cm.replaceRange("7", { line: 9, ch: 5 }, { line: 9, ch: 6 }); await sleep(350);
   rec("heatmap-from-code", cells[12].value === "7", cells[12].value);
   const two = "[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]";
-  cm.setValue(template + "\nif (true) { eval_board = " + two + "; }\n"); await sleep(350);
+  cm.setValue(template.replace("const boardScore", "let boardScore") + "\nboardScore = " + two + ";\n"); await sleep(350);
   const ro = cells[0].readOnly;
   const before = cm.getValue();
   cells[0].value = "999"; cells[0].dispatchEvent(new Event("change", { bubbles: true })); await sleep(150);
@@ -151,14 +151,14 @@
 
   // 8c) 範囲外の座標（[0, 8] は、x*6+y だと C2 になってしまう）：打てた手として扱わず、「盤の外」と知らせる
   set("0", "original", 1); restart(); loadRec("");
-  cm.setValue("return_arr = [[0, 8], [1, 2, 3, 4]];\n");
+  cm.setValue("function chooseMove(game) {\n  return { row: 0, col: 8 };\n}\n");
   pickLegal(); await sleep(500);
-  rec("out-of-board-move", /盤の外/.test(notice()), notice().slice(0, 40));
+  rec("out-of-board-move", /0〜5/.test(notice()), notice().slice(0, 40));
   cm.setValue(template); set("0", "0", 1); restart(); loadRec("");
   await sleep(900); // 自動保存は、書き換えの0.5秒後に走る。ひな形に戻った分が、保存を消すのを待つ
 
   // 9) 自動保存：変えると保存され、ひな形に戻すと消える（ひな形のままのときは、保存されない）
-  const KEY = "kaduo.reversiAI.v1.code";
+  const KEY = "kaduo.reversiAI.v2.code";
   rec("autosave-template-not-saved", localStorage.getItem(KEY) === null, "");
   cm.setValue("// 保存のテスト\n" + template); await sleep(900);
   rec("autosave-saves", (localStorage.getItem(KEY) || "").startsWith("// 保存のテスト"), "");

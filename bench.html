@@ -92,7 +92,7 @@
           const p = position(rng, 4 + Math.floor(rng() * 27));
           if (p) positions.push(p);
         }
-        for (const name of ["AI1", "AI2", "AI3", "AI4", "AI5", "AI6"]) {
+        for (const name of ["AI1", "AI2", "AI3", "AI4", "AI5"]) {
           const times = [];
           for (const p of positions) {
             t = performance.now();
@@ -101,15 +101,14 @@
           }
           const mean = times.reduce((a, b) => a + b, 0) / times.length;
           const worst = Math.max(...times);
-          if (name !== "AI6") worstSample = Math.max(worstSample, worst);
-          say(`    ${name}${name === "AI6" ? "*" : " "}  ${ms(mean).padStart(8)}  ${ms(worst).padStart(8)}`);
+          worstSample = Math.max(worstSample, worst);
+          say(`    ${name}  ${ms(mean).padStart(8)}  ${ms(worst).padStart(8)}`);
         }
-        say("    （* AI6 は、画面の選択肢にない隠しのAI）");
 
         // 2b) 完全読みが始まる局面での1手（いちばん重くなる場面を、狙って測る）
         say("\n[2b] 完全読みが始まる局面での1手（各20局面、Workerを通した時間）");
         say("    AI    空き   平均(ms)  最悪(ms)");
-        for (const [name, e] of [["AI4", 11], ["AI4", 9], ["AI5", 8], ["AI5", 6], ["AI6", 11], ["AI6", 12]]) {
+        for (const [name, e] of [["AI4", 11], ["AI4", 9], ["AI5", 12], ["AI5", 10], ["AI5", 9], ["AI5", 8]]) {
           const times = [];
           for (let i = 0; i < 20; i++) {
             const p = position(rng, e);
@@ -118,8 +117,8 @@
             if (r.ok) times.push(performance.now() - t);
           }
           const worst = Math.max(...times);
-          if (name !== "AI6") worstSample = Math.max(worstSample, worst);
-          say(`    ${name}${name === "AI6" ? "*" : " "}  ${String(e).padStart(4)}  ${ms(times.reduce((a, b) => a + b, 0) / times.length).padStart(8)}  ${ms(worst).padStart(8)}`);
+          worstSample = Math.max(worstSample, worst);
+          say(`    ${name}  ${String(e).padStart(4)}  ${ms(times.reduce((a, b) => a + b, 0) / times.length).padStart(8)}  ${ms(worst).padStart(8)}`);
         }
 
         // 2c) 機械学習のAI（MCTS・ネットワーク）の1手：序盤〜中盤（空き 22〜32マス）が、いちばん重い

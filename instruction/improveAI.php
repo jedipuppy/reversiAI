@@ -51,7 +51,7 @@ include($webroot."/app/reversiAI/header.php");
                     <tr><td><code>game.after(move)</code></td><td>その手を打ったあとの局面（相手の番。相手から見た局面）</td></tr>
                     <tr><td><code>game.pass()</code></td><td>打てる手がないときの、パス</td></tr>
                     <tr><td><code>game.over</code></td><td>終局したか</td></tr>
-                    <tr><td><code>game.solve()</code></td><td>最後まで読み切った、石の差（空きが14個以下のときだけ）</td></tr>
+                    <tr><td><code>game.solve()</code></td><td>最後まで読み切った、石の差（空きが12個以下のときだけ）</td></tr>
                 </tbody>
             </table>
         </div>

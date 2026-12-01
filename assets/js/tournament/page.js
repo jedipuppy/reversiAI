@@ -24,7 +24,7 @@ const ML_ENTRIES = [
   { mlName: "NN100d2", label: "NN（学習100回）" },
   { mlName: "NN1000d2", label: "NN（学習1000回）" },
 ];
-const ENTRIES_KEY = "kaduo.reversiAI.v1.tournamentEntries";
+const ENTRIES_KEY = "kaduo.reversiAI.v2.tournamentEntries";
 const MAX_FILE_BYTES = 200000;
 
 let pasted = []; // 貼り付け・ファイルで加えた参加者 [{ name, code }]
