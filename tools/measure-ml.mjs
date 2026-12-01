@@ -1,13 +1,9 @@
 // 機械学習のAIの強さを測る：サンプルAI（AI1〜AI5）とランダムに、先手・後手を入れ替えて対戦させた、得点の割合（勝ち1、引き分け0.5）。
 //   使い方: node tools/measure-ml.mjs [--games 40] [--out assets/models/nn-v1-report.json] [--only nn|mcts|table]
 import { writeFileSync } from "node:fs";
-import { SAMPLES } from "../assets/js/engine/samples.js";
-import { toNested } from "../assets/js/engine/legacy.js";
-import { mulberry32 } from "../assets/js/engine/prng.js";
-import { engine } from "../assets/js/game.js";
 import { playGame } from "../assets/js/tournament/referee.js";
 import { hash32, makeOpening } from "../assets/js/tournament/schedule.js";
-import { mctsPlayer, nnPlayer } from "../assets/js/ml/ml-players.js";
+import { mctsPlayer, nnPlayer, samplePlayer, randomPlayer } from "../assets/js/ml/ml-players.js";
 import model from "../assets/models/nn-v1.js";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith("--") ? [...acc, [a.slice(2), arr[i + 1]]] : acc), []));
@@ -15,27 +11,7 @@ const games = Number(args.games ?? 40);
 const out = args.out ?? "assets/models/nn-v1-report.json";
 const only = args.only ?? "all";
 
-const sample = (name) => ({
-  id: name,
-  async chooseMove({ board, turn, seed }) {
-    const orig = Math.random;
-    Math.random = mulberry32(seed);
-    try {
-      const o = SAMPLES[name](toNested(board), turn);
-      return { ok: true, idx: o[0][0] * 6 + o[0][1] };
-    } finally {
-      Math.random = orig;
-    }
-  },
-});
-const random = {
-  id: "random",
-  chooseMove: async ({ board, turn, seed }) => {
-    const m = engine.legalMoves(board, turn);
-    return { ok: true, idx: m[Math.floor(mulberry32(seed)() * m.length)] };
-  },
-};
-const opponents = [random, ...["AI1", "AI2", "AI3", "AI4", "AI5"].map(sample)];
+const opponents = [randomPlayer, ...["AI1", "AI2", "AI3", "AI4", "AI5"].map(samplePlayer)];
 
 async function score(me, opp, seed) {
   let pts = 0;

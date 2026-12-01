@@ -44,15 +44,22 @@ export async function scoreAgainst({ makePlayer, theta, opponents, games, genSee
 
 // 進化の本体。
 //   init: 最初の数字（7つ）、makePlayer(theta)、train / heldOut: 相手の一覧
-//   戻り値: { theta（最後の親）、history: [{ gen, theta, train, heldOut, sigma }] }
+//   戻り値: { theta（最後の親）、history: [{ gen, theta, train, heldOut, sel, sigma }] }
 //   onGen(entry) は、世代ごとに呼ばれる（画面の更新用）。await で、途中で止められる。
+//
+//   グラフに出す数字（train・heldOut）は、世代にかかわらず「決まった対局」で測る。
+//   選ぶとき（親と子の比べっこ）の対局は、世代ごとに変えるので、そこでの点数（sel）には、運のばらつきが多く入る。
+//   同じ数字（親が変わらない世代）は、同じ値になる。
 export async function evolve({
-  seed = 1, generations = 40, lambda = 8, sigma0 = 8, init, makePlayer, train, heldOut = [], heldOutEvery = 5,
-  games = 16, heldOutGames = 20, onGen = () => {}, isCancelled = () => false,
+  seed = 1, generations = 40, lambda = 8, sigma0 = 8, init, makePlayer, train, heldOut = [],
+  games = 16, evalGames = 40, onGen = () => {}, isCancelled = () => false,
 }) {
   const rng = mulberry32(hash32(seed, 4242));
+  const trainSeed = hash32(seed, 900);
+  const heldSeed = hash32(seed, 901);
   let parent = roundParams(init);
   const history = [];
+  let cache = { key: "", train: 0, heldOut: undefined };
   for (let gen = 0; gen <= generations; gen++) {
     if (isCancelled()) break;
     const sigma = sigma0 * (1 - 0.8 * (gen / Math.max(1, generations)));
@@ -69,10 +76,17 @@ export async function evolve({
         if (s > best.score) best = { theta: c, score: s };
       }
     }
-    const entry = { gen, theta: parent, train: parentScore, sigma };
-    if (heldOut.length && (gen % heldOutEvery === 0 || gen === generations)) {
-      entry.heldOut = await scoreAgainst({ makePlayer, theta: parent, opponents: heldOut, games: heldOutGames, genSeed: hash32(seed, gen, 77) });
+    // グラフ用の点数：決まった対局で測る（親が前の世代と同じなら、前の値を使う）
+    const key = parent.join(",");
+    if (cache.key !== key) {
+      cache = {
+        key,
+        train: await scoreAgainst({ makePlayer, theta: parent, opponents: train, games: evalGames, genSeed: trainSeed }),
+        heldOut: heldOut.length ? await scoreAgainst({ makePlayer, theta: parent, opponents: heldOut, games: evalGames, genSeed: heldSeed }) : undefined,
+      };
     }
+    const entry = { gen, theta: parent, train: cache.train, sel: parentScore, sigma };
+    if (cache.heldOut !== undefined) entry.heldOut = cache.heldOut;
     history.push(entry);
     await onGen(entry);
     parent = best.theta;

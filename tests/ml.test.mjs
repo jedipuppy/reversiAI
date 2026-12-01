@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { E, randomPosition, positionWithEmpties } from "./helpers.mjs";
 import { engine } from "../assets/js/game.js";
-import { SAMPLES } from "../assets/js/engine/samples.js";
 import { toNested } from "../assets/js/engine/legacy.js";
 import { mulberry32 } from "../assets/js/engine/prng.js";
 import { runAI } from "../assets/js/ai-core.js";
@@ -15,29 +14,11 @@ import { evolve } from "../assets/js/ml/evolve.js";
 import { createNet, createAdam, trainBatch, activeInputs, valueOf, netToJSON, netFromJSON, moveValues, N_CELLS } from "../assets/js/ml/mlp.js";
 import { mctsChoose } from "../assets/js/ml/mcts.js";
 import { trainSelfPlay } from "../assets/js/ml/td-train.js";
-import { tablePlayer, mctsPlayer, nnPlayer, nnChoose, mlChoose } from "../assets/js/ml/ml-players.js";
+import { tablePlayer, mctsPlayer, nnPlayer, nnChoose, mlChoose, samplePlayer, randomPlayer } from "../assets/js/ml/ml-players.js";
 
 const template = readFileSync(new URL("../assets/js/othello-AI.js", import.meta.url), "utf8");
 
-function samplePlayer(name) {
-  return {
-    id: name,
-    async chooseMove({ board, turn, seed }) {
-      const orig = Math.random;
-      Math.random = mulberry32(seed);
-      try {
-        const out = SAMPLES[name](toNested(board), turn);
-        return { ok: true, idx: out[0][0] * 6 + out[0][1] };
-      } finally {
-        Math.random = orig;
-      }
-    },
-  };
-}
-const randomMover = { id: "random", chooseMove: async ({ board, turn, seed }) => {
-  const m = E.legalMoves(board, turn);
-  return { ok: true, idx: m[Math.floor(mulberry32(seed)() * m.length)] };
-} };
+const randomMover = randomPlayer;
 
 // 先手・後手を入れ替えて、points（勝ち1、引き分け0.5）の割合を返す
 async function match(a, b, games, seed) {
@@ -111,14 +92,21 @@ test("evolve: 同じ種なら同じ結果。ランダムな相手には、強く
     evolve({
       seed: 3, generations: 10, lambda: 6, sigma0: 10, init: [0, 0, 0, 0, 0, 0, 0],
       makePlayer: (theta) => tablePlayer(theta), train: [{ id: "random", make: () => randomMover }],
-      heldOut: [{ id: "AI1", make: () => samplePlayer("AI1") }], games: 12, heldOutGames: 10, heldOutEvery: 5,
+      heldOut: [{ id: "AI1", make: () => samplePlayer("AI1") }], games: 12, evalGames: 10,
     });
   const a = await run();
   const b = await run();
   assert.deepEqual(a, b);
   assert.equal(a.history.length, 11);
   assert.ok(a.history.every((h) => h.train >= 0 && h.train <= 1 && h.theta.length === NUM_PARAMS));
-  assert.ok(a.history.filter((h) => h.heldOut !== undefined).length >= 3);
+  assert.ok(a.history.every((h) => h.heldOut !== undefined));
+  // グラフ用の点数は、決まった対局で測る：親が変わらない世代では、同じ値
+  for (let i = 1; i < a.history.length; i++) {
+    if (a.history[i].theta.join() === a.history[i - 1].theta.join()) {
+      assert.equal(a.history[i].train, a.history[i - 1].train);
+      assert.equal(a.history[i].heldOut, a.history[i - 1].heldOut);
+    }
+  }
   const last = a.history[a.history.length - 1];
   assert.ok(last.train >= 0.6, `train=${last.train}`);
 });
@@ -261,7 +249,7 @@ test("mcts: 元の盤を壊さない。1手しかないときは、その手", (
   }
 });
 
-test("mcts: 残り2手の局面で、完全読みの最善手を選ぶことが多い。ランダムな相手には、よく勝つ", async () => {
+test("mcts: 残り3手の局面で、完全読みと同じ勝ち負けになる手を選ぶことが多い。ランダムな相手には、よく勝つ", async () => {
   const rng = mulberry32(24);
   let agree = 0;
   let total = 0;
@@ -335,4 +323,26 @@ test("td-train: 時間の上限で止まって、最後の状態を保存する"
   assert.ok(r.iterations >= 1 && r.iterations < 1000);
   assert.equal(cps.length, 1);
   assert.equal(cps[0], r.iterations);
+});
+
+// ---- 同梱したモデル ----
+test("同梱したモデル: チェックポイントの形が正しく、最後のものは、ランダムに、ほぼ勝つ", async () => {
+  const { default: model } = await import("../assets/models/nn-v1.js");
+  assert.deepEqual(model.checkpoints.map((c) => c.iter), [0, 10, 30, 100, 300, 600, 1000]);
+  for (const c of model.checkpoints) {
+    assert.equal(c.net.w1.length, c.net.hidden * 72);
+    assert.equal(c.net.b1.length, c.net.hidden);
+    assert.equal(c.net.w2.length, c.net.hidden);
+    assert.ok(c.net.w1.every(Number.isFinite));
+  }
+  assert.ok(model.meta.seed !== undefined && model.meta.games > 0 && model.meta.commit);
+  const last = model.checkpoints[model.checkpoints.length - 1];
+  const rate = await match(nnPlayer(last.net, 1), randomMover, 20, 61);
+  assert.ok(rate >= 0.8, `vs random: ${rate}`);
+});
+
+test("mcts: 打てる手がない局面では -1（例外にしない）", () => {
+  const b = new Int8Array(36);
+  b[0] = 1;
+  assert.equal(mctsChoose(b, -1, { iterations: 10, rng: mulberry32(1) }), -1);
 });

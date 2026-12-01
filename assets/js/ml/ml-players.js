@@ -5,6 +5,8 @@ import { mulberry32 } from "../engine/prng.js";
 import { mctsChoose } from "./mcts.js";
 import { tableChoose } from "./table-ai.js";
 import { netFromJSON, moveValues } from "./mlp.js";
+import { SAMPLES } from "../engine/samples.js";
+import { toNested } from "../engine/legacy.js";
 
 export const MCTS_NAMES = ["MCTS100", "MCTS400", "MCTS1600"];
 
@@ -18,6 +20,28 @@ export function nnChoose(net, board, turn, depth) {
 }
 
 const wrap = (id, fn) => ({ id, chooseMove: async (ctx) => ({ ok: true, idx: fn(ctx) }) });
+
+// サンプルAI（AI1〜AI6）と、ランダムに打つ相手。Math.random を、対局ごとの種に入れ替えて使う（同じ種なら、同じ手）。
+export const samplePlayer = (name) => ({
+  id: name,
+  async chooseMove({ board, turn, seed }) {
+    const orig = Math.random;
+    Math.random = mulberry32(seed);
+    try {
+      const o = SAMPLES[name](toNested(board), turn);
+      return { ok: true, idx: o[0][0] * 6 + o[0][1] };
+    } finally {
+      Math.random = orig;
+    }
+  },
+});
+export const randomPlayer = {
+  id: "random",
+  chooseMove: async ({ board, turn, seed }) => {
+    const m = engine.legalMoves(board, turn);
+    return { ok: true, idx: m[Math.floor(mulberry32(seed)() * m.length)] };
+  },
+};
 
 export const mctsPlayer = (iterations) => wrap(`MCTS${iterations}`, ({ board, turn, seed }) => mctsChoose(board, turn, { iterations, rng: mulberry32(seed) }));
 export const tablePlayer = (theta, id = "table") => wrap(id, ({ board, turn, seed }) => tableChoose(board, turn, theta, mulberry32(seed)));

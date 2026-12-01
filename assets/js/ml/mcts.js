@@ -24,6 +24,7 @@ const resultFor = (diff, side) => (diff * side > 0 ? 1 : diff === 0 ? 0.5 : 0);
 // board（1次元）、turn の番。戻り値：選んだマス番号。rng は 0以上1未満の乱数の関数。
 export function mctsChoose(board, turn, { iterations = 200, rng, c = 1.4 } = {}) {
   const rootMoves = engine.legalMoves(board, turn);
+  if (rootMoves.length === 0) return -1; // 打てる手がない
   if (rootMoves.length === 1) return rootMoves[0];
   const root = { board, turn, parent: null, move: -1, mover: 0, children: [], untried: rootMoves.slice(), n: 0, w: 0, over: false };
   for (let it = 0; it < iterations; it++) {
