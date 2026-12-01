@@ -2,7 +2,7 @@
 instruction/video/*.mp4
 
 # 動画の編集素材・自動保存ファイルなどは公開フォルダに置かない
-# （外部の F:\Document\Programming\reversiAI_video_sources\ に移動済み）
+# （リポジトリの外に移動済み）
 *.prproj
 *.aep
 *.ai
