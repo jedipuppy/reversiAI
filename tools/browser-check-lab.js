@@ -40,7 +40,7 @@
     $("lab-start").click(); await sleep(700); $("lab-stop").click(); await waitIdle(20000);
     const mid = Number($("lab-slider").max);
     rec("stop-works", /^止めました/.test($("lab-status").textContent) && mid > 0 && mid < 200 && !$("lab-open").classList.contains("disabled"), `${$("lab-status").textContent} gens=${mid}`);
-    // 4b) AIサンプル4・5が訓練の相手にいると、遅いという注意が出る（始めることはできる）
+    // 4b) 読みの深いサンプル（AI4）が訓練の相手にいると、遅いという注意が出る（始めることはできる）
     const t4 = [...$("train-list").querySelectorAll("input")].find((i) => i.value === "AI4");
     t4.checked = true; t4.dispatchEvent(new Event("change"));
     rec("slow-opponent-note", !$("lab-warn").hidden && /数秒〜10秒/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
@@ -54,7 +54,7 @@
     // 5) 対戦
     $("lab-opp").value = "AI1"; $("lab-match").click();
     for (let i = 0; i < 150 && $("lab-match").disabled; i++) await sleep(100);
-    rec("match-runs", /AIサンプル1 との20局：得点の割合 [01]\.\d\d/.test($("lab-match-msg").textContent), $("lab-match-msg").textContent);
+    rec("match-runs", /Lv\.1 .+ との20局：得点の割合 [01]\.\d\d/.test($("lab-match-msg").textContent), $("lab-match-msg").textContent);
     rec("workers-created-and-terminated", w.created >= 3 && w.terminated >= 2, JSON.stringify(w));
   } else if (location.pathname.endsWith("tournament.html")) {
     const waitDone = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms) { await sleep(100); if (!$("start").disabled) break; } };

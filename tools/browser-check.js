@@ -31,7 +31,7 @@
   const names = ["restart", "moves_back", "moves_next", "analysis", "loadRecord"];
   rec("handlers", names.every((n) => typeof window[n] === "function"), names.map((n) => n + ":" + typeof window[n]).join(" "));
 
-  // 2) 人間(黒) vs AIサンプル1(白)：打つと応手が来る。10手打っても Worker は増えない
+  // 2) 人間(黒) vs Lv.1 のサンプル(白)：打つと応手が来る。10手打っても Worker は増えない
   let made = 0;
   const RW = window.Worker;
   window.Worker = class extends RW { constructor(...a) { super(...a); made++; } };

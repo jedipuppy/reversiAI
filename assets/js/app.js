@@ -1,7 +1,7 @@
 // 画面の動き（canvas の描画、ボタン、対局の進行）。ゲームのルールは game.js と engine/ にある。
 // index.html / index.php の onclick="restart()" などから呼ばれる関数は、一番下で window に置いている。
 import { engine, SIZE, startPosition, play, parseRecord, result } from "./game.js";
-import { SAMPLE_CODE } from "./engine/samples.js";
+import { SAMPLE_CODE, SAMPLE_NAMES, sampleLabel } from "./engine/samples.js";
 import { AIRunner } from "./ai-runner.js";
 import { createBreakdownPanel, createShareBar, createReviewPanel } from "./lesson/panels.js";
 import { REVIEW_MAX_EMPTIES, reviewTargets, computeLosses, biggestLosses } from "./lesson/review.js";
@@ -39,7 +39,18 @@ let block = 0;
 
 const cur = () => positions[cursor];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const roleLabel = (r) => (r === "original" ? "自分のAI" : r.startsWith("AI") ? "AIサンプル" + r.slice(2) : "人間");
+const roleLabel = (r) => (r === "original" ? "自分のAI" : r.startsWith("AI") ? sampleLabel(r) : "人間");
+
+// 黒番・白番・解析の選択肢に、サンプルAIを足す（呼び名は、engine/samples.js の1か所で決まる）
+function fillSampleOptions() {
+  for (const name of ["black_role", "white_role"]) {
+    const sel = document.Preference[name];
+    for (const id of SAMPLE_NAMES) sel.appendChild(new Option(sampleLabel(id), id));
+  }
+  const ana = document.Control.ana_role;
+  for (const id of SAMPLE_NAMES) ana.appendChild(new Option(sampleLabel(id), id));
+}
+fillSampleOptions();
 const randomSeed = () =>
   window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296);
 

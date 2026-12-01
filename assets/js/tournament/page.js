@@ -6,6 +6,7 @@ import { summarize, rank, fitRatings, findUpsets } from "./standings.js";
 import { parseEntryLines, codeFromPayload, codeFromFile, sanitizeName, uniqueNames, MAX_ENTRIES } from "./entries.js";
 import { createAutosave, getLocalStorage, MAX_CODE_CHARS } from "../lesson/share.js";
 import { cellColor } from "../lesson/heatmap.js";
+import { SAMPLE_NAMES, sampleLabel } from "../engine/samples.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, className, text) {
@@ -14,8 +15,6 @@ function el(tag, className, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
-const SAMPLE_NAMES = ["AI1", "AI2", "AI3", "AI4", "AI5"];
-const sampleLabel = (n) => "AIサンプル" + n.slice(2);
 // 機械学習のAI（実験）。初めは、選ばれていない。名前（mlName）は、ml-worker.js が読む。
 const ML_ENTRIES = [
   { mlName: "MCTS100", label: "MCTS（100回）" },

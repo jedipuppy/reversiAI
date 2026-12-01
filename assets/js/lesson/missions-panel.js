@@ -2,6 +2,7 @@
 // 作れなかったら、何も出さない（対局の邪魔をしない）。
 import { MISSIONS, MISSION_GAMES, runMission, createMissionStore } from "./missions.js";
 import { createWorkerPlayer } from "../tournament/player.js";
+import { sampleLabel } from "../engine/samples.js";
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -10,7 +11,6 @@ function el(tag, className, text) {
   return e;
 }
 const pct = (x) => Math.round(x * 100) + "%";
-const sampleLabel = (n) => "AIサンプル" + n.slice(2);
 
 // storage: localStorage か null。getCode(): いまのエディタのコード。setCode(text): エディタに入れる。mount: この要素の前に差し込む。
 export function createMissionsPanel({ mount, storage, getCode, setCode }) {

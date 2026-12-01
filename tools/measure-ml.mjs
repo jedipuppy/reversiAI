@@ -4,6 +4,7 @@ import { writeFileSync } from "node:fs";
 import { playGame } from "../assets/js/tournament/referee.js";
 import { hash32, makeOpening } from "../assets/js/tournament/schedule.js";
 import { mctsPlayer, nnPlayer, samplePlayer, randomPlayer } from "../assets/js/ml/ml-players.js";
+import { SAMPLE_NAMES } from "../assets/js/engine/samples.js";
 import model from "../assets/models/nn-v1.js";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith("--") ? [...acc, [a.slice(2), arr[i + 1]]] : acc), []));
@@ -11,7 +12,7 @@ const games = Number(args.games ?? 40);
 const out = args.out ?? "assets/models/nn-v1-report.json";
 const only = args.only ?? "all";
 
-const opponents = [randomPlayer, ...["AI1", "AI2", "AI3", "AI4", "AI5"].map(samplePlayer)];
+const opponents = [randomPlayer, ...SAMPLE_NAMES.map(samplePlayer)];
 
 async function score(me, opp, seed) {
   let pts = 0;

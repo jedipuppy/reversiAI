@@ -1,6 +1,6 @@
 // サンプルAIのコードを見る・エディタに入れる（主ページのコード欄の上）。
 // サンプルAIは、生徒が書くコードと同じ書き方で書いてある。読んで、まねして、改造できる。
-import { SAMPLE_CODE, SAMPLE_NAMES } from "../engine/samples.js";
+import { SAMPLE_CODE, SAMPLE_NAMES, SAMPLE_INFO, sampleLabel } from "../engine/samples.js";
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -19,7 +19,7 @@ export function createSamplePanel({ mount, setCode }) {
   const sel = el("select", "custom-select custom-select-sm");
   sel.setAttribute("aria-label", "サンプルAI");
   for (const n of SAMPLE_NAMES) {
-    const o = el("option", "", "AIサンプル" + n.slice(2));
+    const o = el("option", "", `${sampleLabel(n)}（${SAMPLE_INFO[n].idea}）`);
     o.value = n;
     sel.appendChild(o);
   }

@@ -16,6 +16,10 @@
   window.Worker = class extends RW { constructor(...a) { super(...a); w.created++; } terminate() { w.terminated++; return super.terminate(); } };
   const share = await import("./assets/js/lesson/share.js");
   window.confirm = () => true;
+  const S = await import("./assets/js/engine/samples.js");
+  const L = S.sampleLabel;
+  // サンプルは6人。ここでは、はじめの5人（AI1〜AI5）で確かめる（AI6 は、時間がかかるので、はずす）
+  { const a6 = $("sample-AI6"); rec("ai6-available", !!a6 && S.SAMPLE_NAMES.length === 6); a6.checked = false; a6.dispatchEvent(new Event("change")); }
 
   // 1) サンプルだけ（種777、4ラウンド）：80局、順位は強さの順、棋譜は同一プロセスの結果と一致、Worker は全部終了
   $("clear-entries").click();
@@ -28,7 +32,7 @@
   const keys = Object.keys(recs).sort();
   const order = [...$("standings").rows].slice(1).map((r) => r.cells[1].textContent);
   rec("samples-80-games", keys.length === 80, String(keys.length));
-  rec("samples-strength-order", order.join(",") === ["AIサンプル5", "AIサンプル4", "AIサンプル3", "AIサンプル2", "AIサンプル1"].join(","), order.join(">"));
+  rec("samples-strength-order", order.join(",") === ["AI5", "AI4", "AI3", "AI2", "AI1"].map(L).join(","), order.join(">"));
   rec("worker-path-equals-node", fnv(keys.map((k) => k + "=" + recs[k]).join("\n")) === EXPECTED_DIGEST, "digest " + fnv(keys.map((k) => k + "=" + recs[k]).join("\n")));
   rec("workers-all-terminated", w.created === 5 && w.terminated === 5, JSON.stringify(w));
 
@@ -61,7 +65,7 @@
   // 4) 失敗の理由が備考に出る／反則負けの設定／自分のAI／.js ファイル／書き出し・読み込み／×で別の人が消えない
   const template = (await (await fetch("assets/js/othello-AI.js")).text()).split(String.fromCharCode(13)).join("");
   const link = (name, code) => share.buildShareUrl(code, location.origin + "/index.html").then((u) => name + " " + u);
-  const only = (names) => { for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5"]) { const c = $("sample-" + n); c.checked = names.includes(n); c.dispatchEvent(new Event("change")); } };
+  const only = (names) => { for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5", "AI6"]) { const c = $("sample-" + n); c.checked = names.includes(n); c.dispatchEvent(new Event("change")); } };
   const remarkOf = (name) => { const r = [...$("standings").rows].slice(1).find((x) => x.cells[1].textContent === name); return r ? r.cells[10].textContent : null; };
   $("clear-entries").click(); only(["AI1"]);
   $("links").value = await link("文法", "let a = [1, 2,, ;\n"); $("add-links").click(); await sleep(400);

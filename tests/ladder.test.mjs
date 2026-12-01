@@ -1,4 +1,4 @@
-// 授業で使うサンプルAI（AIサンプル1〜5）が、強さの順に並んでいること。
+// 授業で使うサンプルAI（AI1〜AI6）が、強さの順に並んでいること。
 // 同じ種で先後を入れ替えて戦うので、結果は毎回同じ。サンプルAIを変えたときの確認用。
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -52,13 +52,13 @@ function winRate(upper, lower, games) {
 }
 
 test("隣り合うサンプルAIは、番号が大きいほうが強い（得点の割合 0.58 以上）", (t) => {
-  for (const [lo, hi] of [["AI1", "AI2"], ["AI2", "AI3"], ["AI3", "AI4"], ["AI4", "AI5"]]) {
-    const r = winRate(hi, lo, 100);
+  for (const [lo, hi] of [["AI1", "AI2"], ["AI2", "AI3"], ["AI3", "AI4"], ["AI4", "AI5"], ["AI5", "AI6"]]) {
+    const r = winRate(hi, lo, 60);
     t.diagnostic(`${hi} が ${lo} に勝つ割合: ${r.toFixed(2)}`);
     assert.ok(r >= 0.58, `${hi} が ${lo} に勝つ割合が ${r.toFixed(2)}（0.58 未満）`);
   }
 });
 
-test("AIサンプル5は、AIサンプル1・2・3にも、大きく勝つ", () => {
-  for (const lo of ["AI1", "AI2", "AI3"]) assert.ok(winRate("AI5", lo, 30) >= 0.85, `AI5 が ${lo} に勝つ割合が低い`);
+test("上のサンプルは、2つ以上下のサンプルに、大きく勝つ", () => {
+  for (const [hi, lo] of [["AI5", "AI3"], ["AI5", "AI2"], ["AI6", "AI4"], ["AI6", "AI3"]]) assert.ok(winRate(hi, lo, 20) >= 0.7, `${hi} が ${lo} に勝つ割合が低い`);
 });

@@ -5,7 +5,8 @@ import { resolve } from "node:path";
 import { runAI } from "../assets/js/ai-core.js";
 import { runTournament } from "../assets/js/tournament/runner.js";
 import { samplePlayer } from "../assets/js/ml/ml-players.js";
-import { CODE_OPENNESS, CODE_ENDGAME, CODE_LOOKAHEAD } from "../assets/js/lesson/missions.js";
+import { SAMPLE_NAMES } from "../assets/js/engine/samples.js";
+import { CODE_OPENNESS, CODE_ENDGAME, CODE_LOOKAHEAD, CODE_PRUNING } from "../assets/js/lesson/missions.js";
 import { TEMPLATE, withTable, TABLE_CORNER } from "../tests/mission-solutions.mjs";
 
 export function codePlayer(code, id = "me") {
@@ -50,11 +51,12 @@ if (isMain) {
     "S1 角の表": withTable(TABLE_CORNER, 0),
     "S2 表+開放度": CODE_OPENNESS,
     "S3 表+終盤12": CODE_ENDGAME,
-    "S4 3手読み+終盤12": CODE_LOOKAHEAD,
+    "S4 4手読み+終盤12": CODE_LOOKAHEAD,
+    "S5 枝刈り5手+終盤12": CODE_PRUNING,
   };
   for (const [name, code] of Object.entries(sols)) {
     const row = [];
-    for (const opp of ["AI1", "AI2", "AI3", "AI4", "AI5"]) {
+    for (const opp of SAMPLE_NAMES) {
       const rs = [];
       for (let s = 1; s <= nSeeds; s++) rs.push(await pointsRate(code, opp, games, 100 + s));
       const mean = rs.reduce((a, b) => a + b, 0) / rs.length;

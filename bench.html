@@ -92,7 +92,7 @@
           const p = position(rng, 4 + Math.floor(rng() * 27));
           if (p) positions.push(p);
         }
-        for (const name of ["AI1", "AI2", "AI3", "AI4", "AI5"]) {
+        for (const name of ["AI1", "AI2", "AI3", "AI4", "AI5", "AI6"]) {
           const times = [];
           for (const p of positions) {
             t = performance.now();
@@ -108,7 +108,7 @@
         // 2b) 完全読みが始まる局面での1手（いちばん重くなる場面を、狙って測る）
         say("\n[2b] 完全読みが始まる局面での1手（各20局面、Workerを通した時間）");
         say("    AI    空き   平均(ms)  最悪(ms)");
-        for (const [name, e] of [["AI4", 11], ["AI4", 9], ["AI5", 12], ["AI5", 10], ["AI5", 9], ["AI5", 8]]) {
+        for (const [name, e] of [["AI4", 11], ["AI4", 9], ["AI5", 10], ["AI5", 9], ["AI6", 10], ["AI6", 9]]) {
           const times = [];
           for (let i = 0; i < 20; i++) {
             const p = position(rng, e);
@@ -162,7 +162,7 @@
 
         // 4) 1秒あたりの対局数（メインスレッド。AI同士の大会や、強さの測定の目安）
         say("\n[4] AI同士の対局数（メインスレッドで、各2秒）");
-        for (const [a, b] of [["AI1", "AI2"], ["AI5", "AI5"]]) {
+        for (const [a, b] of [["AI1", "AI2"], ["AI6", "AI6"]]) {
           let games = 0;
           const end = performance.now() + 2000;
           const orig = Math.random;

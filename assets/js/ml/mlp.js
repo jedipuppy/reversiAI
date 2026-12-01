@@ -115,30 +115,32 @@ export function netFromJSON(j) {
 // ---- ネットワークを使った、手の選び方（読み） ----
 // 局面 board で side の番のとき、side から見た価値。depth 手読んで、先の局面をネットで評価する。
 //   終局したら、本当の石数差÷36 を使う。パスは、手を読む深さを1つ使う。
-function negamax(net, board, side, depth) {
+function negamax(valueFn, board, side, depth) {
   const moves = engine.legalMoves(board, side);
   if (moves.length === 0) {
     // 手番の側が打てない：相手が打てるなら、相手の番。どちらも打てないなら終局。
     if (!engine.hasMove(board, -side)) return (side * engine.diff(board)) / 36;
-    return -negamax(net, board, -side, depth);
+    return -negamax(valueFn, board, -side, depth);
   }
-  if (depth <= 0) return valueOf(net, board, side);
+  if (depth <= 0) return valueFn(board, side);
   let best = -Infinity;
   for (const m of moves) {
     const child = board.slice();
     engine.applyMove(child, m, side);
-    const v = -negamax(net, child, -side, depth - 1);
+    const v = -negamax(valueFn, child, -side, depth - 1);
     if (v > best) best = v;
   }
   return best;
 }
 
 // 打てる手（マス番号の小さい順）それぞれの価値（side から見た）。depth=1：1手読み（打った直後の局面を、ネットで評価）
-export function moveValues(net, board, turn, depth = 1) {
+// 価値を出す関数（valueFn(盤, 手番) → turn の側から見た価値）を、渡して使う。ネットワークでも、辺のモデルでも、同じ読み方になる。
+export function moveValuesWith(valueFn, board, turn, depth = 1) {
   const moves = engine.legalMoves(board, turn);
   return moves.map((m) => {
     const child = board.slice();
     engine.applyMove(child, m, turn);
-    return -negamax(net, child, -turn, depth - 1);
+    return -negamax(valueFn, child, -turn, depth - 1);
   });
 }
+export const moveValues = (net, board, turn, depth = 1) => moveValuesWith((b, t) => valueOf(net, b, t), board, turn, depth);

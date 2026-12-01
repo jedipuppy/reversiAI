@@ -13,11 +13,6 @@ include($webroot."/app/reversiAI/header.php");
                 <select class="custom-select " name="black_role">
                   <option value="0">人間</option>
                   <option value="original">自分のAI</option>
-                  <option value="AI1">AIサンプル１</option>
-                  <option value="AI2">AIサンプル２</option>
-                  <option value="AI3">AIサンプル３</option>
-                  <option value="AI4">AIサンプル４</option>
-                  <option value="AI5">AIサンプル５</option>
                 </select>
               </div>
               <div class="text-white col-md-3">
@@ -25,11 +20,6 @@ include($webroot."/app/reversiAI/header.php");
                 <select class="custom-select rounded" name="white_role">
                   <option value="0">人間</option>
                   <option value="original">自分のAI</option>
-                  <option value="AI1">AIサンプル１</option>
-                  <option value="AI2">AIサンプル２</option>
-                  <option value="AI3">AIサンプル３</option>
-                  <option value="AI4">AIサンプル４</option>
-                  <option value="AI5">AIサンプル５</option>
                 </select>
               </div>
               <div class="text-white col-md-3">
@@ -83,11 +73,6 @@ include($webroot."/app/reversiAI/header.php");
                 <div class="p-2 col-md-3 col-sm-6">
                   <select class=" custom-select" name="ana_role">
                     <option value="original">自分のAI</option>
-                    <option value="AI1">AIサンプル１</option>
-                    <option value="AI2">AIサンプル２</option>
-                    <option value="AI3">AIサンプル３</option>
-                    <option value="AI4">AIサンプル４</option>
-                    <option value="AI5">AIサンプル５</option>
                   </select>
                 </div>
                 <div class="p-2 col-md-3 col-sm-6">

@@ -9,6 +9,7 @@
 // tests/missions.test.mjs が、そのことを毎回確かめる。同じ種・同じコードなら、同じ結果になる（時間切れを起こさない場合）。
 import { runTournament } from "../tournament/runner.js";
 import { outcomeOf } from "../tournament/standings.js";
+import { sampleLabel, sampleName } from "../engine/samples.js";
 
 export const MISSION_GAMES = 40;
 export const MISSION_STORAGE_KEY = "kaduo.reversiAI.v2.missions";
@@ -59,8 +60,8 @@ function chooseMove(game) {
 }
 `;
 
-// ミッション4・5：先読み ＋ 終盤（空きが12個以下）の読み切り
-export const CODE_LOOKAHEAD = `// 3手先まで読む ＋ 終盤は、最後まで読み切る
+// ミッション4：先読み ＋ 終盤（空きが12個以下）の読み切り
+export const CODE_LOOKAHEAD = `// 4手先まで読む ＋ 終盤は、最後まで読み切る
 
 const boardScore = ${TABLE};
 
@@ -94,7 +95,55 @@ function chooseMove(game) {
         if (game.empties <= 12) {
             move.score = -next.solve();       // 終盤：最後まで読み切る
         } else {
-            move.score = -search(next, 2);    // 序盤・中盤：3手先まで読む
+            move.score = -search(next, 3);    // 序盤・中盤：4手先まで読む
+        }
+    }
+    return bestMove(game.moves);
+}
+`;
+
+// ミッション5：枝刈り（アルファ・ベータ法）つきの先読み ＋ 終盤の読み切り
+export const CODE_PRUNING = `// 枝刈りつきで、6手先まで読む ＋ 終盤は、最後まで読み切る
+
+const boardScore = ${TABLE};
+
+// 局面を、いま打つ人から見て、評価する（盤の点数の合計 ＋ 打てる手の数）
+function evaluate(game) {
+    let total = 0;
+    for (let row = 0; row < 6; row++) {
+        for (let col = 0; col < 6; col++) {
+            total += boardScore[row][col] * game.board[row][col];
+        }
+    }
+    return total + 6 * game.moves.length;
+}
+
+// 点数の高そうな手から順に調べる（枝刈りが、よく効くようになる）
+function orderedMoves(game) {
+    return [...game.moves].sort((a, b) => boardScore[b.row][b.col] - boardScore[a.row][a.col]);
+}
+
+// 枝刈りつきの先読み：「相手が、この局面を選ぶはずがない」と分かったら、そこから先は、調べるのをやめる
+function search(game, depth, alpha, beta) {
+    if (game.over) return game.score * 100;
+    if (game.moves.length == 0) return -search(game.pass(), depth, -beta, -alpha);
+    if (depth == 0) return evaluate(game);
+    let best = -Infinity;
+    for (const move of orderedMoves(game)) {
+        best = Math.max(best, -search(game.after(move), depth - 1, -beta, -alpha));
+        alpha = Math.max(alpha, best);
+        if (alpha >= beta) break;
+    }
+    return best;
+}
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        const next = game.after(move);
+        if (game.empties <= 10) {
+            move.score = -next.solve();                          // 終盤：最後まで読み切る
+        } else {
+            move.score = -search(next, 5, -Infinity, Infinity);  // 序盤・中盤：6手先まで読む
         }
     }
     return bestMove(game.moves);
@@ -107,8 +156,8 @@ export const MISSIONS = [
   {
     id: "m1", no: 1, opponent: "AI1", pass: 0.65, seed: 2631,
     title: "角を取る評価表をつくる",
-    goal: "AIサンプル1 に勝ち越す",
-    story: "ひな形のAIは、全部のマスが同じ1点。「返す石が多い手」だけを選ぶ、AIサンプル1と同じAIです。マスごとに、点数を変えてみましょう。",
+    goal: `${sampleLabel("AI1")} に勝ち越す`,
+    story: `ひな形のAIは、全部のマスが同じ1点。「返す石が多い手」だけを選ぶ、${sampleName("AI1")}と同じAIです。マスごとに、点数を変えてみましょう。`,
     hints: [
       "評価盤エディタで、四すみ（A1・F1・A6・F6）の点数を、大きくしてみよう。隅の石は、あとから裏返されません。",
       "隅のとなり（B1・A2・B2 など）は、相手に隅を取られやすいので、低い（マイナスの）点数にしてみよう。",
@@ -118,8 +167,8 @@ export const MISSIONS = [
   {
     id: "m2", no: 2, opponent: "AI2", pass: 0.55, seed: 2632,
     title: "もっと考えて勝ち越す",
-    goal: "AIサンプル2 に勝ち越す",
-    story: "AIサンプル2は、隅や辺の価値を知っています。評価表の点数と、返す石の数の係数、そして開放度（相手に打つ場所をあげない工夫）を、組み合わせて、勝ち越しを目指そう。",
+    goal: `${sampleLabel("AI2")} に勝ち越す`,
+    story: `${sampleName("AI2")}は、隅や辺の価値を知っています。評価表の点数と、返す石の数の係数、そして開放度（相手に打つ場所をあげない工夫）を、組み合わせて、勝ち越しを目指そう。`,
     hints: [
       "「解析」ボタンで、いまの局面で、自分のAIが、どの手を何点と考えているかを見てみよう。変な手を選んでいたら、その場所の点数を直そう。",
       "「研究室」では、機械が評価表を調整してくれます。できたAIを「エディタで開く」で、ここに持ってこられます。",
@@ -130,7 +179,7 @@ export const MISSIONS = [
   {
     id: "m3", no: 3, opponent: "AI3", pass: 0.6, seed: 2613,
     title: "終盤は、最後まで読み切る",
-    goal: "AIサンプル3 に勝ち越す",
+    goal: `${sampleLabel("AI3")} に勝ち越す`,
     story: "盤面の空きが少なくなったら、「最後に、石が何個差で勝つか」まで、全部の手を試せます。終盤だけ、評価表をやめて、読み切ってみましょう。",
     hints: [
       "空きマスの数は game.empties で分かります。これが 12 以下のときだけ、別のやり方にします（if 文）。",
@@ -142,8 +191,8 @@ export const MISSIONS = [
   {
     id: "m4", no: 4, opponent: "AI4", pass: 0.6, seed: 2614,
     title: "先を読んで、読み切りにも勝つ",
-    goal: "AIサンプル4 に勝ち越す",
-    story: "AIサンプル4は、終盤を読み切ります。それでも勝つには、序盤・中盤も、先を読む必要があります。",
+    goal: `${sampleLabel("AI4")} に勝ち越す`,
+    story: `${sampleName("AI4")}は、終盤を読み切ります。それでも勝つには、序盤・中盤も、先を読む必要があります。`,
     hints: [
       "自分で、先を読む関数（search）を書きます。「game.after(move) で相手の番にして、その点数にマイナスをつける」をくり返すと、何手か先まで読めます。深さは 2〜3 から試そう。",
       "先を読むと、時間がかかります。深さを大きくしすぎて、1手の制限時間（3秒）を超えると、その手は反則になり、3回で失格です。",
@@ -152,15 +201,15 @@ export const MISSIONS = [
     code: { label: "先読み＋終盤の読み切りのコード", text: CODE_LOOKAHEAD },
   },
   {
-    id: "m5", no: 5, opponent: "AI5", pass: 0.5, seed: 2615,
+    id: "m5", no: 5, opponent: "AI5", pass: 0.6, seed: 2615,
     title: "チャレンジ：先読みの達人に挑む",
-    goal: "AIサンプル5 と、互角以上に戦う",
-    story: "AIサンプル5は、3手先まで読んで、終盤は読み切ります。同じ作戦では、互角が精一杯です。ほかの工夫（評価表の調整、開放度、読みの深さ）を加えて、上を目指そう。少し時間がかかるミッションです（10秒ほど）。",
+    goal: `${sampleLabel("AI5")} に勝ち越す`,
+    story: `${sampleName("AI5")}は、4手先まで読んで、終盤は読み切ります。ミッション4の作戦では、互角が精一杯です。もっと深く読むには、調べても無駄な手を途中でやめる工夫（枝刈り）が必要です。少し時間がかかるミッションです（10秒ほど）。`,
     hints: [
-      "ミッション4のコードが、そのまま、互角に戦えます。ここから、少しずつ改良してみよう。",
-      "評価表の点数や、読みの深さ・読み切りの範囲を変えて、何度も試そう。",
+      "同じ時間で、もっと深く読むには、「枝刈り」（アルファ・ベータ法）が効きます。調べても無駄な手を、途中でやめる工夫です。",
+      "評価表の点数や、「打てる手の数」の大事さ、読みの深さを変えて、何度も試そう。ただし、1手は、3秒以内に決めないと、反則になります。",
     ],
-    code: { label: "ミッション4と同じコード", text: CODE_LOOKAHEAD },
+    code: { label: "枝刈りつきの先読みのコード", text: CODE_PRUNING },
   },
 ];
 
@@ -199,7 +248,7 @@ export function judge(mission, score, { completed = true } = {}) {
 export async function runMission({ mission, code, makePlayer, onProgress = () => {}, isCancelled = () => false }) {
   const entries = [
     { id: "me", name: "自分のAI", kind: "code", code },
-    { id: "opp", name: "AIサンプル" + mission.opponent.slice(2), kind: "sample", sampleName: mission.opponent },
+    { id: "opp", name: sampleLabel(mission.opponent), kind: "sample", sampleName: mission.opponent },
   ];
   const res = await runTournament({
     entries,

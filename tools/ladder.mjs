@@ -5,9 +5,10 @@ import { performance } from "node:perf_hooks";
 import { createEngine } from "../assets/js/engine/engine.js";
 import { runAI } from "../assets/js/ai-core.js";
 import { mulberry32 } from "../assets/js/engine/prng.js";
+import { SAMPLE_NAMES } from "../assets/js/engine/samples.js";
 
 const E = createEngine(6);
-const [gamesArg = "40", namesArg = "AI1,AI2,AI3,AI4,AI5", outPath] = process.argv.slice(2);
+const [gamesArg = "40", namesArg = SAMPLE_NAMES.join(","), outPath] = process.argv.slice(2);
 const gamesPerPair = parseInt(gamesArg, 10);
 const names = namesArg.split(",");
 const stats = Object.fromEntries(names.map((n) => [n, { moves: 0, totalMs: 0, maxMs: 0 }]));

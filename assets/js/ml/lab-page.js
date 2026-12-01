@@ -2,6 +2,7 @@
 import { expandTable, exportCode, roundParams } from "./table-ai.js";
 import { cellColor } from "../lesson/heatmap.js";
 import { buildShareUrl, normalizeNewlines } from "../lesson/share.js";
+import { SAMPLE_NAMES, sampleLabel, sampleName } from "../engine/samples.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, className, text) {
@@ -17,8 +18,10 @@ function svg(tag, attrs = {}) {
   return e;
 }
 
-const SAMPLES = ["AI1", "AI2", "AI3", "AI4", "AI5"];
-const sampleLabel = (n) => (n === "random" ? "ランダム" : "AIサンプル" + n.slice(2));
+const SAMPLES = SAMPLE_NAMES;
+const labelOf = (n) => (n === "random" ? "ランダム" : sampleLabel(n));
+// 読みの深いサンプル（訓練の相手にすると、1世代に時間がかかる）
+const SLOW = ["AI4", "AI5", "AI6"];
 const DEFAULT_TRAIN = ["AI1", "AI2"];
 const DEFAULT_HELD = ["AI3"];
 let matchSeed = 1; // いまの結果をつくった種（対戦にも使う）
@@ -44,7 +47,7 @@ function buildChecks(boxId, defaults) {
     cb.value = n;
     cb.checked = defaults.includes(n);
     cb.addEventListener("change", validate);
-    label.append(cb, document.createTextNode(" " + sampleLabel(n)));
+    label.append(cb, document.createTextNode(" " + labelOf(n)));
     box.appendChild(label);
   }
 }
@@ -54,11 +57,11 @@ function validate() {
   const overlap = tr.filter((n) => he.includes(n));
   let msg = "";
   if (!tr.length) msg = "訓練の相手を、1人以上、選んでください。";
-  else if (overlap.length) msg = `${overlap.map(sampleLabel).join("・")} が、訓練と確認の両方に入っています。確認の相手は、訓練の相手とは、別の人にしてください。`;
+  else if (overlap.length) msg = `${overlap.map(labelOf).join("・")} が、訓練と確認の両方に入っています。確認の相手は、訓練の相手とは、別の人にしてください。`;
   const warn = $("lab-warn");
-  const slow = tr.includes("AI4") || tr.includes("AI5");
+  const slow = tr.some((n) => SLOW.includes(n));
   warn.hidden = !msg && !slow;
-  warn.textContent = msg || "AIサンプル4・5が訓練の相手にいると、1世代に、数秒〜10秒ほど、かかります（読みの深いAIなので）。世代の数を、減らすのがおすすめです。";
+  warn.textContent = msg || `${SLOW.map(sampleName).join("・")}が訓練の相手にいると、1世代に、数秒〜10秒ほど、かかります（読みの深いAIなので）。世代の数を、減らすのがおすすめです。`;
   $("lab-start").disabled = running || !!msg;
   $("lab-warn").classList.toggle("tn-warn-soft", !msg && slow);
   return !msg;
@@ -222,7 +225,7 @@ function onWorker(m) {
     setRunning(false);
   } else if (m.type === "match") {
     $("lab-match").disabled = false;
-    $("lab-match-msg").textContent = `${sampleLabel(m.opponent)} との${m.games}局：得点の割合 ${m.rate.toFixed(2)}（勝ち1、引き分け0.5）`;
+    $("lab-match-msg").textContent = `${labelOf(m.opponent)} との${m.games}局：得点の割合 ${m.rate.toFixed(2)}（勝ち1、引き分け0.5）`;
   } else if (m.type === "error") {
     $("lab-status").textContent = "エラー：" + m.message;
     $("lab-progress").hidden = true;
@@ -235,7 +238,7 @@ function renderReport(report) {
   const tbl = el("table", "tn-table tn-matrix");
   const head = el("tr");
   head.appendChild(el("th", "tn-left", "AI"));
-  for (const o of report.opponents) head.appendChild(el("th", "", sampleLabel(o)));
+  for (const o of report.opponents) head.appendChild(el("th", "", labelOf(o)));
   tbl.appendChild(head);
   const names = Object.keys(report.results);
   // 列ごとに、一番高い数字に、枠を付ける（確認する材料として）
@@ -271,7 +274,7 @@ async function init() {
   buildChecks("held-list", DEFAULT_HELD);
   const sel = $("lab-opp");
   for (const n of ["random", ...SAMPLES]) {
-    const o = el("option", "", sampleLabel(n));
+    const o = el("option", "", labelOf(n));
     o.value = n;
     sel.appendChild(o);
   }
