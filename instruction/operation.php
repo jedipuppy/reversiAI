@@ -4,28 +4,36 @@ include($webroot."/app/reversiAI/header.php");
 ?>
     <main role="main">
         <div class="text-center">
-        <h4 class="text-white">操作方法</h4>
-        <h5 class="text-secondary">友達と対戦してみる、AIと対戦してみる</h5>
-    </div>
-    
-    <hr>
-    <div class="text-center">
-        <p class="text-white">リバーシAIをつくろうでは、リバーシのAI作りをプログラミング経験がなくても簡単に行うことができます。まずは友達やAIと対戦しながら「どんなふうに打ったらいいか」を自分なりに考えてみましょう。</p>
+            <h4 class="text-white">操作方法</h4>
+            <h5 class="text-secondary">友達と対戦してみる、AIと対戦してみる</h5>
+        </div>
 
-<div class="embed-responsive embed-responsive-16by9 w-75 col-sm-8 offset-md-2" >
-<video width="100%" height="100%" controls="controls" type="video/mp4">
-<source src="./video/reversiAI-1.mp4" autostart="false">
-Your browser does not support the video tag.
-</video>
-  </div>
-</div>
+        <hr>
+        <div class="text-white col-md-8 offset-md-2">
+            <p>リバーシ（6×6のオセロ）です。黒が先に打ちます。相手の石をはさむと、裏返せます。打てる場所がないときは、自動でパスになります。</p>
 
-            </main>
+            <h5 class="pt-3">1. 友達と対戦する</h5>
+            <ol>
+                <li><b class="ui">対戦設定</b> の <b class="ui">黒番</b> と <b class="ui">白番</b> を、どちらも「人間」にして、<b class="ui">設定</b> を押します。</li>
+                <li>盤の、打ちたい場所をクリックします（マウスを近づけると、打てる場所が見えます）。</li>
+                <li>終局したあとに盤をクリックすると、次の対局が始まります。</li>
+            </ol>
+
+            <h5 class="pt-3">2. AIと対戦する</h5>
+            <ol>
+                <li><b class="ui">黒番</b> か <b class="ui">白番</b> を、「AIサンプル１」〜「AIサンプル５」のどれかにして、<b class="ui">設定</b> を押します（数字が大きいほど、強いAIです）。</li>
+                <li>あなたが打つと、AIが打ち返します。<b class="ui">速さ</b> で、AIが打つまでの間を、変えられます。</li>
+                <li>「自分のAI」を選ぶと、自分が書いたAIと対戦できます（<a class="text-info" href="improveAI.php">AIを強くする</a>）。</li>
+            </ol>
+
+            <h5 class="pt-3">3. 局面を戻る・進む、棋譜</h5>
+            <ul>
+                <li><b class="ui">＜</b> と <b class="ui">＞</b> で、1手ずつ、戻ったり進んだりできます。</li>
+                <li><b class="ui">棋譜</b> に、打った手が、A1 のような形で、並びます。<b class="ui">読み込み</b> から、棋譜を貼ると、その対局を、再現できます。</li>
+                <li><b class="ui">勝敗数</b> の棒は、黒・引き分け・白の回数です（<b class="ui">設定</b> で、0 に戻ります）。</li>
+            </ul>
+        </div>
+    </main>
 </body>
-<script type="text/javascript">
-videos = document.querySelectorAll("video"); 
-for(video of videos) {
-  video.pause(); 
-}
-</script>
+
 </html>

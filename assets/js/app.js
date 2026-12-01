@@ -9,6 +9,7 @@ import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInit
 import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
 import { createMissionsPanel } from "./lesson/missions-panel.js";
+import { createSamplePanel } from "./lesson/sample-panel.js";
 
 // ---------------------------------------------------------------- 設定・状態
 const NUMSIZE = 20; // 盤の外側の、A〜F と 1〜6 の幅
@@ -134,7 +135,7 @@ const editor = CodeMirror.fromTextArea(document.CodingForm.AIfunc, {
   theme: "stardust",
 });
 editor.setSize(null, 700);
-// 評価盤エディタ（コードの eval_board と、双方向につながる）。作れなかったときは、何も出さない。
+// 評価盤エディタ（コードの boardScore と、双方向につながる）。作れなかったときは、何も出さない。
 let heatmap = null;
 try {
   heatmap = createHeatmapPanel({ editor, mountBefore: editor.getWrapperElement() });
@@ -176,6 +177,19 @@ try {
   });
 } catch (e) {
   console.warn("ミッションを作れませんでした", e);
+}
+
+// サンプルAIのコード。作れなかったら、何も出さない。
+try {
+  createSamplePanel({
+    mount: document.querySelector(".codingarea"),
+    setCode: (text) => {
+      editor.setValue(text);
+      editor.clearHistory();
+    },
+  });
+} catch (e) {
+  console.warn("サンプルAIのコードの欄を作れませんでした", e);
 }
 
 const editorReady = (async () => {
@@ -662,12 +676,7 @@ function loadRecord() {
   if (window.jQuery && window.jQuery.fn.modal) window.jQuery("#loadRecord").modal("hide");
 }
 
-// AIの登録は、セキュリティ上の問題のため停止中です（旧 automatch/ は削除済み）。
-function uploadAI() {
-  alert("AIの登録は現在停止しています。");
-}
-
-Object.assign(window, { restart, moves_back, moves_next, analysis, loadRecord, uploadAI });
+Object.assign(window, { restart, moves_back, moves_next, analysis, loadRecord });
 window.addEventListener("resize", layout);
 
 // ---------------------------------------------------------------- 起動

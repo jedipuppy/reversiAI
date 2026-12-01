@@ -31,9 +31,9 @@ include($webroot."/app/reversiAI/header.php");
             <table class="table table-dark table-sm">
                 <thead><tr><th>言葉</th><th>AIのコードでは</th></tr></thead>
                 <tbody>
-                    <tr><td>「ここは、いい場所」</td><td>評価表の、そのマスの点数を大きく（<code>eval_board</code>）</td></tr>
+                    <tr><td>「ここは、いい場所」</td><td>評価表の、そのマスの点数を大きく（<code>boardScore</code>）</td></tr>
                     <tr><td>「ここは、悪い場所」</td><td>評価表の、そのマスの点数を、マイナスに</td></tr>
-                    <tr><td>「たくさん返す手が好き（嫌い）」</td><td>返す石の数の係数（<code>Factor_NumOfDiscs</code>）を、プラス（マイナス）に</td></tr>
+                    <tr><td>「たくさん返す手が好き（嫌い）」</td><td>返す石の数の係数（<code>flipFactor</code>）を、プラス（マイナス）に</td></tr>
                 </tbody>
             </table>
             <p>主ページの <b class="ui">評価盤エディタ（マスの点数を、表で変える）</b> で、6×6の表を、直接、書きかえられます。<b class="ui">上下左右（回転・反転）を、そろえる</b> にチェックがあると、1か所を変えたとき、同じ位置にあたる、ほかのマスも、いっしょに変わります。</p>

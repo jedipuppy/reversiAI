@@ -31,8 +31,7 @@
     <script type="module">
       import { AIRunner, AI_TIME_LIMIT_MS } from "./assets/js/ai-runner.js";
       import { engine } from "./assets/js/game.js";
-      import { toNested } from "./assets/js/engine/legacy.js";
-      import { SAMPLES } from "./assets/js/engine/samples.js";
+      import { runAI } from "./assets/js/ai-core.js";
       import { mulberry32 } from "./assets/js/engine/prng.js";
       import { mlWorkerUrl } from "./assets/js/tournament/player.js";
 
@@ -80,7 +79,7 @@
         // 1) Worker の起動と、最初の1手（キャッシュのない状態に近い）
         const p0 = position(rng, 20);
         let t = performance.now();
-        const first = await runner.run({ kind: "sample", name: "AI1", board: toNested(p0.board), turn: p0.turn, seed: 1 });
+        const first = await runner.run({ kind: "sample", name: "AI1", board: Array.from(p0.board), turn: p0.turn, seed: 1 });
         const coldMs = performance.now() - t;
         say(`\n[1] Worker の起動 + 最初の1手（AI1）：${ms(coldMs)} ms ${first.ok ? "" : "（失敗：" + first.message + "）"}`);
 
@@ -97,7 +96,7 @@
           const times = [];
           for (const p of positions) {
             t = performance.now();
-            const r = await runner.run({ kind: "sample", name, board: toNested(p.board), turn: p.turn, seed: 7 });
+            const r = await runner.run({ kind: "sample", name, board: Array.from(p.board), turn: p.turn, seed: 7 });
             if (r.ok) times.push(performance.now() - t);
           }
           const mean = times.reduce((a, b) => a + b, 0) / times.length;
@@ -115,7 +114,7 @@
           for (let i = 0; i < 20; i++) {
             const p = position(rng, e);
             t = performance.now();
-            const r = await runner.run({ kind: "sample", name, board: toNested(p.board), turn: p.turn, seed: 7 });
+            const r = await runner.run({ kind: "sample", name, board: Array.from(p.board), turn: p.turn, seed: 7 });
             if (r.ok) times.push(performance.now() - t);
           }
           const worst = Math.max(...times);
@@ -137,7 +136,7 @@
           const mlRunner = new AIRunner({ timeoutMs: 60000, workerUrl: mlWorkerUrl(name) });
           for (const p of mlPositions) {
             t = performance.now();
-            const r = await mlRunner.run({ kind: "ml", name, board: toNested(p.board), turn: p.turn, seed: 7 });
+            const r = await mlRunner.run({ kind: "ml", name, board: Array.from(p.board), turn: p.turn, seed: 7 });
             if (r.ok) times.push(performance.now() - t);
           }
           const worst = Math.max(...times);
@@ -173,8 +172,8 @@
             const bd = engine.initialBoard();
             let turn = 1;
             for (;;) {
-              const o = SAMPLES[turn === 1 ? a : b](toNested(bd), turn);
-              engine.applyMove(bd, o[0][0] * 6 + o[0][1], turn);
+              const o = runAI({ kind: "sample", name: turn === 1 ? a : b, board: bd, turn, seed: games * 100 + engine.count(bd)[2] });
+              engine.applyMove(bd, o.move[0] * 6 + o.move[1], turn);
               const nt = engine.nextTurn(bd, turn);
               if (nt.over) break;
               turn = nt.turn;

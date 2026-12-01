@@ -4,13 +4,12 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { runAI } from "../assets/js/ai-core.js";
-import { toNested } from "../assets/js/engine/legacy.js";
 import { mulberry32 } from "../assets/js/engine/prng.js";
 import { E, randomPosition } from "./helpers.mjs";
 
 const root = new URL("../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const read = (p) => readFileSync(join(root, p), "utf8");
-const PAGES = ["tournament", "thinking", "ai-thinking", "strength", "complex"].map((n) => `instruction/${n}.php`);
+const PAGES = ["operation", "evaluation", "improveAI", "tournament", "thinking", "ai-thinking", "strength", "complex"].map((n) => `instruction/${n}.php`);
 
 // 画面の文字が入っているファイルを全部つなげる
 function uiText() {
@@ -43,7 +42,7 @@ test("ページに載せたコードは、そのまま動いて、必ず打て�
       for (let k = 0; k < 25; k++) {
         const pos = randomPosition(rng, 4 + Math.floor(rng() * 28));
         if (pos.over) continue;
-        const r = runAI({ kind: "code", code, board: toNested(pos.board), turn: pos.turn, seed: k });
+        const r = runAI({ kind: "code", code, board: pos.board, turn: pos.turn, seed: k });
         assert.ok(r.move, `${p} ブロック${blocks}: 手が返らない`);
         assert.ok(E.legalMoves(pos.board, pos.turn).includes(r.move[0] * 6 + r.move[1]), `${p} ブロック${blocks}: 打てない場所`);
       }

@@ -10,17 +10,14 @@ include($webroot."/app/reversiAI/header.php");
 
         <hr>
         <div class="text-white col-md-8 offset-md-2">
-            <p>評価表と係数だけのAIは、「どのマスがいいか」しか、考えられません。ここでは、<b>AIに、新しい考え方を、1つずつ足して</b>いきます。コードは、主ページの <b class="ui">自分のAIのコード</b> の欄に、貼りつけて、ためせます。そのまま貼るだけでなく、<b>数字や考え方を、自分で変えて</b>みましょう。</p>
+            <p>評価表と係数だけのAIは、「どのマスがいいか」しか、考えられません。ここでは、<b>AIに、新しい考え方を、1つずつ足して</b>いきます。コードは、主ページの <b class="ui">自分のAIのコード</b> の欄に、貼りつけて、ためせます（<b class="ui">サンプルAIのコード</b> の欄からも、コピーできます）。そのまま貼るだけでなく、<b>数字や考え方を、自分で変えて</b>みましょう。</p>
             <p class="text-warning">貼る前に、いまのコードを、どこかに保存しておくと、安心です（<b class="ui">共有リンクをコピー</b> でリンクにして、メモしておけます）。</p>
 
             <h5 class="pt-3">段階1：開放度を使う</h5>
-            <p>開放度は、「裏返した石のまわりの、空きマスの数（の合計）」です。裏返した石のまわりに空きマスが多いと、相手に、打つ場所を、あげてしまいます。評価値に、開放度の項を足します（<code>movelist[i][3]</code> が、その手の開放度です）。</p>
-            <pre class="sample-code ms-code">//----------------------
-//調整する項目
-//----------------------
-let Factor_NumOfOpeness = -0.5; //開放度をどれぐらい重要視するか（マイナスだと、開放度が小さい手を好む）
-let Factor_NumOfDiscs = 0; //返す石の数をどれぐらい重要視するか（0以上の場合は多く返したがる。0以下だと少なく返したがる。）
-let eval_board = [
+            <p>開放度は、「裏返した石のまわりの、空きマスの数（の合計）」です。裏返した石のまわりに空きマスが多いと、相手に、打つ場所を、あげてしまいます。点数に、開放度の項を足します（<code>move.openness</code> が、その手の開放度です）。</p>
+            <pre class="sample-code ms-code">// 評価表 ＋ 開放度
+
+const boardScore = [
     [100, -20, 4, 4, -20, 100],
     [-20, -50, 2, 2, -50, -20],
     [4, 2, 0, 0, 2, 4],
@@ -28,30 +25,22 @@ let eval_board = [
     [-20, -50, 2, 2, -50, -20],
     [100, -20, 4, 4, -20, 100]
 ];
+// 開放度：裏返した石のまわりの、空きマスの数。マイナスにすると、開放度が小さい手を好む
+const opennessFactor = -0.5;
 
-//----------------------
-//以下は触る必要はありません
-//----------------------
-//評価値の計算
-let movelist = MovelistFunc(board.copy(), turn); //置ける場所のリストを取得
-let eval_list = []; //評価値リストを初期化
-for (let i = 0; i &lt; movelist.length; i++) { //評価値をeval_listに詰める
-    eval_list.push(
-        eval_board[movelist[i][0]][movelist[i][1]] +
-        Factor_NumOfDiscs * movelist[i][2] +
-        Factor_NumOfOpeness * movelist[i][3] +
-        Math.random() * 0.1
-    );
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col] + opennessFactor * move.openness;
+    }
+    return bestMove(game.moves);
 }
-best_move_index = eval_list.indexOf(Math.max.apply(null, eval_list)); //一番評価値が高いindexを選ぶ
-best_move_array = [movelist[best_move_index][0], movelist[best_move_index][1]]; //一番評価値が高い手を選ぶ
-return_arr = [best_move_array, eval_list]; //評価値の高い手と評価値リストを返す</pre>
+</pre>
 
             <h5 class="pt-3">段階2：終盤は、最後まで読み切る</h5>
-            <p>空きマスが少なくなったら、全部の手を、最後まで、試せます。<code>CountStone(board)[2]</code> が、空きマスの数です。<code>CountStoneAll(盤面, 次の手番, 0)</code> が、最後まで読んだときの、石の差（黒−白）です。白番のときは、石の差が小さいほうがいいので、<code>Math.min</code> を使います。</p>
-            <pre class="sample-code ms-code">//調整する項目
-let Factor_NumOfDiscs = 0;
-let eval_board = [
+            <p>空きマスが少なくなったら、全部の手を、最後まで、試せます。<code>game.empties</code> が、空きマスの数です。<code>game.after(move).solve()</code> が、その手を打ったあと、最後まで読んだときの、石の差です。ただし、<b>相手から見た石の差</b>なので、自分の点数にするために、マイナスをつけます。</p>
+            <pre class="sample-code ms-code">// 評価表 ＋ 終盤は、最後まで読み切る
+
+const boardScore = [
     [100, -20, 4, 4, -20, 100],
     [-20, -50, 2, 2, -50, -20],
     [4, 2, 0, 0, 2, 4],
@@ -59,54 +48,71 @@ let eval_board = [
     [-20, -50, 2, 2, -50, -20],
     [100, -20, 4, 4, -20, 100]
 ];
+const flipFactor = 0;
 
-//空きマスの数
-let numSpace = CountStone(board)[2];
-//置ける場所のリスト
-let movelist = MovelistFunc(board.copy(), turn);
-let eval_list = [];
-for (let i = 0; i &lt; movelist.length; i++) {
-    if (numSpace &lt;= 12) {
-        //終盤：打ったあと、最後まで読み切って、最終的な石の差（黒−白）を評価値にする
-        let [nextBoard, nextTurn] = putStone(board.copy(), turn, movelist[i][0], movelist[i][1]);
-        eval_list.push(CountStoneAll(nextBoard.copy(), nextTurn, 0));
-    } else {
-        //序盤・中盤：評価表と、返す石の数
-        eval_list.push(eval_board[movelist[i][0]][movelist[i][1]] + Factor_NumOfDiscs * movelist[i][2] + Math.random() * 0.1);
+function chooseMove(game) {
+    for (const move of game.moves) {
+        if (game.empties &lt;= 12) {
+            // 終盤：その手を打ったあと、最後まで読み切って、最終的な石の差（自分 − 相手）を点数にする。
+            // game.after(move) は「相手の番」の局面なので、solve の答えは、相手から見た石の差。マイナスをつける
+            move.score = -game.after(move).solve();
+        } else {
+            // 序盤・中盤：評価表と、返す石の数
+            move.score = boardScore[move.row][move.col] + flipFactor * move.flips;
+        }
     }
+    return bestMove(game.moves);
 }
-let best_move_index;
-if (numSpace &lt;= 12 &amp;&amp; turn == -1) {
-    best_move_index = eval_list.indexOf(Math.min.apply(null, eval_list)); //白は、石の差（黒−白）が小さいほうがいい
-} else {
-    best_move_index = eval_list.indexOf(Math.max.apply(null, eval_list));
-}
-return_arr = [[movelist[best_move_index][0], movelist[best_move_index][1]], eval_list];
 </pre>
 
             <h5 class="pt-3">段階3：先を読む</h5>
-            <p><code>MinMax(盤面, 自分の手番, 次の手番, 深さ)</code> は、何手か先まで読んだときの、評価値を返します。深さを大きくすると、強くなりますが、時間がかかります（1手の制限時間は、3秒です）。</p>
-            <pre class="sample-code ms-code">//先読みするAI
-let numSpace = CountStone(board)[2];
-let movelist = MovelistFunc(board.copy(), turn);
-let eval_list = [];
-for (let i = 0; i &lt; movelist.length; i++) {
-    let [nextBoard, nextTurn] = putStone(board.copy(), turn, movelist[i][0], movelist[i][1]);
-    if (numSpace &lt;= 12) {
-        //終盤：最後まで読み切る
-        eval_list.push(CountStoneAll(nextBoard.copy(), nextTurn, 0));
-    } else {
-        //序盤・中盤：3手先まで読んだ評価値 ＋ その場所の評価表の点
-        eval_list.push(MinMax(nextBoard.copy(), turn, nextTurn, 3) + EvalBoard(movelist[i][0], movelist[i][1], turn, turn, board.copy()));
+            <p>「自分が打つ → 相手が打つ → 自分が打つ」と、何手か先まで考えます。<code>search</code> という関数を、自分で書きます。<code>game.after(move)</code> で相手の番にして、その点数に、マイナスをつけるのが、コツです。深さを大きくすると、強くなりますが、時間がかかります（1手の制限時間は、3秒です）。</p>
+            <pre class="sample-code ms-code">// 3手先まで読む ＋ 終盤は、最後まで読み切る
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+
+// 局面を、いま打つ人から見て、評価する（盤の点数の合計 ＋ 打てる手の数）
+function evaluate(game) {
+    let total = 0;
+    for (let row = 0; row &lt; 6; row++) {
+        for (let col = 0; col &lt; 6; col++) {
+            total += boardScore[row][col] * game.board[row][col];
+        }
     }
+    return total + 3 * game.moves.length;
 }
-let best_move_index;
-if (numSpace &lt;= 12 &amp;&amp; turn == -1) {
-    best_move_index = eval_list.indexOf(Math.min.apply(null, eval_list));
-} else {
-    best_move_index = eval_list.indexOf(Math.max.apply(null, eval_list));
+
+// depth 手先まで読んだ、局面の点数（いま打つ人から見た点数）
+function search(game, depth) {
+    if (game.over) return game.score * 100;                          // 終局：石の差で決まる
+    if (game.moves.length == 0) return -search(game.pass(), depth);   // 打てる手がない：パス
+    if (depth == 0) return evaluate(game);
+    let best = -Infinity;
+    for (const move of game.moves) {
+        // 相手の番の局面の点数は、相手から見た点数なので、マイナスをつける
+        best = Math.max(best, -search(game.after(move), depth - 1));
+    }
+    return best;
 }
-return_arr = [[movelist[best_move_index][0], movelist[best_move_index][1]], eval_list];
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        const next = game.after(move);
+        if (game.empties &lt;= 12) {
+            move.score = -next.solve();       // 終盤：最後まで読み切る
+        } else {
+            move.score = -search(next, 2);    // 序盤・中盤：3手先まで読む
+        }
+    }
+    return bestMove(game.moves);
+}
 </pre>
 
             <h5 class="pt-3">うまくいかないとき</h5>
