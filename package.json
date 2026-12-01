@@ -1,0 +1,9 @@
+{
+  "name": "reversi-ai",
+  "private": true,
+  "type": "module",
+  "description": "リバーシAIをつくろう（開発・テスト用。配信するのは静的ファイルだけです）",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}
