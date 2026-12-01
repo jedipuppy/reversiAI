@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ワークシート ─ リバーシAIをつくろう</title>
+    <style>
+      :root { --ink: #2A2730; --ink-3: #6E6776; --line: #8a8392; --paper: #FFFDF7; --cream: #FAF6EB; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--cream); color: var(--ink); font-family: "Noto Sans JP", system-ui, sans-serif; line-height: 1.6; }
+      main { max-width: 820px; margin: 0 auto; padding: 16px; }
+      h1 { font-size: 1.4rem; margin: 0 0 4px; }
+      h2 { font-size: 1.05rem; margin: 18px 0 6px; border-left: 5px solid #B4546F; padding-left: 8px; }
+      .lead { color: var(--ink-3); margin: 0 0 10px; }
+      .names { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
+      .names span { flex: 1 1 200px; border-bottom: 1px solid var(--ink); min-height: 1.8em; }
+      .toolbar { margin: 10px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      button { font: inherit; padding: 6px 14px; border: 1px dashed var(--ink-3); border-radius: 999px; background: #F2EBD9; cursor: pointer; }
+      .grids { display: flex; gap: 20px; flex-wrap: wrap; }
+      table.board { border-collapse: collapse; background: var(--paper); }
+      table.board th { width: 2.1em; height: 1.8em; font-size: 0.8rem; color: var(--ink-3); font-weight: 400; }
+      table.board td { width: 3em; height: 3em; border: 1px solid var(--line); text-align: center; font-size: 0.8rem; color: var(--ink-3); }
+      table.fill { border-collapse: collapse; width: 100%; background: var(--paper); }
+      table.fill th, table.fill td { border: 1px solid var(--line); padding: 4px 6px; font-size: 0.85rem; }
+      table.fill th { background: #F2EBD9; font-weight: 700; }
+      table.fill td { height: 2.4em; }
+      .note { font-size: 0.85rem; color: var(--ink-3); }
+      ol, ul { margin: 4px 0 4px 1.3em; padding: 0; }
+      @media print {
+        body { background: #fff; }
+        main { max-width: none; padding: 0; }
+        .toolbar { display: none; }
+        h2 { break-after: avoid; }
+        table, .grids { break-inside: avoid; }
+        @page { size: A4; margin: 12mm; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>リバーシAIをつくろう　ワークシート</h1>
+      <p class="lead">自分の「いい手」の理由を言葉にして、数字にして、AIに伝えよう。</p>
+      <div class="toolbar"><button type="button" onclick="window.print()">印刷する</button><span class="note">この画面は、ブラウザの印刷（A4）で、そのまま紙にできます。</span></div>
+      <div class="names"><span>なまえ：</span><span>ペアの人：</span><span>日付：</span></div>
+
+      <h2>1. 自分で打ってみて、「いい手」と思った場所に、○を書こう</h2>
+      <p class="note">主ページで、人間 対 AIサンプルの対局をします。気になった局面の、盤の写しです（○と、理由の番号を書く）。</p>
+      <div class="grids"><table class="board"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><th>1</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>2</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>3</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>4</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>5</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>6</th><td></td><td></td><td></td><td></td><td></td><td></td></tr></table><table class="board"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><th>1</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>2</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>3</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>4</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>5</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>6</th><td></td><td></td><td></td><td></td><td></td><td></td></tr></table></div>
+
+      <h2>2. なぜ、その手が「いい手」？　理由を言葉にしよう</h2>
+      <p class="note">ヒント：場所（角・角のとなり・辺）／返せる数／相手が打てる場所の数／終盤の数え方</p>
+      <table class="fill">
+        <tr><th style="width:5em">場所</th><th>理由（ことば）</th><th style="width:30%">数字にすると？（評価表・係数）</th></tr>
+        <tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>
+      </table>
+
+      <h2>3. 評価表の数字を決めよう</h2>
+      <p class="note">同じ記号（ア〜カ）のマスは、同じ点数にします（上下左右・回転しても、同じ価値だから）。記号ごとの点数を決めて、書きこもう。</p>
+      <div class="grids">
+        <div><table class="board"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><th>1</th><td>ア</td><td>イ</td><td>ウ</td><td>ウ</td><td>イ</td><td>ア</td></tr><tr><th>2</th><td>イ</td><td>エ</td><td>オ</td><td>オ</td><td>エ</td><td>イ</td></tr><tr><th>3</th><td>ウ</td><td>オ</td><td>カ</td><td>カ</td><td>オ</td><td>ウ</td></tr><tr><th>4</th><td>ウ</td><td>オ</td><td>カ</td><td>カ</td><td>オ</td><td>ウ</td></tr><tr><th>5</th><td>イ</td><td>エ</td><td>オ</td><td>オ</td><td>エ</td><td>イ</td></tr><tr><th>6</th><td>ア</td><td>イ</td><td>ウ</td><td>ウ</td><td>イ</td><td>ア</td></tr></table></div>
+        <div>
+          <table class="fill" style="width:auto">
+            <tr><th>記号</th><th>点数</th><th>マス</th></tr>
+            <tr><td>ア</td><td style="width:4em"></td><td>角（A1 など）</td></tr>
+            <tr><td>イ</td><td></td><td>角のとなり（B1 など）</td></tr>
+            <tr><td>ウ</td><td></td><td>辺の中ほど（C1 など）</td></tr>
+            <tr><td>エ</td><td></td><td>角の斜め（B2 など）</td></tr>
+            <tr><td>オ</td><td></td><td>C2 など</td></tr>
+            <tr><td>カ</td><td></td><td>中央（C3 など）</td></tr>
+          </table>
+          <p style="margin:8px 0 0">返す石の数の係数：<span style="display:inline-block;width:4em;border-bottom:1px solid var(--ink)"></span></p>
+        </div>
+      </div>
+
+      <h2>4. 実験の記録：変えたら、強くなった？</h2>
+      <p class="note">主ページの「解析」や、「ミッション」、大会のページで、結果を調べて書きこもう。1つずつ変えると、原因が分かります。</p>
+      <table class="fill">
+        <tr><th style="width:3em">回</th><th>変えたところ</th><th style="width:28%">結果（相手・勝-分-負）</th><th style="width:28%">気づいたこと</th></tr>
+        <tr><td>1</td><td></td><td></td><td></td></tr>
+        <tr><td>2</td><td></td><td></td><td></td></tr>
+        <tr><td>3</td><td></td><td></td><td></td></tr>
+        <tr><td>4</td><td></td><td></td><td></td></tr>
+        <tr><td>5</td><td></td><td></td><td></td></tr>
+        <tr><td>6</td><td></td><td></td><td></td></tr>
+      </table>
+
+      <h2>5. ふりかえり</h2>
+      <ul>
+        <li>いちばん効いた変更は？（　　　　　　　　　　　　　　　　　）</li>
+        <li>AIがまちがえた手は、どんな局面だった？（　　　　　　　　　　　　　　）</li>
+        <li>ペアの人と、意見が分かれたところは？　どう決めた？（　　　　　　　　　　　　）</li>
+      </ul>
+    </main>
+  </body>
+</html>

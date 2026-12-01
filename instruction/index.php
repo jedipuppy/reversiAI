@@ -33,10 +33,8 @@ include($webroot."/app/reversiAI/header.php");
                 </a>
             </div>
             <div class="card text-white bg-dark m-2 col-md-3 p-0">
-                <a href="" class="card-link text-white">
-                    <div class="card-header">AI大会を開く
-                        <span class="text-danger">　　準備中</span>
-                    </div>
+                <a href="tournament.php" class="card-link text-white">
+                    <div class="card-header">AI大会を開く</div>
                     <div class="card-body">
                         <p class="card-text">みんなのAIと対戦する</p>
 
@@ -49,24 +47,24 @@ include($webroot."/app/reversiAI/header.php");
             <div class="row pl-3 pr-3">
 
                 <div class="card text-white bg-dark m-2 col-md-3 p-0">
-                    <a href="" class="card-link text-white">
-                        <div class="card-header">自分の思考を明確化する <span class="text-danger">　　準備中</span></div>
+                    <a href="thinking.php" class="card-link text-white">
+                        <div class="card-header">自分の思考を明確化する</div>
                         <div class="card-body">
                             <p class="card-text">”なんとなくいい手”の根拠を</p>
                         </div>
                     </a>
                 </div>
                 <div class="card text-white bg-dark m-2 col-md-3 p-0">
-                    <a href="" class="card-link text-white">
-                        <div class="card-header">AIの思考を確認する <span class="text-danger">　　準備中</span></div>
+                    <a href="ai-thinking.php" class="card-link text-white">
+                        <div class="card-header">AIの思考を確認する</div>
                         <div class="card-body">
                             <p class="card-text">自分の思考とAIの思考を比べる</p>
                         </div>
                     </a>
                 </div>
                 <div class="card text-white bg-dark m-2 col-md-3 p-0">
-                    <a href="" class="card-link text-white">
-                        <div class="card-header">AIの強さを測る　 <span class="text-danger">　　準備中</span></div>
+                    <a href="strength.php" class="card-link text-white">
+                        <div class="card-header">AIの強さを測る</div>
                         <div class="card-body">
                             <p class="card-text">他AIとの対戦成績から評価する</p>
                         </div>
@@ -74,8 +72,8 @@ include($webroot."/app/reversiAI/header.php");
                 </div>
 
                 <div class="card text-white bg-dark m-2 col-md-3 p-0">
-                    <a href="" class="card-link text-white">
-                        <div class="card-header">より複雑なAIをつくる　 <span class="text-danger">　　準備中</span></div>
+                    <a href="complex.php" class="card-link text-white">
+                        <div class="card-header">より複雑なAIをつくる</div>
                         <div class="card-body">
                             <p class="card-text">自分の思考をAIに伝える</p>
                         </div>
