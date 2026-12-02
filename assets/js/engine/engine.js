@@ -41,6 +41,41 @@ export function createEngine(size = 6) {
     }
   }
 
+  // 速く調べるための表：挟める可能性のある方向（盤の端まで2マス以上ある方向）だけを、1本の配列にまとめる。
+  //   dirFirst[idx]〜dirFirst[idx+1]-1 が、idx の方向の番号。rayStart / rayLen は、その方向のマスが、rayCells のどこから、何個並ぶか。
+  const dirFirst = new Int32Array(n + 1);
+  const rayStart = [];
+  const rayLen = [];
+  const rayCells = [];
+  for (let idx = 0; idx < n; idx++) {
+    dirFirst[idx] = rayStart.length;
+    for (let d = 0; d < 8; d++) {
+      const ray = rays[idx * 8 + d];
+      if (ray.length < 2) continue;
+      rayStart.push(rayCells.length);
+      rayLen.push(ray.length);
+      for (let j = 0; j < ray.length; j++) rayCells.push(ray[j]);
+    }
+  }
+  dirFirst[n] = rayStart.length;
+  const dStart = Int16Array.from(rayStart);
+  const dLen = Int8Array.from(rayLen);
+  const dCells = Int16Array.from(rayCells);
+
+  // idx に color が打てるか（1つでも挟めれば、すぐに true）。盤は変えない。
+  function canMove(board, idx, color) {
+    if (board[idx] !== EMPTY) return false;
+    const opp = -color;
+    for (let q = dirFirst[idx], end = dirFirst[idx + 1]; q < end; q++) {
+      const s = dStart[q];
+      const len = dLen[q];
+      let k = 0;
+      while (k < len && board[dCells[s + k]] === opp) k++;
+      if (k > 0 && k < len && board[dCells[s + k]] === color) return true;
+    }
+    return false;
+  }
+
   function initialBoard() {
     const b = new Int8Array(n);
     const h = size / 2;
@@ -63,13 +98,12 @@ export function createEngine(size = 6) {
     if (board[idx] !== EMPTY) return 0;
     const opp = -color;
     let flips = 0;
-    const base = idx * 8;
-    for (let d = 0; d < 8; d++) {
-      const ray = rays[base + d];
-      const len = ray.length;
+    for (let q = dirFirst[idx], end = dirFirst[idx + 1]; q < end; q++) {
+      const s = dStart[q];
+      const len = dLen[q];
       let k = 0;
-      while (k < len && board[ray[k]] === opp) k++;
-      if (k > 0 && k < len && board[ray[k]] === color) flips += k;
+      while (k < len && board[dCells[s + k]] === opp) k++;
+      if (k > 0 && k < len && board[dCells[s + k]] === color) flips += k;
     }
     return flips;
   }
@@ -101,14 +135,13 @@ export function createEngine(size = 6) {
     if (board[idx] !== EMPTY) return 0;
     const opp = -color;
     let flips = 0;
-    const base = idx * 8;
-    for (let d = 0; d < 8; d++) {
-      const ray = rays[base + d];
-      const len = ray.length;
+    for (let q = dirFirst[idx], end = dirFirst[idx + 1]; q < end; q++) {
+      const s = dStart[q];
+      const len = dLen[q];
       let k = 0;
-      while (k < len && board[ray[k]] === opp) k++;
-      if (k > 0 && k < len && board[ray[k]] === color) {
-        for (let j = 0; j < k; j++) board[ray[j]] = color;
+      while (k < len && board[dCells[s + k]] === opp) k++;
+      if (k > 0 && k < len && board[dCells[s + k]] === color) {
+        for (let j = 0; j < k; j++) board[dCells[s + j]] = color;
         flips += k;
       }
     }
@@ -117,14 +150,14 @@ export function createEngine(size = 6) {
   }
 
   function hasMove(board, color) {
-    for (let idx = 0; idx < n; idx++) if (board[idx] === EMPTY && flipsAt(board, idx, color) > 0) return true;
+    for (let idx = 0; idx < n; idx++) if (canMove(board, idx, color)) return true;
     return false;
   }
 
   // 打てるマス番号（番号の小さい順＝行、列の順）
   function legalMoves(board, color) {
     const res = [];
-    for (let idx = 0; idx < n; idx++) if (board[idx] === EMPTY && flipsAt(board, idx, color) > 0) res.push(idx);
+    for (let idx = 0; idx < n; idx++) if (canMove(board, idx, color)) res.push(idx);
     return res;
   }
 
@@ -159,37 +192,100 @@ export function createEngine(size = 6) {
   // 完全読み。color の番から最後まで両者が最善を尽くしたときの（黒 − 白）の石数差を返す。
   //   alpha, beta は探索の窓（枝刈り用）。窓の外になる場合は、真の値の上限・下限を返す。
   //   passed は「直前に相手がパスした」かどうか。
-  function solve(board, color, alpha = -n, beta = n, passed = false) {
-    // 先に打てる手を集める
-    const moves = [];
-    for (let idx = 0; idx < n; idx++) if (board[idx] === EMPTY && flipsAt(board, idx, color) > 0) moves.push(idx);
-    if (moves.length === 0) {
-      if (passed) return diff(board);
-      if (!hasMove(board, -color)) return diff(board);
-      return solve(board, -color, alpha, beta, true);
-    }
-    if (color === BLACK) {
-      let best = -Infinity;
-      for (let i = 0; i < moves.length; i++) {
-        const child = board.slice();
-        applyMove(child, moves[i], color);
-        const v = solve(child, -color, alpha, beta, false);
-        if (v > best) best = v;
-        if (best > alpha) alpha = best;
-        if (alpha >= beta) break;
+  //   内部は、盤を書き換えては元に戻す方式（新しい盤を作らない）で、手の順番は「相手の打てる手が少なくなる手」から。
+  //   結果（窓の中の値）は、すべての手を調べた場合と、同じ。
+  const flipStack = new Int16Array(n * (n + 4)); // 返した石の記録（手ごとに積んで、戻すときに使う）
+  const moveBuf = Array.from({ length: n + 4 }, () => new Int16Array(n)); // 深さごとの、打てる手
+  const keyBuf = Array.from({ length: n + 4 }, () => new Int16Array(n)); // 深さごとの、並べ替えの点数
+  const ORDER_MIN = 5; // 空きがこれ以上のときだけ、手を並べ替える（少ないときは、並べ替えのほうが高くつく）
+
+  function doMove(board, idx, color, sp) {
+    const opp = -color;
+    board[idx] = color;
+    for (let q = dirFirst[idx], end = dirFirst[idx + 1]; q < end; q++) {
+      const s = dStart[q];
+      const len = dLen[q];
+      let k = 0;
+      while (k < len && board[dCells[s + k]] === opp) k++;
+      if (k > 0 && k < len && board[dCells[s + k]] === color) {
+        for (let j = 0; j < k; j++) {
+          const sq = dCells[s + j];
+          board[sq] = color;
+          flipStack[sp++] = sq;
+        }
       }
-      return best;
     }
-    let best = Infinity;
-    for (let i = 0; i < moves.length; i++) {
-      const child = board.slice();
-      applyMove(child, moves[i], color);
-      const v = solve(child, -color, alpha, beta, false);
-      if (v < best) best = v;
-      if (best < beta) beta = best;
+    return sp;
+  }
+  function undoMove(board, idx, color, sp0, sp1) {
+    for (let i = sp0; i < sp1; i++) board[flipStack[i]] = -color;
+    board[idx] = EMPTY;
+  }
+  function legalInto(board, color, out) {
+    let k = 0;
+    for (let idx = 0; idx < n; idx++) if (canMove(board, idx, color)) out[k++] = idx;
+    return k;
+  }
+  function countMoves(board, color) {
+    let k = 0;
+    for (let idx = 0; idx < n; idx++) if (canMove(board, idx, color)) k++;
+    return k;
+  }
+
+  // color から見た値（color の石 − 相手の石）。val は、いまの石数差（color から見た）、empties は空きの数。
+  function negamax(board, color, alpha, beta, passed, ply, sp, val, empties) {
+    const mv = moveBuf[ply];
+    const cnt = legalInto(board, color, mv);
+    if (cnt === 0) {
+      if (passed) return val;
+      if (empties === 0) return val;
+      return -negamax(board, -color, -beta, -alpha, true, ply, sp, -val, empties);
+    }
+    if (empties >= ORDER_MIN && cnt > 1) {
+      const key = keyBuf[ply];
+      for (let i = 0; i < cnt; i++) {
+        const sp1 = doMove(board, mv[i], color, sp);
+        key[i] = countMoves(board, -color) * 4 + (mv[i] === 0 || mv[i] === size - 1 || mv[i] === n - size || mv[i] === n - 1 ? -3 : 0); // 角は、少し先に
+        undoMove(board, mv[i], color, sp, sp1);
+      }
+      for (let i = 1; i < cnt; i++) {
+        const m = mv[i];
+        const kk = key[i];
+        let j = i - 1;
+        while (j >= 0 && key[j] > kk) {
+          mv[j + 1] = mv[j];
+          key[j + 1] = key[j];
+          j--;
+        }
+        mv[j + 1] = m;
+        key[j + 1] = kk;
+      }
+    }
+    let best = -Infinity;
+    for (let i = 0; i < cnt; i++) {
+      const idx = mv[i];
+      const sp1 = doMove(board, idx, color, sp);
+      const flips = sp1 - sp;
+      const v = -negamax(board, -color, -beta, -alpha, false, ply + 1, sp1, -(val + 1 + 2 * flips), empties - 1);
+      undoMove(board, idx, color, sp, sp1);
+      if (v > best) best = v;
+      if (best > alpha) alpha = best;
       if (alpha >= beta) break;
     }
     return best;
+  }
+
+  function solve(board, color, alpha = -n, beta = n, passed = false) {
+    let val = 0;
+    let empties = 0;
+    for (let i = 0; i < n; i++) {
+      const v = board[i];
+      if (v === EMPTY) empties++;
+      else val += v === color ? 1 : -1;
+    }
+    // 窓を、color から見た向きに直して、結果を、黒 − 白 に戻す
+    const r = color === BLACK ? negamax(board, color, alpha, beta, passed, 0, 0, val, empties) : -negamax(board, color, -beta, -alpha, passed, 0, 0, val, empties);
+    return r + 0; // -0 を 0 にする
   }
 
   // 局面の次の手番を決める。打った直後の局面から、次に打つ側（パスなら同じ側）と、終局かどうか。
@@ -216,6 +312,6 @@ export function createEngine(size = 6) {
 
   return {
     size, n, initialBoard, flipsAt, flipsAndOpenness, applyMove, hasMove, legalMoves, moveList,
-    count, diff, solve, nextTurn, moveToString, parseMove,
+    count, diff, solve, nextTurn, moveToString, parseMove, canMove,
   };
 }

@@ -30,6 +30,30 @@ export function positionWithEmpties(rng, minEmpty, maxEmpty) {
   throw new Error("could not build a position");
 }
 
+// 素朴な完全読み（盤をコピーして、すべての手を、番号順に調べる。遅いが、まちがえにくい）。エンジンの solve が、これと同じ値を返すことを、確かめるために使う。
+export function solveReference(board, color, alpha = -36, beta = 36, passed = false) {
+  const moves = E.legalMoves(board, color);
+  if (moves.length === 0) {
+    if (passed || !E.hasMove(board, -color)) return E.diff(board);
+    return solveReference(board, -color, alpha, beta, true);
+  }
+  let best = color === 1 ? -Infinity : Infinity;
+  for (const m of moves) {
+    const child = board.slice();
+    E.applyMove(child, m, color);
+    const v = solveReference(child, -color, alpha, beta, false);
+    if (color === 1) {
+      if (v > best) best = v;
+      if (best > alpha) alpha = best;
+    } else {
+      if (v < best) best = v;
+      if (best < beta) beta = best;
+    }
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
 // 1次元の盤を、board[行][列] の2次元にする（エンジンとは別に書いた素朴な実装と比べるために使う）
 export function nested(flat) {
   const out = [];

@@ -13,6 +13,7 @@ import { engine } from "../game.js";
 import { mulberry32 } from "../engine/prng.js";
 import { createNet, createAdam, trainBatch, activeInputs, valueOf, moveValuesWith, netToJSON, N_CELLS } from "./mlp.js";
 import * as edge from "./edge-model.js";
+import * as nn2 from "./mlp2.js";
 
 export const DEFAULTS = {
   hidden: 64,
@@ -22,6 +23,7 @@ export const DEFAULTS = {
   bufferMax: 80000,
   exactEmpties: 8,
   openingRandomPlies: 2,
+  playDepth: 1, // 自己対戦で、何手先まで読むか（1：打った直後の局面を、評価するだけ）
   epsilon0: 0.15,
   epsilon1: 0.03,
   lr0: 0.003,
@@ -48,6 +50,36 @@ export function mlpLearner(hidden = DEFAULTS.hidden) {
   };
 }
 
+// ニューラルネットワーク第2版（盤面＋打てる場所＋進み具合 → 中間層1〜2つ）。
+//   augment：1つの局面から作る、回した盤の数（1〜8。1は、回さない）
+export function mlp2Learner({ hidden = 64, hidden2 = 32, augment = 1 } = {}) {
+  let net = null;
+  let adam = null;
+  let rng = null;
+  return {
+    kind: "mlp2",
+    init(r) {
+      rng = r;
+      net = nn2.createNet(hidden, hidden2, r);
+      adam = nn2.createAdam(net);
+    },
+    valueFn: (b, t) => nn2.valueOf(net, b, t),
+    makeSample(board, turn, y) {
+      const out = [];
+      // 回し方を、乱数で、重ならないように選ぶ（augment が1のときは、回さない）
+      const order = [0, 1, 2, 3, 4, 5, 6, 7];
+      if (augment > 1) for (let i = 7; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      for (let k = 0; k < augment; k++) {
+        const active = new Int32Array(nn2.MAX_ACTIVE);
+        out.push({ active, n: nn2.activeInputs(board, turn, active, order[k]), y });
+      }
+      return out;
+    },
+    train: (samples, lr) => nn2.trainBatch(net, adam, samples, lr),
+    toJSON: () => nn2.netToJSON(net),
+  };
+}
+
 // 辺のパターンのモデル。kind: "edge"（辺のパターンも覚える）か "pos"（マスの種類の点数だけ）
 export function edgeLearner(kind = "edge") {
   let model = null;
@@ -69,9 +101,9 @@ export function edgeLearner(kind = "edge") {
 }
 
 // 価値がいちばん高い手（同じ価値の中から、乱数で選ぶ。学習の最初は、全部同じ価値なので、偏らないように）
-function pickGreedy(learner, board, turn, rng) {
+function pickGreedy(learner, board, turn, rng, depth = 1) {
   const moves = engine.legalMoves(board, turn);
-  const vals = moveValuesWith(learner.valueFn, board, turn, 1);
+  const vals = moveValuesWith(learner.valueFn, board, turn, depth);
   let best = -Infinity;
   for (const v of vals) if (v > best) best = v;
   const ties = [];
@@ -79,7 +111,7 @@ function pickGreedy(learner, board, turn, rng) {
   return moves[ties[Math.floor(rng() * ties.length)]];
 }
 
-function selfPlayGame(learner, rng, eps, openingRandomPlies) {
+function selfPlayGame(learner, rng, eps, openingRandomPlies, depth = 1) {
   let board = engine.initialBoard();
   let turn = 1;
   const rec = [];
@@ -87,7 +119,7 @@ function selfPlayGame(learner, rng, eps, openingRandomPlies) {
   for (;;) {
     const moves = engine.legalMoves(board, turn);
     rec.push({ board: board.slice(), turn });
-    const idx = ply < openingRandomPlies || rng() < eps ? moves[Math.floor(rng() * moves.length)] : pickGreedy(learner, board, turn, rng);
+    const idx = ply < openingRandomPlies || rng() < eps ? moves[Math.floor(rng() * moves.length)] : pickGreedy(learner, board, turn, rng, depth);
     engine.applyMove(board, idx, turn);
     const nt = engine.nextTurn(board, turn);
     if (nt.over) break;
@@ -117,12 +149,14 @@ export async function trainSelfPlay({ seed = 1, iterations = 100, checkpoints = 
     const eps = cfg.epsilon0 + (cfg.epsilon1 - cfg.epsilon0) * frac;
     const lr = cfg.lr0 + (cfg.lr1 - cfg.lr0) * frac;
     for (let g = 0; g < cfg.gamesPerIter; g++) {
-      const { rec, diff } = selfPlayGame(L, rng, eps, cfg.openingRandomPlies);
+      const { rec, diff } = selfPlayGame(L, rng, eps, cfg.openingRandomPlies, cfg.playDepth);
       games++;
       for (const { board, turn } of rec) {
         const empties = engine.count(board)[2];
         const y = empties <= cfg.exactEmpties ? (turn * engine.solve(board.slice(), turn)) / 36 : (turn * diff) / 36;
-        buffer.push(L.makeSample(board, turn, Math.max(-1, Math.min(1, y))));
+        const sample = L.makeSample(board, turn, Math.max(-1, Math.min(1, y)));
+        if (Array.isArray(sample)) for (const s of sample) buffer.push(s);
+        else buffer.push(sample);
       }
     }
     if (buffer.length > cfg.bufferMax) buffer.splice(0, buffer.length - cfg.bufferMax);

@@ -45,6 +45,27 @@ test("game.moves: 打てる手と、返せる数・開放度・名前が、エ�
   }
 });
 
+test("game.theirMoveCount: 相手が（いま相手の番なら）打てる手の数。打てる手の数と、入れかえても同じ", () => {
+  const rng = mulberry32(14);
+  for (let k = 0; k < 20; k++) {
+    const p = randomPosition(rng, 4 + Math.floor(rng() * 26));
+    const mine = createGame(p.board, p.turn);
+    const theirs = createGame(p.board, -p.turn);
+    assert.equal(mine.theirMoveCount, theirs.moves.length);
+    assert.equal(theirs.theirMoveCount, mine.moves.length);
+  }
+});
+
+test("手（move）：名前と開放度は、使われたときに計算する。JSON にしても、ふつうに書ける（循環しない）", () => {
+  const g = createGame(E.initialBoard(), 1);
+  const m = g.moves[0];
+  assert.deepEqual(Object.keys(m).sort(), ["col", "flips", "row", "score"]);
+  const text = JSON.stringify(m); // 局面への参照は、見えない印なので、循環しない
+  assert.ok(text.includes('"row"'));
+  assert.equal(typeof m.name, "string");
+  assert.ok(m.openness > 0);
+});
+
 test("game.after: 相手の番になり、相手から見た盤になる。元の局面は変わらない", () => {
   const g = createGame(E.initialBoard(), 1);
   const before = JSON.stringify(g.board);
@@ -105,8 +126,8 @@ test("手で書いた最後までの探索（パス処理つき）は、solve() 
 
 test("solve: 空きが多すぎるときは、日本語のエラー", () => {
   const g = createGame(E.initialBoard(), 1);
-  assert.throws(() => g.solve(), (e) => e instanceof StudentError && /空きマスが 12 個以下/.test(e.message));
-  assert.equal(SOLVE_MAX_EMPTIES, 12);
+  assert.throws(() => g.solve(), (e) => e instanceof StudentError && e.message.includes(`空きマスが ${SOLVE_MAX_EMPTIES} 個以下`));
+  assert.equal(SOLVE_MAX_EMPTIES, 13);
 });
 
 test("game.after: 別の局面の手や、打てない場所を渡すと、日本語のエラー", () => {

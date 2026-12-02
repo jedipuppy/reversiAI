@@ -47,11 +47,12 @@ include($webroot."/app/reversiAI/header.php");
                     <tr><td><code>bestMove(game.moves)</code></td><td>点数がいちばん高い手（同点なら、ランダム）</td></tr>
                     <tr><td><code>game.empties</code></td><td>空きマスの数</td></tr>
                     <tr><td><code>game.board[row][col]</code></td><td>盤の石。自分の石 = 1、相手の石 = -1、空き = 0（いつも、いま打つ自分から見る）</td></tr>
+                    <tr><td><code>game.theirMoveCount</code></td><td>相手が（いま相手の番だったら）打てる手の数。「自分が打てる手 − 相手が打てる手」は、盤の評価に役立つ</td></tr>
                     <tr><td><code>game.score</code></td><td>いまの石の差（自分 − 相手）</td></tr>
                     <tr><td><code>game.after(move)</code></td><td>その手を打ったあとの局面（相手の番。相手から見た局面）</td></tr>
                     <tr><td><code>game.pass()</code></td><td>打てる手がないときの、パス</td></tr>
                     <tr><td><code>game.over</code></td><td>終局したか</td></tr>
-                    <tr><td><code>game.solve()</code></td><td>最後まで読み切った、石の差（空きが12個以下のときだけ）</td></tr>
+                    <tr><td><code>game.solve()</code></td><td>最後まで読み切った、石の差（空きが13個以下のときだけ）</td></tr>
                 </tbody>
             </table>
         </div>

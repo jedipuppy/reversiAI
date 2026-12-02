@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { E, randomPosition, nested } from "./helpers.mjs";
+import { E, randomPosition, nested, solveReference } from "./helpers.mjs";
 import { mulberry32 } from "../assets/js/engine/prng.js";
 import { createEngine } from "../assets/js/engine/engine.js";
 
@@ -195,6 +195,23 @@ test("完全読み：窓の外では上限・下限、窓の中では正確な�
     }
   }
   assert.ok(n > 100);
+});
+
+test("完全読み：素朴な全探索と同じ値（空き1〜11、パスを含む局面も）。盤を書き換えない", () => {
+  const rng = mulberry32(21);
+  let withPass = 0;
+  for (let k = 0; k < 120; k++) {
+    const emp = 1 + Math.floor(rng() * 11);
+    const p = randomPosition(rng, 36 - emp);
+    const before = p.board.slice();
+    const a = E.solve(p.board, p.turn);
+    assert.deepEqual(p.board, before, "solve が盤を書き換えた");
+    assert.equal(a, solveReference(p.board.slice(), p.turn), `空き ${E.count(p.board)[2]}`);
+    // どちらの色の番でも（打てなければパスになる）
+    assert.equal(E.solve(p.board, -p.turn), solveReference(p.board.slice(), -p.turn));
+    if (!E.hasMove(p.board, p.turn) || !E.hasMove(p.board, -p.turn)) withPass++;
+  }
+  assert.ok(withPass >= 1, "パスのある局面が、試せていない");
 });
 
 test("完全読み：終局の局面は石数差そのもの、パスをまたぐ読みもできる", () => {

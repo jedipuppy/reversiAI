@@ -59,6 +59,35 @@ test("隣り合うサンプルAIは、番号が大きいほうが強い（得点
   }
 });
 
+test("Lv.6 は、どの局面でも、1手が速い（目安：開発PCで、最悪でも 1.5秒以内。制限時間は3秒、遅い端末で数倍かかる）", () => {
+  const rng = mulberry32(77);
+  let worst = 0;
+  let total = 0;
+  let n = 0;
+  for (let k = 0; k < 60; k++) {
+    // 空き 4〜31 の、いろいろな局面
+    const plies = 1 + Math.floor(rng() * 28);
+    const board = E.initialBoard();
+    let turn = 1;
+    for (let i = 0; i < plies; i++) {
+      const m = E.legalMoves(board, turn);
+      if (m.length === 0) break;
+      E.applyMove(board, m[Math.floor(rng() * m.length)], turn);
+      turn = E.nextTurn(board, turn).turn;
+    }
+    if (!E.hasMove(board, turn)) continue;
+    const t0 = performance.now();
+    runAI({ kind: "sample", name: "AI6", board, turn, seed: k });
+    const dt = performance.now() - t0;
+    worst = Math.max(worst, dt);
+    total += dt;
+    n++;
+  }
+  assert.ok(n >= 40);
+  assert.ok(worst < 1500, `Lv.6 の最悪の1手が ${worst.toFixed(0)} ms`);
+  assert.ok(total / n < 150, `Lv.6 の平均が ${(total / n).toFixed(0)} ms`);
+});
+
 test("上のサンプルは、2つ以上下のサンプルに、大きく勝つ", () => {
   for (const [hi, lo] of [["AI5", "AI3"], ["AI5", "AI2"], ["AI6", "AI4"], ["AI6", "AI3"]]) assert.ok(winRate(hi, lo, 20) >= 0.7, `${hi} が ${lo} に勝つ割合が低い`);
 });

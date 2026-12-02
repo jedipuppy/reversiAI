@@ -13,6 +13,7 @@
 //   game.empties   空きマスの数
 //   game.score     いまの石の差（自分の石 − 相手の石）
 //   game.over      どちらも打てなくなったか（終局）
+//   game.theirMoveCount  相手が（いま相手の番だったら）打てる手の数。「game.moves.length − game.theirMoveCount」は、盤の評価に使える
 //   game.after(move)  その手を打ったあとの局面。「相手の番」で、相手から見た局面になる
 //   game.pass()    打てる手がないときの、パス。「相手の番」の局面になる
 //   game.solve()   最後まで読み切ったときの、石の差（自分の石 − 相手の石）。パスも考える。空きが少ないときだけ使える
@@ -22,7 +23,7 @@ import { createEngine } from "./engine.js";
 
 const E = createEngine(6);
 const SIZE = 6;
-export const SOLVE_MAX_EMPTIES = 12; // game.solve() を使える空きマスの数の上限（これより多いと、遅い端末で、1手の制限時間に間に合わない。bench.html の測定が目安）
+export const SOLVE_MAX_EMPTIES = 13; // game.solve() を使える空きマスの数の上限（これより多いと、遅い端末で、1手の制限時間に間に合わない。bench.html の測定が目安）
 
 // 生徒に見せるエラー（kind は、画面での分類用）
 export class StudentError extends Error {
@@ -32,8 +33,27 @@ export class StudentError extends Error {
   }
 }
 
-const owners = new WeakMap(); // 手 → その手が作られた局面
 const nameOf = (idx) => String.fromCharCode(65 + (idx % SIZE)) + (Math.floor(idx / SIZE) + 1);
+
+// 打てる手 { row, col, name, flips, openness, score }。name と openness は、使われたときに計算する
+// （先読みの探索では、局面ごとに何千回も手の一覧を作るので、使わない値は計算しない）。
+// どの局面の手かは、見えない印（OWNER）に持たせる。
+const OWNER = Symbol("game");
+class Move {
+  constructor(game, idx, flips) {
+    this.row = Math.floor(idx / SIZE);
+    this.col = idx % SIZE;
+    this.flips = flips;
+    this.score = undefined;
+    this[OWNER] = game;
+  }
+  get name() {
+    return nameOf(this.row * SIZE + this.col);
+  }
+  get openness() {
+    return E.flipsAndOpenness(this[OWNER]._abs, this.row * SIZE + this.col, this[OWNER]._side)[1];
+  }
+}
 
 function moveIndex(move, where) {
   if (!move || typeof move !== "object" || !Number.isInteger(move.row) || !Number.isInteger(move.col) || move.row < 0 || move.row >= SIZE || move.col < 0 || move.col >= SIZE) {
@@ -66,11 +86,14 @@ export class Game {
 
   get moves() {
     if (!this._moves) {
-      this._moves = E.moveList(this._abs, this._side).map(([idx, flips, openness]) => {
-        const m = { row: Math.floor(idx / SIZE), col: idx % SIZE, name: nameOf(idx), flips, openness, score: undefined };
-        owners.set(m, this);
-        return m;
-      });
+      const moves = [];
+      const abs = this._abs;
+      for (let idx = 0; idx < 36; idx++) {
+        if (abs[idx] !== 0) continue;
+        const flips = E.flipsAt(abs, idx, this._side);
+        if (flips > 0) moves.push(new Move(this, idx, flips));
+      }
+      this._moves = moves;
     }
     return this._moves;
   }
@@ -78,6 +101,12 @@ export class Game {
   _count() {
     if (!this._counts) this._counts = E.count(this._abs);
     return this._counts;
+  }
+  // 相手が打てる手の数（いま相手の番だったら）。評価の材料に使う。
+  get theirMoveCount() {
+    let k = 0;
+    for (let idx = 0; idx < 36; idx++) if (E.canMove(this._abs, idx, -this._side)) k++;
+    return k;
   }
   get empties() {
     return this._count()[2];
@@ -87,11 +116,11 @@ export class Game {
     return (b - w) * this._side;
   }
   get over() {
-    return !E.hasMove(this._abs, this._side) && !E.hasMove(this._abs, -this._side);
+    return this.moves.length === 0 && !E.hasMove(this._abs, -this._side);
   }
 
   after(move) {
-    const owner = owners.get(move);
+    const owner = move && move[OWNER];
     if (owner && owner !== this) {
       throw new StudentError("game.after に、別の局面の手を渡しています（game.after には、その game の game.moves の手を渡してください）。");
     }
@@ -162,7 +191,7 @@ export function playChooseMove(fn, flat, turn) {
     throw new StudentError("chooseMove が、手を返していません（最後に return bestMove(game.moves); を書きましたか？）。");
   }
   const idx = moveIndex(out, "chooseMove の返した手");
-  const owner = owners.get(out);
+  const owner = out[OWNER];
   if (owner && owner !== game) {
     throw new StudentError("chooseMove が、別の局面（game.after で作った局面）の手を返しています。いまの game.moves の手を返してください。");
   }

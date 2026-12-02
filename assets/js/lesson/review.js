@@ -2,8 +2,8 @@
 // 各手の「損」は、その手を打つ前と後の、最善の石数差の変わり方（読み切れた局面だけ。序中盤は、点数の種類が違うので混ぜない）。
 import { engine } from "../game.js";
 
-// 読み切る局面の、空きマスの数の上限。13以上は、読み切りの時間が急に長くなる（開発用PCで、12マスの最悪が約0.8秒）。
-export const REVIEW_MAX_EMPTIES = 12;
+// 読み切る局面の、空きマスの数の上限。これより多いと、読み切りの時間が急に長くなる（開発用PCで、14マスの最悪が約0.13秒。1マス増えるごとに、約3倍）。
+export const REVIEW_MAX_EMPTIES = 14;
 
 // 読み切る対象の局面の番号（終局に近い順＝後ろから）。空きマスは、手が進むほど少なくなるので、後ろの連続した部分。
 export function reviewTargets(positions, maxEmpties = REVIEW_MAX_EMPTIES) {

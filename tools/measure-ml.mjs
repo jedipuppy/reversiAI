@@ -1,5 +1,7 @@
 // 機械学習のAI（ネットワーク・辺のモデル・MCTS）の強さを測る：サンプルAIとランダムに、先手・後手を入れ替えて対戦させた、得点の割合（勝ち1、引き分け0.5）。
 //   使い方: node tools/measure-ml.mjs [--games 100] [--out assets/models/ml-report.json] [--only nn|edge|mcts]（全部を測ったときだけ、報告が完全になる）
+//   相手を1つだけ測り直す（サンプルAIを変えたとき）：--opp AI6。複数のプロセスに分ける：--shard 0/8（k番目 / 全部で n 個）。
+//     分けて測ったあと、node tools/measure-ml.mjs --merge 8 で、1つにまとめる（--opp・--out は、分けたときと同じにする）。
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 import { playGame } from "../assets/js/tournament/referee.js";
 import { hash32, makeOpening } from "../assets/js/tournament/schedule.js";
@@ -12,8 +14,23 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) =>
 const games = Number(args.games ?? 40);
 const out = args.out ?? "assets/models/ml-report.json";
 const only = args.only ?? "all";
+const oppOnly = args.opp ?? null;
+const shard = args.shard ? args.shard.split("/").map(Number) : null;
 
-const opponents = [randomPlayer, ...SAMPLE_NAMES.map(samplePlayer)];
+const allOpponents = [randomPlayer, ...SAMPLE_NAMES.map(samplePlayer)];
+const opponents = oppOnly ? allOpponents.filter((o) => o.id === oppOnly) : allOpponents;
+
+if (args.merge) {
+  const prev = JSON.parse(readFileSync(out, "utf8"));
+  for (let k = 0; k < Number(args.merge); k++) {
+    const part = JSON.parse(readFileSync(`${out}.part${k}`, "utf8"));
+    for (const [name, row] of Object.entries(part)) prev.results[name] = { ...(prev.results[name] || {}), ...row };
+  }
+  writeFileSync(out, JSON.stringify(prev, null, 1) + "
+");
+  console.log("merged", args.merge, "parts into", out);
+  process.exit(0);
+}
 
 async function score(me, opp, seed) {
   let pts = 0;
@@ -43,17 +60,21 @@ if (only === "all" || only === "mcts") {
   for (const it of [100, 400, 1600]) candidates.push({ name: `MCTS${it}`, player: mctsPlayer(it) });
 }
 
-let report = { games, opponents: opponents.map((o) => o.id), meta: { nn: model.meta, edge: edgeModel.meta }, results: {} };
+let report = { games, opponents: allOpponents.map((o) => o.id), meta: { nn: model.meta, edge: edgeModel.meta }, results: {} };
 // 一部だけ測るとき（--only）は、いまの報告（同じ対局数・同じ相手のもの）に、測った行だけを、入れ替える
-if (only !== "all" && existsSync(out)) {
+if ((only !== "all" || oppOnly) && existsSync(out)) {
   const prev = JSON.parse(readFileSync(out, "utf8"));
   if (prev.games === games && JSON.stringify(prev.opponents) === JSON.stringify(report.opponents)) report = { ...prev, meta: { ...prev.meta, ...report.meta } };
 }
-for (const c of candidates) {
+const partRows = {};
+for (const [ci, c] of candidates.entries()) {
+  if (shard && ci % shard[1] !== shard[0]) continue;
   const t0 = Date.now();
   const row = {};
-  for (let i = 0; i < opponents.length; i++) row[opponents[i].id] = await score(c.player, opponents[i], 1000 + i);
-  report.results[c.name] = row;
+  // 乱数の種は、相手の番号（random が0、AI1 が1、…）で決める。相手を1つだけ測るときも、同じ種になる
+  for (const o of opponents) row[o.id] = await score(c.player, o, 1000 + allOpponents.indexOf(o));
+  report.results[c.name] = { ...(report.results[c.name] || {}), ...row };
+  partRows[c.name] = row;
   console.log(c.name.padEnd(10), opponents.map((o) => `${o.id}:${row[o.id].toFixed(2)}`).join("  "), `(${((Date.now() - t0) / 1000).toFixed(0)}s)`);
 }
 writeFileSync(out, JSON.stringify(report, null, 1) + "\n");

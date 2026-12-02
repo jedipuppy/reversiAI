@@ -17,7 +17,7 @@
       <h1 class="h3">リバーシAI 速さの測定</h1>
       <p>
         この端末で、AIの1手や、完全読みにかかる時間を測ります（約30秒）。結果は、授業で使う端末で
-        「1手の制限時間（3秒）が足りるか」「振り返りで読み切る範囲（空き12マス）が重すぎないか」を決めるのに使います。
+        「1手の制限時間（3秒）が足りるか」「振り返りで読み切る範囲（空き14マス）が重すぎないか」を決めるのに使います。
         測っている間、ほかのタブやアプリは閉じておいてください。
       </p>
       <div class="d-flex flex-wrap" style="gap: 0.5rem">
@@ -108,7 +108,7 @@
         // 2b) 完全読みが始まる局面での1手（いちばん重くなる場面を、狙って測る）
         say("\n[2b] 完全読みが始まる局面での1手（各20局面、Workerを通した時間）");
         say("    AI    空き   平均(ms)  最悪(ms)");
-        for (const [name, e] of [["AI4", 11], ["AI4", 9], ["AI5", 10], ["AI5", 9], ["AI6", 10], ["AI6", 9]]) {
+        for (const [name, e] of [["AI4", 11], ["AI4", 9], ["AI5", 10], ["AI5", 9], ["AI6", 14], ["AI6", 13]]) {
           const times = [];
           for (let i = 0; i < 20; i++) {
             const p = position(rng, e);
@@ -147,8 +147,8 @@
         // 3) 完全読み（振り返りで使う）：空きマス別
         say("\n[3] 完全読みの時間（振り返りで使う。空きマスごとに局面 10個）");
         say("    空き   中央値(ms)  最悪(ms)");
-        let worstSolve12 = 0;
-        for (const e of [8, 10, 11, 12, 13, 14]) {
+        let worstSolve14 = 0;
+        for (const e of [8, 10, 12, 13, 14, 15]) {
           const times = [];
           for (let i = 0; i < 10; i++) {
             const p = position(rng, e);
@@ -156,7 +156,7 @@
             const r = await runner.run({ kind: "solve", board: Array.from(p.board), turn: p.turn });
             if (r.ok) times.push(performance.now() - t);
           }
-          if (e === 12) worstSolve12 = Math.max(...times);
+          if (e === 14) worstSolve14 = Math.max(...times);
           say(`    ${String(e).padStart(3)}    ${ms(median(times)).padStart(9)}  ${ms(Math.max(...times)).padStart(8)}`);
         }
 
@@ -186,8 +186,8 @@
 
         // まとめ
         const pct = ((worstSample / AI_TIME_LIMIT_MS) * 100).toFixed(1);
-        const ok = worstSample < AI_TIME_LIMIT_MS * 0.5 && worstSolve12 < 5000;
-        verdict.textContent = `サンプルAI（6人）の最悪の1手：${ms(worstSample)} ms（制限の ${pct}%）。完全読み（空き12マス）の最悪：${ms(worstSolve12)} ms。` + (ok ? " → この端末では、余裕があります。" : " → この端末では、余裕が小さいので、制限時間か、読み切る範囲を見直してください。");
+        const ok = worstSample < AI_TIME_LIMIT_MS * 0.5 && worstSolve14 < 5000;
+        verdict.textContent = `サンプルAI（6人）の最悪の1手：${ms(worstSample)} ms（制限の ${pct}%）。完全読み（空き14マス）の最悪：${ms(worstSolve14)} ms。` + (ok ? " → この端末では、余裕があります。" : " → この端末では、余裕が小さいので、制限時間か、読み切る範囲を見直してください。");
         say("\n" + verdict.textContent);
         // 大会の制限時間（0.3秒・1秒・3秒）に対する、最悪の1手の割合
         say(`機械学習のAI（MCTS1600 など）の最悪の1手：${ms(worstMl)} ms（制限 ${AI_TIME_LIMIT_MS} ms の ${((worstMl / AI_TIME_LIMIT_MS) * 100).toFixed(1)}%）。` + (worstMl < AI_TIME_LIMIT_MS * 0.5 ? "余裕があります。" : "余裕が小さいので、大会では MCTS の回数を減らしてください。"));

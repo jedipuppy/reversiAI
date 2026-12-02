@@ -10,6 +10,22 @@ import { runAI } from "../ai-core.js";
 
 export const MCTS_NAMES = ["MCTS100", "MCTS400", "MCTS1600"];
 
+// 終盤の完全読み：空きが maxEmpties 以下なら、すべての手を最後まで読み切って、石数差がいちばん大きくなる手（同じなら、マス番号の小さいほう）。
+// 空きがそれより多いときは -1（評価値で選ぶ）。
+export function exactChoose(board, turn, maxEmpties) {
+  if (!maxEmpties || engine.count(board)[2] > maxEmpties) return -1;
+  const moves = engine.legalMoves(board, turn);
+  let bi = 0;
+  let bv = -Infinity;
+  for (let i = 0; i < moves.length; i++) {
+    const child = board.slice();
+    engine.applyMove(child, moves[i], turn);
+    const v = turn * engine.solve(child, engine.nextTurn(child, turn).turn);
+    if (v > bv) { bv = v; bi = i; }
+  }
+  return moves[bi];
+}
+
 // 辺のモデルで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）
 export function edgeChoose(model, board, turn, depth) {
   const moves = engine.legalMoves(board, turn);
