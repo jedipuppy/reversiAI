@@ -39,7 +39,7 @@ function chooseMove(game) {
 }
 `;
 
-// ミッション3：評価表 ＋ 終盤（空きが12個以下）は、最後まで読み切る
+// ミッション3：評価表 ＋ 終盤（空きが11個以下）は、最後まで読み切る
 export const CODE_ENDGAME = `// 評価表 ＋ 終盤は、最後まで読み切る
 
 const boardScore = ${TABLE};
@@ -47,7 +47,7 @@ const flipFactor = 0;
 
 function chooseMove(game) {
     for (const move of game.moves) {
-        if (game.empties <= 12) {
+        if (game.empties <= 11) {
             // 終盤：その手を打ったあと、最後まで読み切って、最終的な石の差（自分 − 相手）を点数にする。
             // game.after(move) は「相手の番」の局面なので、solve の答えは、相手から見た石の差。マイナスをつける
             move.score = -game.after(move).solve();
@@ -60,7 +60,7 @@ function chooseMove(game) {
 }
 `;
 
-// ミッション4：先読み ＋ 終盤（空きが12個以下）の読み切り
+// ミッション4：先読み ＋ 終盤（空きが11個以下）の読み切り
 export const CODE_LOOKAHEAD = `// 4手先まで読む ＋ 終盤は、最後まで読み切る
 
 const boardScore = ${TABLE};
@@ -92,7 +92,7 @@ function search(game, depth) {
 function chooseMove(game) {
     for (const move of game.moves) {
         const next = game.after(move);
-        if (game.empties <= 12) {
+        if (game.empties <= 11) {
             move.score = -next.solve();       // 終盤：最後まで読み切る
         } else {
             move.score = -search(next, 3);    // 序盤・中盤：4手先まで読む
@@ -182,7 +182,7 @@ export const MISSIONS = [
     goal: `${sampleLabel("AI3")} に勝ち越す`,
     story: "盤面の空きが少なくなったら、「最後に、石が何個差で勝つか」まで、全部の手を試せます。終盤だけ、評価表をやめて、読み切ってみましょう。",
     hints: [
-      "空きマスの数は game.empties で分かります。これが 12 以下のときだけ、別のやり方にします（if 文）。",
+      "空きマスの数は game.empties で分かります。これが 11 以下のときだけ、別のやり方にします（if 文）。",
       "move を打ったあとの局面は game.after(move) です。その局面を、最後まで読み切った石の差は game.after(move).solve() で分かります。",
       "solve() の答えは、「相手の番の局面」を、相手から見た石の差です。自分の点数にするには、マイナスをつけます（move.score = -game.after(move).solve()）。",
     ],
@@ -204,7 +204,7 @@ export const MISSIONS = [
     id: "m5", no: 5, opponent: "AI5", pass: 0.6, seed: 2615,
     title: "チャレンジ：先読みの達人に挑む",
     goal: `${sampleLabel("AI5")} に勝ち越す`,
-    story: `${sampleName("AI5")}は、4手先まで読んで、終盤は読み切ります。ミッション4の作戦では、互角が精一杯です。もっと深く読むには、調べても無駄な手を途中でやめる工夫（枝刈り）が必要です。少し時間がかかるミッションです（10秒ほど）。`,
+    story: `${sampleName("AI5")}は、4手先まで読んで、終盤は読み切ります。ミッション4の作戦では、互角が精一杯です。もっと深く読むには、調べても無駄な手を途中でやめる工夫（枝刈り）が必要です。時間がかかるミッションです（数十秒から1分ほどかかることがあります）。`,
     hints: [
       "同じ時間で、もっと深く読むには、「枝刈り」（アルファ・ベータ法）が効きます。調べても無駄な手を、途中でやめる工夫です。",
       "評価表の点数や、「打てる手の数」の大事さ、読みの深さを変えて、何度も試そう。ただし、1手は、3秒以内に決めないと、反則になります。",

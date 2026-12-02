@@ -21,7 +21,7 @@ function svg(tag, attrs = {}) {
 
 const SAMPLES = SAMPLE_NAMES;
 const labelOf = (n) => (n === "random" ? "ランダム" : sampleLabel(n));
-// 読みの深いサンプル（訓練の相手にすると、1世代に時間がかかる）
+// 読みの深いサンプル（訓練の相手にすると、1世代に時間がかかる。Lv.5・6 は、1分ほど）
 const SLOW = ["AI4", "AI5", "AI6"];
 const DEFAULT_TRAIN = ["AI1", "AI2"];
 const DEFAULT_HELD = ["AI3"];
@@ -62,7 +62,7 @@ function validate() {
   const warn = $("lab-warn");
   const slow = tr.some((n) => SLOW.includes(n));
   warn.hidden = !msg && !slow;
-  warn.textContent = msg || `${SLOW.map(sampleName).join("・")}が訓練の相手にいると、1世代に、数秒〜10秒ほど、かかります（読みの深いAIなので）。世代の数を、減らすのがおすすめです。`;
+  warn.textContent = msg || `${SLOW.map(sampleName).join("・")}が訓練の相手にいると、1世代に、10秒〜1分ほど、かかります（読みの深いAIなので）。世代の数や、1世代の対局数を、減らすのがおすすめです。`;
   $("lab-start").disabled = running || !!msg;
   $("lab-warn").classList.toggle("tn-warn-soft", !msg && slow);
   return !msg;

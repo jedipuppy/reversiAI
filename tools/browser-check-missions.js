@@ -63,7 +63,7 @@
 
   // 答えのコードで、ミッション3をクリア → 保存される
   btn(3, /エディタに入れる/).click();
-  rec("answer-goes-to-editor", /game.empties <= 12/.test(cm.getValue()));
+  rec("answer-goes-to-editor", /game.empties <= 11/.test(cm.getValue()));
   btn(3, /挑戦/).click();
   await waitResult(3, /クリア！|あと/, 40000);
   rec("answer-clears-m3", /クリア！/.test(result(3)) && /1 \/ 5/.test(summary()) && /✓/.test(card(3).querySelector(".ms-badge").textContent), result(3).slice(0, 80));

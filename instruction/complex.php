@@ -52,7 +52,7 @@ const flipFactor = 0;
 
 function chooseMove(game) {
     for (const move of game.moves) {
-        if (game.empties &lt;= 12) {
+        if (game.empties &lt;= 11) {
             // 終盤：その手を打ったあと、最後まで読み切って、最終的な石の差（自分 − 相手）を点数にする。
             // game.after(move) は「相手の番」の局面なので、solve の答えは、相手から見た石の差。マイナスをつける
             move.score = -game.after(move).solve();
@@ -67,7 +67,7 @@ function chooseMove(game) {
 
             <h5 class="pt-3">段階3：先を読む</h5>
             <p>「自分が打つ → 相手が打つ → 自分が打つ」と、何手か先まで考えます。<code>search</code> という関数を、自分で書きます。<code>game.after(move)</code> で相手の番にして、その点数に、マイナスをつけるのが、コツです。深さを大きくすると、強くなりますが、時間がかかります（1手の制限時間は、3秒です）。</p>
-            <pre class="sample-code ms-code">// 3手先まで読む ＋ 終盤は、最後まで読み切る
+            <pre class="sample-code ms-code">// 4手先まで読む ＋ 終盤は、最後まで読み切る
 
 const boardScore = [
     [100, -20, 4, 4, -20, 100],
@@ -105,10 +105,10 @@ function search(game, depth) {
 function chooseMove(game) {
     for (const move of game.moves) {
         const next = game.after(move);
-        if (game.empties &lt;= 12) {
+        if (game.empties &lt;= 11) {
             move.score = -next.solve();       // 終盤：最後まで読み切る
         } else {
-            move.score = -search(next, 2);    // 序盤・中盤：3手先まで読む
+            move.score = -search(next, 3);    // 序盤・中盤：4手先まで読む
         }
     }
     return bestMove(game.moves);

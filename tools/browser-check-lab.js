@@ -52,7 +52,7 @@
     // 4b) 読みの深いサンプル（AI4）が訓練の相手にいると、遅いという注意が出る（始めることはできる）
     const t4 = [...$("train-list").querySelectorAll("input")].find((i) => i.value === "AI4");
     t4.checked = true; t4.dispatchEvent(new Event("change"));
-    rec("slow-opponent-note", !$("lab-warn").hidden && /数秒〜10秒/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
+    rec("slow-opponent-note", !$("lab-warn").hidden && /10秒〜1分/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
     t4.checked = false; t4.dispatchEvent(new Event("change"));
     // 4c) 種を変えると、別のAIになる
     $("lab-seed").value = "2"; $("lab-gens").value = "10";
@@ -69,7 +69,7 @@
     const waitDone = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms) { await sleep(100); if (!$("start").disabled) break; } };
     window.confirm = () => true;
     $("clear-entries").click();
-    for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5"]) { $("sample-" + n).checked = false; $("sample-" + n).dispatchEvent(new Event("change")); }
+    for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5", "AI6"]) { $("sample-" + n).checked = false; $("sample-" + n).dispatchEvent(new Event("change")); }
     $("sample-AI1").checked = true; $("sample-AI1").dispatchEvent(new Event("change"));
     for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2", "EG300d2"]) { $("ml-" + n).checked = true; $("ml-" + n).dispatchEvent(new Event("change")); }
     rec("ml-entries-listed", $("entry-list").textContent.includes("機械学習") && document.querySelectorAll("#entry-list .tn-entry").length === 6, $("entry-list").textContent);
