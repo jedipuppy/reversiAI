@@ -17,7 +17,7 @@ try {
   commit = execFileSync("git", ["-c", "safe.directory=*", "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
 } catch {}
 
-const config = { gamesPerIter: 100, stepsPerIter: 60, batch: 256, bufferMax: 200000, lr0: 0.02, lr1: 0.004 };
+const config = { gamesPerIter: 100, stepsPerIter: 60, batch: 256, bufferMax: 200000, lr0: 0.02, lr1: 0.004, exactEmpties: 8, playDepth: 1 };
 const models = {};
 let totalGames = 0;
 const t0 = Date.now();

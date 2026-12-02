@@ -7,7 +7,7 @@ import { playGame } from "../assets/js/tournament/referee.js";
 import { hash32, makeOpening } from "../assets/js/tournament/schedule.js";
 import { mctsPlayer, nnPlayer, edgePlayer, samplePlayer, randomPlayer } from "../assets/js/ml/ml-players.js";
 import { SAMPLE_NAMES } from "../assets/js/engine/samples.js";
-import model from "../assets/models/nn-v1.js";
+import model from "../assets/models/nn-v2.js";
 import edgeModel from "../assets/models/edge-v1.js";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith("--") ? [...acc, [a.slice(2), arr[i + 1]]] : acc), []));
@@ -21,13 +21,26 @@ const allOpponents = [randomPlayer, ...SAMPLE_NAMES.map(samplePlayer)];
 const opponents = oppOnly ? allOpponents.filter((o) => o.id === oppOnly) : allOpponents;
 
 if (args.merge) {
-  const prev = JSON.parse(readFileSync(out, "utf8"));
+  const prev = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : { games, opponents: allOpponents.map((o) => o.id), results: {} };
+  prev.games = games;
+  prev.opponents = allOpponents.map((o) => o.id);
+  prev.meta = { nn: model.meta, edge: edgeModel.meta };
+  if (!oppOnly && only === "all") prev.results = {}; // 全部を測り直したときは、古い行を残さない
   for (let k = 0; k < Number(args.merge); k++) {
     const part = JSON.parse(readFileSync(`${out}.part${k}`, "utf8"));
     for (const [name, row] of Object.entries(part)) prev.results[name] = { ...(prev.results[name] || {}), ...row };
   }
-  writeFileSync(out, JSON.stringify(prev, null, 1) + "
-");
+  // 表の行の並び：NN → 辺なし（PS）→ 辺あり（EG）→ MCTS。それぞれ、学習の回数・読みの深さの順
+  const key = (name) => {
+    const m = /^(NN|PS|EG|MCTS)(\d+)(?:d(\d))?$/.exec(name);
+    return m ? [["NN", "PS", "EG", "MCTS"].indexOf(m[1]), Number(m[2]), Number(m[3] || 0)] : [9, 0, 0];
+  };
+  prev.results = Object.fromEntries(Object.entries(prev.results).sort(([a], [b]) => {
+    const x = key(a);
+    const y = key(b);
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  }));
+  writeFileSync(out, JSON.stringify(prev, null, 1) + "\n");
   console.log("merged", args.merge, "parts into", out);
   process.exit(0);
 }
@@ -77,5 +90,11 @@ for (const [ci, c] of candidates.entries()) {
   partRows[c.name] = row;
   console.log(c.name.padEnd(10), opponents.map((o) => `${o.id}:${row[o.id].toFixed(2)}`).join("  "), `(${((Date.now() - t0) / 1000).toFixed(0)}s)`);
 }
-writeFileSync(out, JSON.stringify(report, null, 1) + "\n");
-console.log("wrote", out);
+if (shard) {
+  // 分けて測っているときは、自分の分だけを、別のファイルに書く（あとで --merge でまとめる）
+  writeFileSync(`${out}.part${shard[0]}`, JSON.stringify(partRows));
+  console.log("wrote", `${out}.part${shard[0]}`);
+} else {
+  writeFileSync(out, JSON.stringify(report, null, 1) + "\n");
+  console.log("wrote", out);
+}

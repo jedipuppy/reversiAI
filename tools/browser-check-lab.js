@@ -17,7 +17,7 @@
   if (location.pathname.endsWith("lab.html")) {
     const waitIdle = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms && $("lab-stop").disabled === false) await sleep(100); };
     // 1) 成績表
-    rec("report-table", document.querySelectorAll("#nn-table tr").length === 18 && document.querySelectorAll("#edge-table tr").length === 13, document.querySelectorAll("#nn-table tr").length + " / " + document.querySelectorAll("#edge-table tr").length);
+    rec("report-table", document.querySelectorAll("#nn-table tr").length === 16 && document.querySelectorAll("#edge-table tr").length === 13, document.querySelectorAll("#nn-table tr").length + " / " + document.querySelectorAll("#edge-table tr").length);
     // 辺のパターン：同梱の結果が出る。スライダーで変わる。ここで学習すると、結果が変わる（約10秒）
     const egRows = () => document.querySelectorAll("#eg-best .eg-row").length;
     rec("edge-bundled-shown", egRows() === 8 && document.querySelectorAll("#eg-worst .eg-row").length === 8 && /学習300回/.test($("eg-label").textContent), $("eg-label").textContent);
@@ -52,7 +52,7 @@
     // 4b) 読みの深いサンプル（AI4）が訓練の相手にいると、遅いという注意が出る（始めることはできる）
     const t4 = [...$("train-list").querySelectorAll("input")].find((i) => i.value === "AI4");
     t4.checked = true; t4.dispatchEvent(new Event("change"));
-    rec("slow-opponent-note", !$("lab-warn").hidden && /10秒〜1分/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
+    rec("slow-opponent-note", !$("lab-warn").hidden && /10秒ほど.*1分ほど/.test($("lab-warn").textContent) && !$("lab-start").disabled, $("lab-warn").textContent.slice(0, 30));
     t4.checked = false; t4.dispatchEvent(new Event("change"));
     // 4c) 種を変えると、別のAIになる
     $("lab-seed").value = "2"; $("lab-gens").value = "10";

@@ -42,7 +42,7 @@ self.onmessage = async (e) => {
       for (let i = 5; i <= m.iterations; i += 5) checkpoints.push(i);
       await trainSelfPlay({
         seed: m.seed, iterations: m.iterations, checkpoints, learner: edgeLearner(m.kind || "edge"),
-        gamesPerIter: 100, stepsPerIter: 60, batch: 256, bufferMax: 200000, lr0: 0.02, lr1: 0.004,
+        gamesPerIter: 100, stepsPerIter: 60, batch: 256, bufferMax: 200000, lr0: 0.02, lr1: 0.004, exactEmpties: 8, playDepth: 1,
         onCheckpoint: (iter, model) => self.postMessage({ type: "edge-model", iter, model }),
         onIter: async (s) => {
           self.postMessage({ type: "edge-iter", iter: s.iter, games: s.games });

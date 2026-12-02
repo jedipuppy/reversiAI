@@ -10,10 +10,10 @@ import { playGame } from "../assets/js/tournament/referee.js";
 import { hash32, makeOpening } from "../assets/js/tournament/schedule.js";
 import { classOf, expandTable, roundParams, tableChoose, exportCode, NUM_PARAMS } from "../assets/js/ml/table-ai.js";
 import { evolve } from "../assets/js/ml/evolve.js";
-import { createNet, createAdam, trainBatch, activeInputs, valueOf, netToJSON, netFromJSON, moveValues, N_CELLS } from "../assets/js/ml/mlp.js";
+import { createNet, createAdam, trainBatch, activeInputs, permuteActive, valueOf, netToJSON, netFromJSON, moveValues, SYM, MAX_ACTIVE, N_IN } from "../assets/js/ml/mlp.js";
 import { mctsChoose } from "../assets/js/ml/mcts.js";
 import { trainSelfPlay } from "../assets/js/ml/td-train.js";
-import { tablePlayer, mctsPlayer, nnPlayer, nnChoose, mlChoose, samplePlayer, randomPlayer } from "../assets/js/ml/ml-players.js";
+import { tablePlayer, mctsPlayer, nnPlayer, nnChoose, exactChoose, NN_EXACT_EMPTIES, mlChoose, samplePlayer, randomPlayer } from "../assets/js/ml/ml-players.js";
 
 const template = readFileSync(new URL("../assets/js/othello-AI.js", import.meta.url), "utf8");
 
@@ -121,7 +121,7 @@ test("evolve: 途中で止められる", async () => {
 
 // ---- ネットワーク ----
 test("mlp: 手番の側から見た入力。黒白を入れ替えて手番も替えると、同じ値", () => {
-  const net = createNet(16, mulberry32(1));
+  const net = createNet(16, 8, mulberry32(1));
   const rng = mulberry32(2);
   for (let k = 0; k < 20; k++) {
     const p = randomPosition(rng, 6 + Math.floor(rng() * 24));
@@ -131,13 +131,13 @@ test("mlp: 手番の側から見た入力。黒白を入れ替えて手番も替
 });
 
 test("mlp: 数値微分と、誤差逆伝播の更新の向きが合う（損失が下がる）", () => {
-  const net = createNet(12, mulberry32(3));
+  const net = createNet(12, 6, mulberry32(3));
   const adam = createAdam(net);
   const rng = mulberry32(4);
   const samples = [];
   for (let k = 0; k < 64; k++) {
     const p = randomPosition(rng, 10 + Math.floor(rng() * 20));
-    const active = new Int32Array(N_CELLS);
+    const active = new Int32Array(MAX_ACTIVE);
     const n = activeInputs(p.board, p.turn, active);
     samples.push({ active, n, y: (p.turn * E.diff(p.board)) / 36 });
   }
@@ -147,44 +147,71 @@ test("mlp: 数値微分と、誤差逆伝播の更新の向きが合う（損失
   assert.ok(last < first * 0.4, `loss ${first} -> ${last}`);
 });
 
-test("mlp: 勾配が、数値微分と一致する", () => {
-  // 1サンプル、学習率を極小にして、1回の更新で出力が目標へ動く向き・大きさを、数値微分と比べる
-  const net = createNet(8, mulberry32(9));
-  const p = randomPosition(mulberry32(10), 14);
-  const active = new Int32Array(N_CELLS);
-  const n = activeInputs(p.board, p.turn, active);
-  const y = 0.5;
-  const loss = () => {
-    const v = valueOf(net, p.board, p.turn);
-    return (v - y) * (v - y);
-  };
-  // 数値微分（w2 と b2 と w1 のうち、1入力に関わるもの）
-  const eps = 1e-6;
-  const numeric = (arr, i) => {
-    const o = arr[i];
-    arr[i] = o + eps;
-    const l1 = loss();
-    arr[i] = o - eps;
-    const l2 = loss();
-    arr[i] = o;
-    return (l1 - l2) / (2 * eps);
-  };
-  const dw2 = Array.from({ length: 8 }, (_, j) => numeric(net.w2, j));
-  const dw1 = Array.from({ length: 8 }, (_, j) => numeric(net.w1, j * 72 + active[0]));
-  const db1 = Array.from({ length: 8 }, (_, j) => numeric(net.b1, j));
-  // Adam の最初の1歩は、勾配の符号 × 学習率（m/√v = ±1）。符号が、数値微分と一致するかを見る
-  const before = { w2: Float64Array.from(net.w2), w1: Float64Array.from(net.w1), b1: Float64Array.from(net.b1) };
-  trainBatch(net, createAdam(net), [{ active, n, y }], 1e-4);
-  const sgn = (x) => (Math.abs(x) < 1e-9 ? 0 : Math.sign(x));
-  for (let j = 0; j < 8; j++) {
-    assert.equal(sgn(before.w2[j] - net.w2[j]), sgn(dw2[j]), `w2[${j}]`);
-    assert.equal(sgn(before.w1[j * 72 + active[0]] - net.w1[j * 72 + active[0]]), sgn(dw1[j]), `w1[${j}]`);
-    assert.equal(sgn(before.b1[j] - net.b1[j]), sgn(db1[j]), `b1[${j}]`);
+test("mlp: 勾配が、数値微分と一致する（中間層が1つのものと、2つのもの）", () => {
+  // 1サンプル、学習率を極小にして、最初の1歩（Adam は、勾配の符号 × 学習率）の向きが、数値微分の符号と一致するかを見る
+  for (const h2 of [0, 6]) {
+    const net = createNet(8, h2, mulberry32(9));
+    const p = randomPosition(mulberry32(10), 14);
+    const active = new Int32Array(MAX_ACTIVE);
+    const n = activeInputs(p.board, p.turn, active);
+    const y = 0.5;
+    const loss = () => {
+      const v = valueOf(net, p.board, p.turn);
+      return (v - y) * (v - y);
+    };
+    const eps = 1e-6;
+    const numeric = (arr, i) => {
+      const o = arr[i];
+      arr[i] = o + eps;
+      const l1 = loss();
+      arr[i] = o - eps;
+      const l2 = loss();
+      arr[i] = o;
+      return (l1 - l2) / (2 * eps);
+    };
+    const probes = [["w3", 0], ["w3", 3], ["b3", 0], ["b1", 1], ["b1", 4], ["w1", 2 * N_IN + active[0]], ["w1", 5 * N_IN + active[n - 1]]];
+    if (h2 > 0) probes.push(["w2", 1], ["w2", 20], ["b2", 2]);
+    const grads = probes.map(([name, i]) => numeric(net[name], i));
+    const before = probes.map(([name, i]) => net[name][i]);
+    trainBatch(net, createAdam(net), [{ active, n, y }], 1e-4);
+    const sgn = (x) => (Math.abs(x) < 1e-9 ? 0 : Math.sign(x));
+    probes.forEach(([name, i], k) => assert.equal(sgn(before[k] - net[name][i]), sgn(grads[k]), `h2=${h2} ${name}[${i}]`));
   }
 });
 
+test("mlp: 回した盤の入力は、回していない入力の番号を入れ替えたものと同じ。8通りは、すべて違う入れ替え", () => {
+  assert.equal(new Set(SYM.map((m) => m.join(","))).size, 8);
+  const rng = mulberry32(31);
+  for (let k = 0; k < 15; k++) {
+    const p = randomPosition(rng, 6 + Math.floor(rng() * 24));
+    const base = new Int32Array(MAX_ACTIVE);
+    const nb = activeInputs(p.board, p.turn, base, 0);
+    for (let sym = 0; sym < 8; sym++) {
+      // 盤そのものを回して、入力を作った場合
+      const rot = new Int8Array(36);
+      for (let i = 0; i < 36; i++) rot[SYM[sym][i]] = p.board[i];
+      const direct = new Int32Array(MAX_ACTIVE);
+      const nd = activeInputs(rot, p.turn, direct, 0);
+      const viaPermute = new Int32Array(MAX_ACTIVE);
+      const np = permuteActive(base, nb, sym, viaPermute);
+      assert.equal(nd, np);
+      assert.deepEqual(Array.from(direct.slice(0, nd)).sort((a, b) => a - b), Array.from(viaPermute.slice(0, np)).sort((a, b) => a - b));
+    }
+  }
+});
+
+test("mlp: 入力は、石72＋打てる場所72＋進み具合8。初期局面で、打てる場所は、手番の側・相手とも4つ", () => {
+  const active = new Int32Array(MAX_ACTIVE);
+  const n = activeInputs(E.initialBoard(), 1, active);
+  const a = Array.from(active.slice(0, n));
+  assert.equal(a.filter((i) => i < 72).length, 4);
+  assert.equal(a.filter((i) => i >= 72 && i < 108).length, 4);
+  assert.equal(a.filter((i) => i >= 108 && i < 144).length, 4);
+  assert.deepEqual(a.filter((i) => i >= 144), [144 + 7]); // 空き32 → いちばん序盤の区切り
+});
+
 test("mlp: 保存して読み込んでも、ほぼ同じ値（小数4桁）", () => {
-  const net = createNet(24, mulberry32(7));
+  const net = createNet(24, 8, mulberry32(7));
   const back = netFromJSON(JSON.parse(JSON.stringify(netToJSON(net))));
   const rng = mulberry32(8);
   for (let k = 0; k < 10; k++) {
@@ -194,7 +221,7 @@ test("mlp: 保存して読み込んでも、ほぼ同じ値（小数4桁）", ()
 });
 
 test("mlp: 1手読みの値は、打った後の局面の価値（相手から見て）の符号を反転したもの。終局は本当の石数差", () => {
-  const net = createNet(16, mulberry32(11));
+  const net = createNet(16, 8, mulberry32(11));
   const p = randomPosition(mulberry32(12), 12);
   const moves = E.legalMoves(p.board, p.turn);
   const vals = moveValues(net, p.board, p.turn, 1);
@@ -275,7 +302,7 @@ test("mcts: 残り3手の局面で、完全読みと同じ勝ち負けになる�
 
 // ---- 名前から手を選ぶ・プレイヤー ----
 test("ml-players: ネットワークの手は、必ず打てる手。同じなら、同じ手", async () => {
-  const net = netToJSON(createNet(16, mulberry32(41)));
+  const net = netToJSON(createNet(16, 8, mulberry32(41)));
   const p1 = nnPlayer(net, 1);
   const p2 = nnPlayer(net, 2);
   const r1 = await playGame({ black: p1, white: p2, gameSeed: 5 });
@@ -287,7 +314,7 @@ test("ml-players: ネットワークの手は、必ず打てる手。同じな�
 
 test("ml-players: mlChoose は、名前で選ぶ。知らない名前は -1", () => {
   const p = randomPosition(mulberry32(51), 10);
-  const models = { checkpoints: [{ iter: 10, net: netToJSON(createNet(8, mulberry32(52))) }] };
+  const models = { checkpoints: [{ iter: 10, net: netToJSON(createNet(8, 4, mulberry32(52))) }] };
   const m1 = mlChoose("MCTS30", p.board, p.turn, 7, models);
   assert.equal(m1, mctsChoose(p.board, p.turn, { iterations: 30, rng: mulberry32(7) }));
   const m2 = mlChoose("NN10d2", p.board, p.turn, 7, models);
@@ -297,12 +324,35 @@ test("ml-players: mlChoose は、名前で選ぶ。知らない名前は -1", ()
   assert.equal(mlChoose("NN10d1", p.board, p.turn, 7, null), -1);
 });
 
+test("nnChoose：終盤（空き12以下）は、完全読みで、石数差がいちばん大きい手。それより前は、評価値で選ぶ", () => {
+  const net = createNet(16, 8, mulberry32(61));
+  const rng = mulberry32(62);
+  let checked = 0;
+  for (let k = 0; k < 12; k++) {
+    const p = positionWithEmpties(rng, 3, NN_EXACT_EMPTIES);
+    const moves = E.legalMoves(p.board, p.turn);
+    if (!moves.length) continue;
+    const values = moves.map((m) => {
+      const c = p.board.slice();
+      E.applyMove(c, m, p.turn);
+      return p.turn * E.solve(c, E.nextTurn(c, p.turn).turn);
+    });
+    const chosen = nnChoose(net, p.board, p.turn, 1);
+    assert.equal(values[moves.indexOf(chosen)], Math.max(...values), `空き ${E.count(p.board)[2]}`);
+    checked++;
+  }
+  assert.ok(checked >= 8);
+  const q = positionWithEmpties(rng, 20, 28);
+  assert.equal(exactChoose(q.board, q.turn, NN_EXACT_EMPTIES), -1);
+  assert.ok(E.legalMoves(q.board, q.turn).includes(nnChoose(net, q.board, q.turn, 2)));
+});
+
 // ---- ネットワークの学習 ----
 test("td-train: 小さく回して、チェックポイントが出る。同じ種なら同じ結果。学習前と学習後で値が変わる", async () => {
   const run = async () => {
     const cps = [];
     const r = await trainSelfPlay({
-      seed: 9, iterations: 3, hidden: 8, gamesPerIter: 6, stepsPerIter: 5, batch: 32, checkpoints: [0, 2], exactEmpties: 4,
+      seed: 9, iterations: 3, hidden: 8, hidden2: 4, augment: 2, playDepth: 1, gamesPerIter: 6, stepsPerIter: 5, batch: 32, checkpoints: [0, 2], exactEmpties: 4,
       onCheckpoint: (iter, net) => cps.push({ iter, net }),
     });
     return { r, cps };
@@ -313,31 +363,35 @@ test("td-train: 小さく回して、チェックポイントが出る。同じ�
   // 0, 2, そして最後（3、final）の3つ
   assert.deepEqual(a.cps.map((c) => c.iter), [0, 2, 3]);
   assert.equal(a.r.games, 18);
-  assert.notDeepEqual(a.cps[0].net.w2, a.cps[2].net.w2);
+  assert.notDeepEqual(a.cps[0].net.w3, a.cps[2].net.w3);
 });
 
 test("td-train: 時間の上限で止まって、最後の状態を保存する", async () => {
   const cps = [];
-  const r = await trainSelfPlay({ seed: 1, iterations: 1000, hidden: 8, gamesPerIter: 3, stepsPerIter: 2, batch: 16, checkpoints: [], timeBudgetMs: 300, onCheckpoint: (i) => cps.push(i) });
+  const r = await trainSelfPlay({ seed: 1, iterations: 1000, hidden: 8, hidden2: 4, augment: 1, playDepth: 1, gamesPerIter: 3, stepsPerIter: 2, batch: 16, checkpoints: [], timeBudgetMs: 300, onCheckpoint: (i) => cps.push(i) });
   assert.ok(r.iterations >= 1 && r.iterations < 1000);
   assert.equal(cps.length, 1);
   assert.equal(cps[0], r.iterations);
 });
 
 // ---- 同梱したモデル ----
-test("同梱したモデル: チェックポイントの形が正しく、最後のものは、ランダムに、ほぼ勝つ", async () => {
-  const { default: model } = await import("../assets/models/nn-v1.js");
-  assert.deepEqual(model.checkpoints.map((c) => c.iter), [0, 10, 30, 100, 300, 600, 1000]);
+test("同梱したモデル: チェックポイントの形が正しく、最後のものは、ランダムに、ほぼ勝つ。サンプルAI（Lv.3）にも勝つ", async () => {
+  const { default: model } = await import("../assets/models/nn-v2.js");
+  assert.deepEqual(model.checkpoints.map((c) => c.iter), [0, 10, 30, 100, 300, 600]);
   for (const c of model.checkpoints) {
-    assert.equal(c.net.w1.length, c.net.hidden * 72);
-    assert.equal(c.net.b1.length, c.net.hidden);
-    assert.equal(c.net.w2.length, c.net.hidden);
-    assert.ok(c.net.w1.every(Number.isFinite));
+    const { H1, H2 } = c.net;
+    assert.equal(c.net.w1.length, H1 * N_IN);
+    assert.equal(c.net.b1.length, H1);
+    assert.equal(c.net.w2.length, H2 * H1);
+    assert.equal(c.net.b2.length, H2);
+    assert.equal(c.net.w3.length, H2);
+    assert.ok(c.net.w1.every(Number.isFinite) && c.net.w2.every(Number.isFinite));
   }
   assert.ok(model.meta.seed !== undefined && model.meta.games > 0 && model.meta.commit);
+  assert.equal(model.meta.hidden2, model.checkpoints[0].net.H2);
   const last = model.checkpoints[model.checkpoints.length - 1];
-  const rate = await match(nnPlayer(last.net, 1), randomMover, 20, 61);
-  assert.ok(rate >= 0.8, `vs random: ${rate}`);
+  assert.ok((await match(nnPlayer(last.net, 1), randomMover, 20, 61)) >= 0.8, "vs random");
+  assert.ok((await match(nnPlayer(last.net, 2), samplePlayer("AI3"), 20, 62)) >= 0.7, "vs Lv.3");
 });
 
 test("mcts: 打てる手がない局面では -1（例外にしない）", () => {

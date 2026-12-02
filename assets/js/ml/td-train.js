@@ -11,72 +11,55 @@
 //   { init(rng), valueFn(盤, 手番), makeSample(盤, 手番, y), train(samples, lr), toJSON() }
 import { engine } from "../game.js";
 import { mulberry32 } from "../engine/prng.js";
-import { createNet, createAdam, trainBatch, activeInputs, valueOf, moveValuesWith, netToJSON, N_CELLS } from "./mlp.js";
 import * as edge from "./edge-model.js";
-import * as nn2 from "./mlp2.js";
+import * as nn from "./mlp.js";
 
 export const DEFAULTS = {
   hidden: 64,
+  hidden2: 32, // 2つめの中間層（0なら、なし）
+  augment: 4, // 1つの局面から作る、回した盤の数（1〜8）
   gamesPerIter: 100,
   stepsPerIter: 60,
   batch: 128,
   bufferMax: 80000,
-  exactEmpties: 8,
+  exactEmpties: 12,
   openingRandomPlies: 2,
-  playDepth: 1, // 自己対戦で、何手先まで読むか（1：打った直後の局面を、評価するだけ）
+  playDepth: 2, // 自己対戦で、何手先まで読むか（1：打った直後の局面を、評価するだけ）
   epsilon0: 0.15,
   epsilon1: 0.03,
   lr0: 0.003,
   lr1: 0.0005,
 };
 
-// ニューラルネットワーク（72 → 中間 → 1）
-export function mlpLearner(hidden = DEFAULTS.hidden) {
-  let net = null;
-  let adam = null;
-  return {
-    kind: "mlp",
-    init(rng) {
-      net = createNet(hidden, rng);
-      adam = createAdam(net);
-    },
-    valueFn: (b, t) => valueOf(net, b, t),
-    makeSample(board, turn, y) {
-      const active = new Int32Array(N_CELLS);
-      return { active, n: activeInputs(board, turn, active), y };
-    },
-    train: (samples, lr) => trainBatch(net, adam, samples, lr),
-    toJSON: () => netToJSON(net),
-  };
-}
-
-// ニューラルネットワーク第2版（盤面＋打てる場所＋進み具合 → 中間層1〜2つ）。
+// ニューラルネットワーク（盤面＋打てる場所＋進み具合 → 中間層1〜2つ）。
 //   augment：1つの局面から作る、回した盤の数（1〜8。1は、回さない）
-export function mlp2Learner({ hidden = 64, hidden2 = 32, augment = 1 } = {}) {
+export function mlpLearner({ hidden = 64, hidden2 = 32, augment = 1 } = {}) {
   let net = null;
   let adam = null;
   let rng = null;
   return {
-    kind: "mlp2",
+    kind: "mlp",
     init(r) {
       rng = r;
-      net = nn2.createNet(hidden, hidden2, r);
-      adam = nn2.createAdam(net);
+      net = nn.createNet(hidden, hidden2, r);
+      adam = nn.createAdam(net);
     },
-    valueFn: (b, t) => nn2.valueOf(net, b, t),
+    valueFn: (b, t) => nn.valueOf(net, b, t),
     makeSample(board, turn, y) {
       const out = [];
       // 回し方を、乱数で、重ならないように選ぶ（augment が1のときは、回さない）
       const order = [0, 1, 2, 3, 4, 5, 6, 7];
       if (augment > 1) for (let i = 7; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      const base = new Int32Array(nn.MAX_ACTIVE);
+      const nb = nn.activeInputs(board, turn, base, 0);
       for (let k = 0; k < augment; k++) {
-        const active = new Int32Array(nn2.MAX_ACTIVE);
-        out.push({ active, n: nn2.activeInputs(board, turn, active, order[k]), y });
+        const active = new Int32Array(nn.MAX_ACTIVE);
+        out.push({ active, n: nn.permuteActive(base, nb, order[k], active), y });
       }
       return out;
     },
-    train: (samples, lr) => nn2.trainBatch(net, adam, samples, lr),
-    toJSON: () => nn2.netToJSON(net),
+    train: (samples, lr) => nn.trainBatch(net, adam, samples, lr),
+    toJSON: () => nn.netToJSON(net),
   };
 }
 
@@ -103,7 +86,7 @@ export function edgeLearner(kind = "edge") {
 // 価値がいちばん高い手（同じ価値の中から、乱数で選ぶ。学習の最初は、全部同じ価値なので、偏らないように）
 function pickGreedy(learner, board, turn, rng, depth = 1) {
   const moves = engine.legalMoves(board, turn);
-  const vals = moveValuesWith(learner.valueFn, board, turn, depth);
+  const vals = nn.moveValuesWith(learner.valueFn, board, turn, depth);
   let best = -Infinity;
   for (const v of vals) if (v > best) best = v;
   const ties = [];
@@ -134,7 +117,7 @@ function selfPlayGame(learner, rng, eps, openingRandomPlies, depth = 1) {
 //   timeBudgetMs: 時間の上限（超えたら、そこで止めて、最後の保存をする）
 export async function trainSelfPlay({ seed = 1, iterations = 100, checkpoints = [], onCheckpoint = () => {}, onIter = () => {}, timeBudgetMs = Infinity, isCancelled = () => false, learner = null, ...config }) {
   const cfg = { ...DEFAULTS, ...config };
-  const L = learner || mlpLearner(cfg.hidden);
+  const L = learner || mlpLearner({ hidden: cfg.hidden, hidden2: cfg.hidden2, augment: cfg.augment });
   const rng = mulberry32(seed);
   L.init(rng);
   const cps = new Set(checkpoints);

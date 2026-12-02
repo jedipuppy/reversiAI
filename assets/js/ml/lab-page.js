@@ -21,7 +21,7 @@ function svg(tag, attrs = {}) {
 
 const SAMPLES = SAMPLE_NAMES;
 const labelOf = (n) => (n === "random" ? "ランダム" : sampleLabel(n));
-// 読みの深いサンプル（訓練の相手にすると、1世代に時間がかかる。Lv.5・6 は、1分ほど）
+// 読みの深いサンプル（訓練の相手にすると、1世代に時間がかかる。開発PCで、AI4・AI5 は 10秒ほど、AI6 は 1分ほど）
 const SLOW = ["AI4", "AI5", "AI6"];
 const DEFAULT_TRAIN = ["AI1", "AI2"];
 const DEFAULT_HELD = ["AI3"];
@@ -62,7 +62,7 @@ function validate() {
   const warn = $("lab-warn");
   const slow = tr.some((n) => SLOW.includes(n));
   warn.hidden = !msg && !slow;
-  warn.textContent = msg || `${SLOW.map(sampleName).join("・")}が訓練の相手にいると、1世代に、10秒〜1分ほど、かかります（読みの深いAIなので）。世代の数や、1世代の対局数を、減らすのがおすすめです。`;
+  warn.textContent = msg || `${SLOW.map(sampleName).join("・")}が訓練の相手にいると、1世代に時間がかかります（開発用のパソコンで、${sampleName("AI4")}・${sampleName("AI5")}は10秒ほど、${sampleName("AI6")}は1分ほど）。${sampleName("AI6")}は、強すぎて、評価表では1局も勝てないので、学習が進みません。世代の数や、1世代の対局数を、減らすのがおすすめです。`;
   $("lab-start").disabled = running || !!msg;
   $("lab-warn").classList.toggle("tn-warn-soft", !msg && slow);
   return !msg;
@@ -276,7 +276,7 @@ function renderReport(report) {
   renderTable("nn-table", nnNames, report);
   $("nn-games").textContent = String(report.games);
   const nnMeta = report.meta.nn || report.meta;
-  $("nn-note").textContent = `学習：自己対戦 ${nnMeta.games.toLocaleString("ja-JP")}局、種 ${nnMeta.seed}、ネットワークの中間層 ${nnMeta.hidden}個。（枠は、その相手に一番高い得点）`;
+  $("nn-note").textContent = `学習：自己対戦 ${nnMeta.games.toLocaleString("ja-JP")}局、種 ${nnMeta.seed}、ネットワークは、入力152個（盤面・打てる場所・進み具合）→ 中間層 ${nnMeta.hidden}個${nnMeta.hidden2 ? ` → ${nnMeta.hidden2}個` : ""}。NN は、終盤（空き12マス以下）を完全読みで打ちます。（枠は、その相手に一番高い得点）`;
   // いちばん強いネットワークの、読みの深いサンプルへの成績（数字は、報告から作る）
   const nets = nnNames.filter((n) => n.startsWith("NN"));
   const deep = ["AI4", "AI5", "AI6"].filter((o) => report.opponents.includes(o));

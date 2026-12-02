@@ -36,6 +36,7 @@ export async function launch({ width = 1360, height = 900, dsf = 1, port = 9333 
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dsf, mobile: false });
   const api = {
     send,
+    proc, dir, // 閉じ方が詰まったときに、呼び出し側で止められるように（Windows では、起動したプロセスと本体が別になることがある）
     async goto(url) { await send("Page.navigate", { url }); await sleep(1200); },
     async js(expr) {
       const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });

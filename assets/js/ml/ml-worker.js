@@ -2,7 +2,7 @@
 // 生徒のコードは動かさない（ai-worker.js とは別）。通信の形は ai-worker.js と同じ：
 //   受け取る { id, req: { kind: "ml", name: "MCTS400" | "NN1000d2" | "EG300d2", board（長さ36）, turn, seed } }
 //   返す     { id, ok: true, move: [row, col], scores: null } か、{ id, ok: false, kind, message }
-// ネットワークのデータ（約240KB）・辺のモデルのデータ（約40KB）は、その名前が来たときに、はじめて読み込む。
+// ネットワークのデータ（約520KB）・辺のモデルのデータ（約40KB）は、その名前が来たときに、はじめて読み込む。
 import { mlChoose } from "./ml-players.js";
 
 
@@ -10,7 +10,7 @@ const models = {}; // { checkpoints（ネットワーク）, edge（辺のモデ
 const isNet = (name) => name.startsWith("NN");
 const isEdge = (name) => name.startsWith("EG") || name.startsWith("PS");
 async function loadModels(name) {
-  if (isNet(name) && !models.checkpoints) models.checkpoints = (await import("../../models/nn-v1.js")).default.checkpoints;
+  if (isNet(name) && !models.checkpoints) models.checkpoints = (await import("../../models/nn-v2.js")).default.checkpoints;
   if (isEdge(name) && !models.edge) models.edge = (await import("../../models/edge-v1.js")).default.models;
   return models;
 }
@@ -32,7 +32,7 @@ self.onmessage = async (e) => {
   }
 };
 
-// ネットワークを使うときは、データ（約240KB）を、読み込んでから「準備できた」を知らせる（最初の1手の制限時間に、読み込みが入らないように）。
+// ネットワークを使うときは、データ（約520KB）を、読み込んでから「準備できた」を知らせる（最初の1手の制限時間に、読み込みが入らないように）。
 // ネットワーク・辺のモデルを使う Worker は、URL に「?model=nn」「?model=edge」が付く（player.js の mlWorkerUrl）。
 (async () => {
   try {

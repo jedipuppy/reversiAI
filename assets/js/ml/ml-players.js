@@ -35,8 +35,13 @@ export function edgeChoose(model, board, turn, depth) {
   return moves[bi];
 }
 
-// ネットで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）
+// ネットワークが、終盤を完全読みに切りかえる、空きマスの数（これ以下は、評価値ではなく、最後まで読み切る）
+export const NN_EXACT_EMPTIES = 12;
+
+// ネットワークで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）。終盤（空き12以下）は、完全読み。
 export function nnChoose(net, board, turn, depth) {
+  const exact = exactChoose(board, turn, NN_EXACT_EMPTIES);
+  if (exact >= 0) return exact;
   const moves = engine.legalMoves(board, turn);
   const vals = moveValues(net, board, turn, depth);
   let bi = 0;
