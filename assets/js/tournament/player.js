@@ -24,7 +24,8 @@ export const ML_WORKER_URL = new URL("../ml/ml-worker.js", import.meta.url);
 export function mlWorkerUrl(name) {
   const u = new URL(ML_WORKER_URL.href);
   const n = String(name);
-  if (n.startsWith("NN")) u.searchParams.set("model", "nn");
+  if (n.startsWith("NNL")) u.searchParams.set("model", "nnl");
+  else if (n.startsWith("NN")) u.searchParams.set("model", "nn");
   else if (n.startsWith("EG") || n.startsWith("PS")) u.searchParams.set("model", "edge");
   return u;
 }

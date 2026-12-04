@@ -17,7 +17,7 @@
   if (location.pathname.endsWith("lab.html")) {
     const waitIdle = async (ms) => { const t0 = performance.now(); await sleep(300); while (performance.now() - t0 < ms && $("lab-stop").disabled === false) await sleep(100); };
     // 1) 成績表
-    rec("report-table", document.querySelectorAll("#nn-table tr").length === 16 && document.querySelectorAll("#edge-table tr").length === 13, document.querySelectorAll("#nn-table tr").length + " / " + document.querySelectorAll("#edge-table tr").length);
+    rec("report-table", document.querySelectorAll("#nn-table tr").length === 19 && document.querySelectorAll("#edge-table tr").length === 13, document.querySelectorAll("#nn-table tr").length + " / " + document.querySelectorAll("#edge-table tr").length);
     // 辺のパターン：同梱の結果が出る。スライダーで変わる。ここで学習すると、結果が変わる（約10秒）
     const egRows = () => document.querySelectorAll("#eg-best .eg-row").length;
     rec("edge-bundled-shown", egRows() === 8 && document.querySelectorAll("#eg-worst .eg-row").length === 8 && /学習300回/.test($("eg-label").textContent), $("eg-label").textContent);
@@ -71,19 +71,19 @@
     $("clear-entries").click();
     for (const n of ["AI1", "AI2", "AI3", "AI4", "AI5", "AI6"]) { $("sample-" + n).checked = false; $("sample-" + n).dispatchEvent(new Event("change")); }
     $("sample-AI1").checked = true; $("sample-AI1").dispatchEvent(new Event("change"));
-    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2", "EG300d2"]) { $("ml-" + n).checked = true; $("ml-" + n).dispatchEvent(new Event("change")); }
-    rec("ml-entries-listed", $("entry-list").textContent.includes("機械学習") && document.querySelectorAll("#entry-list .tn-entry").length === 6, $("entry-list").textContent);
+    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN600d2", "NNL6", "EG300d2"]) { $("ml-" + n).checked = true; $("ml-" + n).dispatchEvent(new Event("change")); }
+    rec("ml-entries-listed", $("entry-list").textContent.includes("機械学習") && document.querySelectorAll("#entry-list .tn-entry").length === 7, $("entry-list").textContent);
     $("s-seed").value = "5"; $("s-rounds").value = "2"; $("s-limit").value = "3000";
     const t0 = performance.now();
     $("start").click(); await waitDone(120000);
     const secs = (performance.now() - t0) / 1000;
     const text = document.body.innerText;
-    rec("tournament-finishes", !$("start").disabled && /MCTS（1600回）/.test(text) && /NN（学習1000回）/.test(text), `secs=${secs}`);
+    rec("tournament-finishes", !$("start").disabled && /MCTS（1600回）/.test(text) && /NN（学習600回）/.test(text) && /NN（Lv.6の対局から学習・6手読み）/.test(text), `secs=${secs}`);
     const noFail = !/失格|タイムアウト|エラー/.test($("games") ? $("games").innerText : "");
     rec("no-failures", noFail);
     rec("workers-all-terminated", w.created > 0 && w.created === w.terminated, JSON.stringify(w));
-    rec("nn-worker-preloads", w.urls.some((u) => u.includes("ml-worker.js?model=nn")) && w.urls.some((u) => u.includes("ml-worker.js?model=edge")) && w.urls.some((u) => u.includes("ml-worker.js") && !u.includes("model=")), JSON.stringify(w.urls.map((u) => u.split("/").pop())));
-    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN1000d2", "EG300d2"]) { $("ml-" + n).checked = false; $("ml-" + n).dispatchEvent(new Event("change")); }
+    rec("nn-worker-preloads", w.urls.some((u) => u.includes("ml-worker.js?model=nn&") || u.endsWith("ml-worker.js?model=nn")) && w.urls.some((u) => u.includes("ml-worker.js?model=nnl")) && w.urls.some((u) => u.includes("ml-worker.js?model=edge")) && w.urls.some((u) => u.includes("ml-worker.js") && !u.includes("model=")), JSON.stringify(w.urls.map((u) => u.split("/").pop())));
+    for (const n of ["MCTS100", "MCTS1600", "NN100d2", "NN600d2", "NNL6", "EG300d2"]) { $("ml-" + n).checked = false; $("ml-" + n).dispatchEvent(new Event("change")); }
   }
   rec("no-page-errors", errors.length === 0, errors.join(" | "));
   const failed = Object.entries(checks).filter(([, c]) => !c.ok).map(([k]) => k);

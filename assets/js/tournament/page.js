@@ -21,7 +21,8 @@ const ML_ENTRIES = [
   { mlName: "MCTS400", label: "MCTS（400回）" },
   { mlName: "MCTS1600", label: "MCTS（1600回）" },
   { mlName: "NN100d2", label: "NN（学習100回）" },
-  { mlName: "NN1000d2", label: "NN（学習1000回）" },
+  { mlName: "NN600d2", label: "NN（学習600回）" },
+  { mlName: "NNL6", label: "NN（Lv.6の対局から学習・6手読み）" },
   { mlName: "EG300d2", label: "辺の学習（学習300回）" },
 ];
 const ENTRIES_KEY = "kaduo.reversiAI.v2.tournamentEntries";

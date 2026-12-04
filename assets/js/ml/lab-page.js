@@ -236,7 +236,9 @@ function onWorker(m) {
 
 // ---------------------------------------------------------------- 成績表（ネットワーク・MCTS・辺のモデル）
 const rowLabel = (n) => {
-  let m = /^NN(\d+)d(\d)$/.exec(n);
+  let m = /^NNL(\d)$/.exec(n);
+  if (m) return `NN（Lv.6の対局から学習）${m[1]}手読み`;
+  m = /^NN(\d+)d(\d)$/.exec(n);
   if (m) return m[1] === "0" ? `NN 学習前（d${m[2]}）` : `NN 学習${m[1]}回（d${m[2]}）`;
   m = /^MCTS(\d+)$/.exec(n);
   if (m) return `MCTS ${m[1]}回`;
@@ -276,7 +278,7 @@ function renderReport(report) {
   renderTable("nn-table", nnNames, report);
   $("nn-games").textContent = String(report.games);
   const nnMeta = report.meta.nn || report.meta;
-  $("nn-note").textContent = `学習：自己対戦 ${nnMeta.games.toLocaleString("ja-JP")}局、種 ${nnMeta.seed}、ネットワークは、入力152個（盤面・打てる場所・進み具合）→ 中間層 ${nnMeta.hidden}個${nnMeta.hidden2 ? ` → ${nnMeta.hidden2}個` : ""}。NN は、終盤（空き12マス以下）を完全読みで打ちます。（枠は、その相手に一番高い得点）`;
+  $("nn-note").textContent = `学習：自己対戦 ${nnMeta.games.toLocaleString("ja-JP")}局、種 ${nnMeta.seed}、ネットワークは、入力152個（盤面・打てる場所・進み具合）→ 中間層 ${nnMeta.hidden}個${nnMeta.hidden2 ? ` → ${nnMeta.hidden2}個` : ""}。NN は、終盤（空き14マス以下）を完全読みで打ちます。（枠は、その相手に一番高い得点）`;
   // いちばん強いネットワークの、読みの深いサンプルへの成績（数字は、報告から作る）
   const nets = nnNames.filter((n) => n.startsWith("NN"));
   const deep = ["AI4", "AI5", "AI6"].filter((o) => report.opponents.includes(o));
@@ -284,6 +286,12 @@ function renderReport(report) {
     const score = (n) => deep.reduce((acc, o) => acc + report.results[n][o], 0) / deep.length;
     const top = nets.reduce((x, y) => (score(y) > score(x) ? y : x));
     $("nn-summary").textContent = `いちばん強いもの（${rowLabel(top)}）の得点の割合は、` + deep.map((o) => `${labelOf(o)}に ${report.results[top][o].toFixed(2)}`).join("、") + "です。";
+  }
+  // Lv.6の対局から学んだネットワークの成績（数字は、報告から作る）
+  const nnl = report.results.NNL6;
+  if (nnl && $("nnl-summary")) {
+    const rel = (o) => (report.opponents.includes(o) ? `${labelOf(o)}に ${nnl[o].toFixed(2)}` : "");
+    $("nnl-summary").textContent = `6手読みの成績：${["AI4", "AI5", "AI6"].map(rel).filter(Boolean).join("、")}。` + (nnl.AI6 > 0.5 ? `${sampleName("AI6")}に、勝ち越しています。` : "");
   }
   if (edgeNames.length) {
     renderTable("edge-table", edgeNames, report);

@@ -8,6 +8,7 @@ import { hash32, makeOpening } from "../assets/js/tournament/schedule.js";
 import { mctsPlayer, nnPlayer, edgePlayer, samplePlayer, randomPlayer } from "../assets/js/ml/ml-players.js";
 import { SAMPLE_NAMES } from "../assets/js/engine/samples.js";
 import model from "../assets/models/nn-v2.js";
+import distilled from "../assets/models/nn-v3.js";
 import edgeModel from "../assets/models/edge-v1.js";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith("--") ? [...acc, [a.slice(2), arr[i + 1]]] : acc), []));
@@ -24,7 +25,7 @@ if (args.merge) {
   const prev = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : { games, opponents: allOpponents.map((o) => o.id), results: {} };
   prev.games = games;
   prev.opponents = allOpponents.map((o) => o.id);
-  prev.meta = { nn: model.meta, edge: edgeModel.meta };
+  prev.meta = { nn: model.meta, nnl: distilled.meta, edge: edgeModel.meta };
   if (!oppOnly && only === "all") prev.results = {}; // 全部を測り直したときは、古い行を残さない
   for (let k = 0; k < Number(args.merge); k++) {
     const part = JSON.parse(readFileSync(`${out}.part${k}`, "utf8"));
@@ -32,8 +33,8 @@ if (args.merge) {
   }
   // 表の行の並び：NN → 辺なし（PS）→ 辺あり（EG）→ MCTS。それぞれ、学習の回数・読みの深さの順
   const key = (name) => {
-    const m = /^(NN|PS|EG|MCTS)(\d+)(?:d(\d))?$/.exec(name);
-    return m ? [["NN", "PS", "EG", "MCTS"].indexOf(m[1]), Number(m[2]), Number(m[3] || 0)] : [9, 0, 0];
+    const m = /^(NNL|NN|PS|EG|MCTS)(\d+)(?:d(\d))?$/.exec(name);
+    return m ? [["NN", "NNL", "PS", "EG", "MCTS"].indexOf(m[1]), Number(m[2]), Number(m[3] || 0)] : [9, 0, 0];
   };
   prev.results = Object.fromEntries(Object.entries(prev.results).sort(([a], [b]) => {
     const x = key(a);
@@ -61,6 +62,10 @@ const candidates = [];
 if (only === "all" || only === "nn") {
   for (const cp of model.checkpoints) for (const depth of [1, 2]) candidates.push({ name: `NN${cp.iter}d${depth}`, player: nnPlayer(cp.net, depth, `NN${cp.iter}d${depth}`), cp: cp.iter, depth });
 }
+if (only === "all" || only === "nn") {
+  // 強いAI（Lv.6）の対局から学んだネットワーク。読む手数ごとに
+  for (const depth of [2, 4, 6]) candidates.push({ name: `NNL${depth}`, player: nnPlayer(distilled.net, depth, `NNL${depth}`) });
+}
 if (only === "all" || only === "edge") {
   // 辺のパターンを覚えたモデル（EG）と、覚えないモデル（PS）。同じ条件で学習したもの（比べるため）
   for (const [prefix, kind] of [["PS", "pos"], ["EG", "edge"]]) {
@@ -73,7 +78,7 @@ if (only === "all" || only === "mcts") {
   for (const it of [100, 400, 1600]) candidates.push({ name: `MCTS${it}`, player: mctsPlayer(it) });
 }
 
-let report = { games, opponents: allOpponents.map((o) => o.id), meta: { nn: model.meta, edge: edgeModel.meta }, results: {} };
+let report = { games, opponents: allOpponents.map((o) => o.id), meta: { nn: model.meta, nnl: distilled.meta, edge: edgeModel.meta }, results: {} };
 // 一部だけ測るとき（--only）は、いまの報告（同じ対局数・同じ相手のもの）に、測った行だけを、入れ替える
 if ((only !== "all" || oppOnly) && existsSync(out)) {
   const prev = JSON.parse(readFileSync(out, "utf8"));

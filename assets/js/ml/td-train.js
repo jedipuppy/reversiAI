@@ -17,6 +17,7 @@ import * as nn from "./mlp.js";
 export const DEFAULTS = {
   hidden: 64,
   hidden2: 32, // 2つめの中間層（0なら、なし）
+  hidden3: 0, // 3つめの中間層（0なら、なし）
   augment: 4, // 1つの局面から作る、回した盤の数（1〜8）
   gamesPerIter: 100,
   stepsPerIter: 60,
@@ -33,7 +34,7 @@ export const DEFAULTS = {
 
 // ニューラルネットワーク（盤面＋打てる場所＋進み具合 → 中間層1〜2つ）。
 //   augment：1つの局面から作る、回した盤の数（1〜8。1は、回さない）
-export function mlpLearner({ hidden = 64, hidden2 = 32, augment = 1 } = {}) {
+export function mlpLearner({ hidden = 64, hidden2 = 32, hidden3 = 0, augment = 1 } = {}) {
   let net = null;
   let adam = null;
   let rng = null;
@@ -41,7 +42,7 @@ export function mlpLearner({ hidden = 64, hidden2 = 32, augment = 1 } = {}) {
     kind: "mlp",
     init(r) {
       rng = r;
-      net = nn.createNet(hidden, hidden2, r);
+      net = nn.createNet(hidden, hidden2, r, hidden3);
       adam = nn.createAdam(net);
     },
     valueFn: (b, t) => nn.valueOf(net, b, t),
@@ -117,7 +118,7 @@ function selfPlayGame(learner, rng, eps, openingRandomPlies, depth = 1) {
 //   timeBudgetMs: 時間の上限（超えたら、そこで止めて、最後の保存をする）
 export async function trainSelfPlay({ seed = 1, iterations = 100, checkpoints = [], onCheckpoint = () => {}, onIter = () => {}, timeBudgetMs = Infinity, isCancelled = () => false, learner = null, ...config }) {
   const cfg = { ...DEFAULTS, ...config };
-  const L = learner || mlpLearner({ hidden: cfg.hidden, hidden2: cfg.hidden2, augment: cfg.augment });
+  const L = learner || mlpLearner({ hidden: cfg.hidden, hidden2: cfg.hidden2, hidden3: cfg.hidden3, augment: cfg.augment });
   const rng = mulberry32(seed);
   L.init(rng);
   const cps = new Set(checkpoints);

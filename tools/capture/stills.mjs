@@ -95,7 +95,7 @@ await b.goto(`${BASE}/tournament.html`);
 await b.js(`(async()=>{
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await sleep(500);
-  for (const id of ['ml-MCTS400','ml-NN1000d2']) { const c=document.getElementById(id); c.checked=true; c.dispatchEvent(new Event('change')); }
+  for (const id of ['ml-MCTS400','ml-NN600d2']) { const c=document.getElementById(id); c.checked=true; c.dispatchEvent(new Event('change')); }
   const mine=document.getElementById('use-mine'); if(mine.checked){mine.checked=false; mine.dispatchEvent(new Event('change'));}
   document.getElementById('s-rounds').value='6';
   document.getElementById('start').click();

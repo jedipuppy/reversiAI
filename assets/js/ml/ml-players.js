@@ -4,7 +4,7 @@ import { engine } from "../game.js";
 import { mulberry32 } from "../engine/prng.js";
 import { mctsChoose } from "./mcts.js";
 import { tableChoose } from "./table-ai.js";
-import { netFromJSON, moveValues, moveValuesWith } from "./mlp.js";
+import { netFromJSON, moveValuesWith, valueOf as netValue, searchMove } from "./mlp.js";
 import { modelFromJSON as edgeFromJSON, valueOf as edgeValueOf } from "./edge-model.js";
 import { runAI } from "../ai-core.js";
 
@@ -20,7 +20,9 @@ export function exactChoose(board, turn, maxEmpties) {
   for (let i = 0; i < moves.length; i++) {
     const child = board.slice();
     engine.applyMove(child, moves[i], turn);
-    const v = turn * engine.solve(child, engine.nextTurn(child, turn).turn);
+    const next = engine.nextTurn(child, turn).turn;
+    // 2手め以降は、「いまの最善より、よいか」だけが分かる窓で読む（そのほうが速い。選ぶ手は、同じ）
+    const v = i === 0 ? turn * engine.solve(child, next) : turn * (turn === 1 ? engine.solve(child, next, bv, 36) : engine.solve(child, next, -36, -bv));
     if (v > bv) { bv = v; bi = i; }
   }
   return moves[bi];
@@ -36,17 +38,13 @@ export function edgeChoose(model, board, turn, depth) {
 }
 
 // ネットワークが、終盤を完全読みに切りかえる、空きマスの数（これ以下は、評価値ではなく、最後まで読み切る）
-export const NN_EXACT_EMPTIES = 12;
+export const NN_EXACT_EMPTIES = 14;
 
 // ネットワークで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）。終盤（空き12以下）は、完全読み。
 export function nnChoose(net, board, turn, depth) {
   const exact = exactChoose(board, turn, NN_EXACT_EMPTIES);
   if (exact >= 0) return exact;
-  const moves = engine.legalMoves(board, turn);
-  const vals = moveValues(net, board, turn, depth);
-  let bi = 0;
-  for (let i = 1; i < vals.length; i++) if (vals[i] > vals[bi] + 1e-12) bi = i;
-  return moves[bi];
+  return searchMove((b, t) => netValue(net, b, t), board, turn, depth);
 }
 
 const wrap = (id, fn) => ({ id, chooseMove: async (ctx) => ({ ok: true, idx: fn(ctx) }) });
@@ -85,7 +83,7 @@ export const edgePlayer = (modelJson, depth, id) => {
   return wrap(id || `EG-d${depth}`, ({ board, turn }) => edgeChoose(model, board, turn, depth));
 };
 
-// 名前（"MCTS400"、"NN150d2"、"EG300d2"（辺のパターン）、"PS300d2"（辺なし））から、手を選ぶ。
+// 名前（"MCTS400"、"NN150d2"（自己対戦のネットワーク）、"NNL6"（Lv.6の対局から学んだネットワーク、6手読み）、"EG300d2"（辺のパターン）、"PS300d2"（辺なし））から、手を選ぶ。
 //   models = { checkpoints: [{ iter, net }]（ネットワーク）、edge: { edge: { checkpoints: [{ iter, model }] }, pos: { ... } }（辺のモデル）}
 //   戻り値：マス番号。名前が分からなければ、-1。
 const netCache = new WeakMap();
@@ -93,8 +91,17 @@ const edgeCache = new WeakMap();
 export function mlChoose(name, board, turn, seed, models) {
   let m = /^MCTS(\d+)$/.exec(name);
   if (m) return mctsChoose(board, turn, { iterations: Number(m[1]), rng: mulberry32(seed) });
-  m = /^NN(\d+)d([12])$/.exec(name);
-  if (m && models) {
+  m = /^NNL([1-9])$/.exec(name); // 強いAI（Lv.6）の対局から学んだネットワーク。数字は、読む手数
+  if (m && models && models.distilled) {
+    let net = netCache.get(models.distilled);
+    if (!net) {
+      net = netFromJSON(models.distilled);
+      netCache.set(models.distilled, net);
+    }
+    return nnChoose(net, board, turn, Number(m[1]));
+  }
+  m = /^NN(\d+)d([1-9])$/.exec(name);
+  if (m && models && models.checkpoints) {
     const cp = models.checkpoints.find((c) => c.iter === Number(m[1]));
     if (!cp) return -1;
     let net = netCache.get(cp);

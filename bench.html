@@ -130,7 +130,7 @@
           if (p) mlPositions.push(p);
         }
         let worstMl = 0;
-        for (const name of ["MCTS100", "MCTS400", "MCTS1600", "NN1000d2", "EG300d2"]) {
+        for (const name of ["MCTS100", "MCTS400", "MCTS1600", "NN600d2", "NNL6", "EG300d2"]) {
           const times = [];
           const mlRunner = new AIRunner({ timeoutMs: 60000, workerUrl: mlWorkerUrl(name) });
           for (const p of mlPositions) {

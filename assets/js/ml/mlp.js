@@ -62,10 +62,13 @@ export function permuteActive(base, n, sym, out) {
 }
 
 // ---- ネットワーク ----
-export function createNet(hidden1, hidden2, rng) {
+// 構造：入力152個 →（0か1の入力なので、足し算だけ）中間層1（H1個）→ 中間層2（H2個、0ならなし）→ 中間層3（H3個、0ならなし）→ 出力1個（tanh）。
+//   中間層は、すべて ReLU。入りの数字（w1・w2・wm）と、足す数字（b1・b2・bm）、出力の数字（w3・b3）。
+export function createNet(hidden1, hidden2, rng, hidden3 = 0) {
   const H1 = hidden1;
   const H2 = hidden2;
-  const net = { H1, H2, w1: new Float64Array(H1 * N_IN), b1: new Float64Array(H1) };
+  const H3 = hidden2 > 0 ? hidden3 : 0;
+  const net = { H1, H2, H3, w1: new Float64Array(H1 * N_IN), b1: new Float64Array(H1) };
   const s1 = Math.sqrt(2 / 24) * 1.7;
   for (let i = 0; i < net.w1.length; i++) net.w1[i] = (rng() * 2 - 1) * s1;
   if (H2 > 0) {
@@ -74,7 +77,13 @@ export function createNet(hidden1, hidden2, rng) {
     const s2 = Math.sqrt(2 / H1) * 1.7;
     for (let i = 0; i < net.w2.length; i++) net.w2[i] = (rng() * 2 - 1) * s2;
   }
-  const last = H2 > 0 ? H2 : H1;
+  if (H3 > 0) {
+    net.wm = new Float64Array(H3 * H2);
+    net.bm = new Float64Array(H3);
+    const sm = Math.sqrt(2 / H2) * 1.7;
+    for (let i = 0; i < net.wm.length; i++) net.wm[i] = (rng() * 2 - 1) * sm;
+  }
+  const last = H3 > 0 ? H3 : H2 > 0 ? H2 : H1;
   net.w3 = new Float64Array(last);
   const s3 = Math.sqrt(1 / last) * 1.7;
   for (let i = 0; i < last; i++) net.w3[i] = (rng() * 2 - 1) * s3;
@@ -82,32 +91,45 @@ export function createNet(hidden1, hidden2, rng) {
   return net;
 }
 
-const scratch1 = new Float64Array(1024);
-const scratch2 = new Float64Array(1024);
+// 中間層1のあとの、全結合の層の一覧（速く動かすため、ネットごとに、1度だけ作って、覚えておく）
+function denseLayers(net) {
+  if (net._dense) return net._dense;
+  const L = [];
+  if (net.H2 > 0) L.push({ W: net.w2, b: net.b2, nin: net.H1, nout: net.H2, wName: "w2", bName: "b2" });
+  if (net.H3 > 0) L.push({ W: net.wm, b: net.bm, nin: net.H2, nout: net.H3, wName: "wm", bName: "bm" });
+  Object.defineProperty(net, "_dense", { value: L, enumerable: false });
+  return L;
+}
+
+const scratchH = [new Float64Array(1024), new Float64Array(1024), new Float64Array(1024)];
 const scratchActive = new Int32Array(MAX_ACTIVE);
 
-// 順伝播。active は、1になる入力の番号（n 個）。h1・h2 に、中間の値を書く。出力（-1〜+1）を返す。
-export function forward(net, active, n, h1 = scratch1, h2 = scratch2) {
-  const { H1, H2 } = net;
+// 順伝播。active は、1になる入力の番号（n 個）。hs[0]・hs[1]・hs[2] に、各層の値を書く。出力（-1〜+1）を返す。
+export function forward(net, active, n, hs = scratchH) {
+  const H1 = net.H1;
+  const h1 = hs[0];
   for (let j = 0; j < H1; j++) {
     let a = net.b1[j];
     const base = j * N_IN;
     for (let k = 0; k < n; k++) a += net.w1[base + active[k]];
     h1[j] = a > 0 ? a : 0;
   }
-  let sum = net.b3[0];
-  if (H2 > 0) {
-    for (let k = 0; k < H2; k++) {
-      let a = net.b2[k];
-      const base = k * H1;
-      for (let j = 0; j < H1; j++) a += net.w2[base + j] * h1[j];
-      const hk = a > 0 ? a : 0;
-      h2[k] = hk;
-      sum += net.w3[k] * hk;
+  const L = denseLayers(net);
+  for (let li = 0; li < L.length; li++) {
+    const { W, b, nin, nout } = L[li];
+    const prev = hs[li];
+    const cur = hs[li + 1];
+    for (let k = 0; k < nout; k++) {
+      let a = b[k];
+      const base = k * nin;
+      for (let j = 0; j < nin; j++) a += W[base + j] * prev[j];
+      cur[k] = a > 0 ? a : 0;
     }
-  } else {
-    for (let j = 0; j < H1; j++) sum += net.w3[j] * h1[j];
   }
+  const last = hs[L.length];
+  const nLast = L.length ? L[L.length - 1].nout : H1;
+  let sum = net.b3[0];
+  for (let k = 0; k < nLast; k++) sum += net.w3[k] * last[k];
   return Math.tanh(sum);
 }
 
@@ -117,7 +139,7 @@ export function valueOf(net, board, turn) {
 }
 
 // ---- 学習 ----
-const PARAM_NAMES = ["w1", "b1", "w2", "b2", "w3", "b3"];
+const PARAM_NAMES = ["w1", "b1", "w2", "b2", "wm", "bm", "w3", "b3"];
 export function createAdam(net) {
   const m = {};
   const v = {};
@@ -126,45 +148,50 @@ export function createAdam(net) {
 }
 
 export function trainBatch(net, adam, samples, lr = 0.003, b1c = 0.9, b2c = 0.999, eps = 1e-8) {
-  const { H1, H2 } = net;
+  const H1 = net.H1;
+  const L = denseLayers(net);
   const g = {};
   for (const k of PARAM_NAMES) if (net[k]) g[k] = new Float64Array(net[k].length);
-  const h1 = new Float64Array(H1);
-  const h2 = new Float64Array(H2);
-  const d1 = new Float64Array(H1);
-  const d2 = new Float64Array(H2);
+  const hs = [new Float64Array(H1), ...L.map((l) => new Float64Array(l.nout))];
+  const ds = [new Float64Array(H1), ...L.map((l) => new Float64Array(l.nout))]; // 各層の、出力に対する微分
+  const nLast = L.length ? L[L.length - 1].nout : H1;
   let loss = 0;
   const B = samples.length;
   for (const s of samples) {
-    const v = forward(net, s.active, s.n, h1, h2);
+    const v = forward(net, s.active, s.n, hs);
     const err = v - s.y;
     loss += err * err;
     const dv = (2 * err * (1 - v * v)) / B;
     g.b3[0] += dv;
-    if (H2 > 0) {
-      for (let k = 0; k < H2; k++) {
-        g.w3[k] += dv * h2[k];
-        d2[k] = h2[k] > 0 ? dv * net.w3[k] : 0;
-      }
-      d1.fill(0);
-      for (let k = 0; k < H2; k++) {
-        const dk = d2[k];
+    const last = hs[L.length];
+    const dLast = ds[L.length];
+    for (let k = 0; k < nLast; k++) {
+      g.w3[k] += dv * last[k];
+      dLast[k] = last[k] > 0 ? dv * net.w3[k] : 0;
+    }
+    // 後ろの層から、前の層へ
+    for (let li = L.length - 1; li >= 0; li--) {
+      const { W, nin, nout, wName, bName } = L[li];
+      const prev = hs[li];
+      const dPrev = ds[li];
+      const dCur = ds[li + 1];
+      dPrev.fill(0);
+      for (let k = 0; k < nout; k++) {
+        const dk = dCur[k];
         if (dk === 0) continue;
-        g.b2[k] += dk;
-        const base = k * H1;
-        for (let j = 0; j < H1; j++) {
-          g.w2[base + j] += dk * h1[j];
-          d1[j] += dk * net.w2[base + j];
+        g[bName][k] += dk;
+        const base = k * nin;
+        for (let j = 0; j < nin; j++) {
+          g[wName][base + j] += dk * prev[j];
+          dPrev[j] += dk * W[base + j];
         }
       }
-    } else {
-      for (let j = 0; j < H1; j++) {
-        g.w3[j] += dv * h1[j];
-        d1[j] = dv * net.w3[j];
-      }
+      // dPrev は、「前の層の出力」に対する微分。ReLU の外側（0以下）は、止める
+      for (let j = 0; j < nin; j++) if (!(prev[j] > 0)) dPrev[j] = 0;
     }
+    // 中間層1（足し算だけの層）：dLast が中間層1のとき（中間層が1つだけ）は、上で、止めてある
+    const d1 = ds[0];
     for (let j = 0; j < H1; j++) {
-      if (!(h1[j] > 0)) continue;
       const dj = d1[j];
       if (dj === 0) continue;
       g.b1[j] += dj;
@@ -195,11 +222,12 @@ export function trainBatch(net, adam, samples, lr = 0.003, b1c = 0.9, b2c = 0.99
 const r4 = (x) => Math.round(x * 10000) / 10000;
 export function netToJSON(net) {
   const j = { H1: net.H1, H2: net.H2 };
+  if (net.H3 > 0) j.H3 = net.H3;
   for (const k of PARAM_NAMES) if (net[k]) j[k] = Array.from(net[k], r4);
   return j;
 }
 export function netFromJSON(j) {
-  const net = { H1: j.H1, H2: j.H2 };
+  const net = { H1: j.H1, H2: j.H2, H3: j.H3 || 0 };
   for (const k of PARAM_NAMES) if (j[k]) net[k] = Float64Array.from(j[k]);
   return net;
 }
@@ -236,3 +264,57 @@ export function moveValuesWith(valueFn, board, turn, depth = 1) {
   });
 }
 export const moveValues = (net, board, turn, depth = 1) => moveValuesWith((b, t) => valueOf(net, b, t), board, turn, depth);
+
+// ---- 枝刈りつきの読み（深く読むとき用） ----
+// 手を調べる順番（枝刈りがよく効くように）：角 → 辺の中ほど → 内側 → 角のとなり → 角のななめとなり、の順
+const CLASS_TABLE = [[0, 1, 2], [1, 3, 4], [2, 4, 5]];
+const PRIORITY_OF_CLASS = [5, -1, 3, -3, 1, 2];
+const PRIORITY = Array.from({ length: 36 }, (_, i) => {
+  const r = Math.floor(i / 6);
+  const c = i % 6;
+  const a = Math.min(r, 5 - r);
+  const b = Math.min(c, 5 - c);
+  return PRIORITY_OF_CLASS[CLASS_TABLE[Math.min(a, b)][Math.max(a, b)]];
+});
+const byPriority = (a, b) => PRIORITY[b] - PRIORITY[a] || a - b;
+
+// negamax に、アルファ・ベータ法の枝刈りをつけたもの。値は、枝刈りをしない negamax と同じ（窓の中なら）。
+function alphaBeta(valueFn, board, side, depth, alpha, beta) {
+  const moves = engine.legalMoves(board, side);
+  if (moves.length === 0) {
+    if (!engine.hasMove(board, -side)) return (side * engine.diff(board)) / 36;
+    return -alphaBeta(valueFn, board, -side, depth, -beta, -alpha);
+  }
+  if (depth <= 0) return valueFn(board, side);
+  moves.sort(byPriority);
+  let best = -Infinity;
+  for (const m of moves) {
+    const child = board.slice();
+    engine.applyMove(child, m, side);
+    const v = -alphaBeta(valueFn, child, -side, depth - 1, -beta, -alpha);
+    if (v > best) best = v;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+// 最も価値の高い手（マス番号）。同じ価値なら、マス番号の小さいほう（moveValuesWith で選ぶのと、同じ手）。
+// 2手め以降は、いまの最善より、ほんの少し下まで窓を広げて調べる（同じ価値の手を、正確に見分けるため）。
+export function searchMove(valueFn, board, turn, depth) {
+  const moves = engine.legalMoves(board, turn);
+  if (moves.length <= 1) return moves.length ? moves[0] : -1;
+  const EPS = 1e-9;
+  let bestMove = -1;
+  let best = -Infinity;
+  for (const m of [...moves].sort(byPriority)) {
+    const child = board.slice();
+    engine.applyMove(child, m, turn);
+    const v = -alphaBeta(valueFn, child, -turn, depth - 1, -Infinity, -(best - EPS));
+    if (v > best + 1e-12 || (Math.abs(v - best) <= 1e-12 && m < bestMove)) {
+      best = v;
+      bestMove = m;
+    }
+  }
+  return bestMove;
+}
