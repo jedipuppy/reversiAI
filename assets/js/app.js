@@ -29,6 +29,17 @@ const stats = { black: 0, white: 0, draw: 0 };
 let noticeSource = "";
 
 const gameRunner = new AIRunner();
+// 機械学習のNN（Lv.6の対局から学んだネットワーク）。サンプルAI・自分のAIとは、別の Worker で動かす（最初に使うときに作る）。
+const NN_ROLE = "NNL6";
+const NN_LABEL = "NN（機械学習・6手読み）";
+const nnWorkerUrl = new URL("./ml/ml-worker.js", import.meta.url);
+nnWorkerUrl.searchParams.set("model", "nnl"); // 先に、ネットワークのデータを読み込ませる
+let nnRunner = null;
+const runnerFor = (role) => (role === NN_ROLE ? nnRunner || (nnRunner = new AIRunner({ workerUrl: nnWorkerUrl })) : gameRunner);
+function cancelGameRunners() {
+  gameRunner.cancel();
+  if (nnRunner) nnRunner.cancel();
+}
 const analysisRunner = new AIRunner();
 const reviewRunner = new AIRunner({ timeoutMs: 15000 }); // 振り返りの完全読み（1局面ごと）
 
@@ -39,13 +50,14 @@ let block = 0;
 
 const cur = () => positions[cursor];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const roleLabel = (r) => (r === "original" ? "自分のAI" : r.startsWith("AI") ? sampleLabel(r) : "人間");
+const roleLabel = (r) => (r === "original" ? "自分のAI" : r === NN_ROLE ? NN_LABEL : r.startsWith("AI") ? sampleLabel(r) : "人間");
 
 // 黒番・白番・解析の選択肢に、サンプルAIを足す（呼び名は、engine/samples.js の1か所で決まる）
 function fillSampleOptions() {
   for (const name of ["black_role", "white_role"]) {
     const sel = document.Preference[name];
     for (const id of SAMPLE_NAMES) sel.appendChild(new Option(sampleLabel(id), id));
+    sel.appendChild(new Option(NN_LABEL, NN_ROLE));
   }
   const ana = document.Control.ana_role;
   for (const id of SAMPLE_NAMES) ana.appendChild(new Option(sampleLabel(id), id));
@@ -234,7 +246,7 @@ const editorReady = (async () => {
     document.Preference.white_role.value = "0";
     applySettings();
     gen++;
-    gameRunner.cancel();
+    cancelGameRunners();
     thinking = false;
     setNotice("共有リンクのAIを読み込みました。まだ動かしていません。内容を確認してから、「自分のAI」を選んで使ってください。", "share");
   } else if (shared && !shared.ok) {
@@ -437,7 +449,7 @@ function onGameOver(pos) {
 function newGame() {
   clearReview();
   gen++;
-  gameRunner.cancel();
+  cancelGameRunners();
   thinking = false;
   positions = [startPosition()];
   cursor = 0;
@@ -494,8 +506,8 @@ async function requestMove(role, pos, myGen) {
     // 共有リンクのコードを読み込んだときは、黒・白が「人間」に戻される（世代が変わる）。そのコードは動かさない。
     if (myGen !== gen) return null;
   }
-  const req = { kind: role === "original" ? "code" : "sample", name: role, code: role === "original" ? editor.getValue() : undefined, board: Array.from(pos.board), turn: pos.turn, seed: randomSeed() };
-  const res = await gameRunner.run(req);
+  const req = { kind: role === "original" ? "code" : role === NN_ROLE ? "ml" : "sample", name: role, code: role === "original" ? editor.getValue() : undefined, board: Array.from(pos.board), turn: pos.turn, seed: randomSeed() };
+  const res = await runnerFor(role).run(req);
   if (myGen !== gen) return null; // 待っている間に、設定の変更などで対局が変わった。古い結果は捨てる
   if (!res.ok) {
     if (res.kind === "cancelled") return null;
@@ -504,6 +516,7 @@ async function requestMove(role, pos, myGen) {
       return null;
     }
     if (res.kind === "timeout") return fallback(res.message);
+    if (role === NN_ROLE) return fallback(res.message);
     const where = res.line ? `（${res.line}行目のあたり）` : "";
     return fallback(`コードにエラーがあります${where}。${res.message}`);
   }
@@ -549,7 +562,7 @@ canvas.addEventListener("click", (ev) => {
   if (!next) return;
   // 人間が打つ前に、動いていた処理は止める
   gen++;
-  gameRunner.cancel();
+  cancelGameRunners();
   commit(next);
   maybeStartLoop();
 });
@@ -578,7 +591,7 @@ function restart() {
   updateScore();
   applySettings();
   gen++;
-  gameRunner.cancel();
+  cancelGameRunners();
   thinking = false;
   setNotice("");
   const pos = cur();
@@ -594,7 +607,7 @@ function restart() {
 
 function moves_back() {
   gen++;
-  gameRunner.cancel();
+  cancelGameRunners();
   thinking = false;
   if (cursor > 0) cursor--;
   clearOverlay();
@@ -603,7 +616,7 @@ function moves_back() {
 
 function moves_next() {
   gen++;
-  gameRunner.cancel();
+  cancelGameRunners();
   thinking = false;
   if (cursor < positions.length - 1) cursor++;
   clearOverlay();
@@ -664,7 +677,7 @@ function loadRecord() {
   stats.black = stats.white = stats.draw = 0;
   updateScore();
   gen++;
-  gameRunner.cancel();
+  cancelGameRunners();
   thinking = false;
   clearOverlay();
   const parsed = parseRecord(document.getElementById("record").value);

@@ -52,6 +52,13 @@
   set("AI1", "AI3", 2); restart(); last = total();
   await sleep(3000);
   rec("ai-vs-ai-fast", total() >= 5 && deltas.filter((d) => d > 0).every((d) => d === 1), "対局数 " + total());
+  // 機械学習のNN（黒番）が、サンプルAI（白番）と、最後まで対戦できる（別の Worker で動き、お知らせ欄に、失敗が出ない）
+  deltas.length = 0;
+  set("NNL6", "AI1", 2); restart(); last = total();
+  for (let i = 0; i < 60 && total() < 1; i++) await sleep(500);
+  rec("nn-opponent-plays", total() >= 1 && !/かわりにランダム/.test(notice()), "対局数 " + total() + " / " + notice().slice(0, 80));
+  const nnOpts = Array.from(document.Preference.black_role.options).map((o) => o.value);
+  rec("nn-option-listed", nnOpts.includes("NNL6") && nnOpts.includes("AI6"), nnOpts.join(","));
   // 設定の連打（超高速）：増え方は、1ずつのまま
   deltas.length = 0;
   for (let i = 0; i < 60; i++) { restart(); await sleep(Math.floor(Math.random() * 40)); }
@@ -167,7 +174,7 @@
 
   // 10) サンプルAIの選択肢は、engine/samples.js から作られる（人間・自分のAI＋サンプル6人）。呼び名は「Lv.N 名前」
   { const S = await import("./assets/js/engine/samples.js"); const opts = [...document.Preference.black_role.options].map((o) => o.textContent); const ana = [...document.Control.ana_role.options].map((o) => o.textContent);
-    rec("sample-options-from-samples", opts.length === 8 && S.SAMPLE_NAMES.every((id) => opts.includes(S.sampleLabel(id))) && ana.length === 7 && !opts.some((t) => /AIサンプル/.test(t)), opts.join(",")); }
+    rec("sample-options-from-samples", opts.length === 9 && S.SAMPLE_NAMES.every((id) => opts.includes(S.sampleLabel(id))) && ana.length === 7 && !opts.some((t) => /AIサンプル/.test(t)), opts.join(",")); }
 
   const failed = Object.entries(checks).filter(([, v]) => !v.ok).map(([k]) => k);
   return { ok: failed.length === 0, failed, checks };

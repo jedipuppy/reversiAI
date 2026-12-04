@@ -21,7 +21,7 @@ include($webroot."/app/reversiAI/header.php");
 
             <h5 class="pt-3">2. AIと対戦する</h5>
             <ol>
-                <li><b class="ui">黒番</b> か <b class="ui">白番</b> を、「Lv.1 ガブリ」〜「Lv.6 めいじん」のどれかにして、<b class="ui">設定</b> を押します（数字が大きいほど、強いAIです）。</li>
+                <li><b class="ui">黒番</b> か <b class="ui">白番</b> を、「Lv.1 ガブリ」〜「Lv.6 めいじん」のどれかにして、<b class="ui">設定</b> を押します（数字が大きいほど、強いAIです）。いちばん下の<b class="ui">NN（機械学習・6手読み）</b>は、機械学習で育てたニューラルネットワークで、「Lv.6 めいじん」にも勝ち越せる強さです。</li>
                 <li>あなたが打つと、AIが打ち返します。<b class="ui">速さ</b> で、AIが打つまでの間を、変えられます。</li>
                 <li>「自分のAI」を選ぶと、自分が書いたAIと対戦できます（<a class="text-info" href="improveAI.php">AIを強くする</a>）。</li>
             </ol>
