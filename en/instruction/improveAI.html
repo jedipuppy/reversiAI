@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#FAF6EB" />
     <title>Make Your AI Stronger | Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/instruction/improveAI.html" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/instruction/improveAI.html" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/instruction/improveAI.html" />
     <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
     <script src="../../assets/vendor/jquery.slim.min.js"></script>
     <script src="../../assets/vendor/popper.min.js"></script>
@@ -53,11 +56,11 @@
             <p>At first, "My AI" just picks the move that flips the most discs, so it isn't very strong. <b>Change how it gives out scores</b> and make it stronger step by step.</p>
         </div>
 
-        <h2><span class="no">1</span>How the AI works</h2>
-        <p>The AI's code is in the <b class="ui">My AI code</b> box on the main page.</p>
+        <h2><span class="no">1</span>What is in the code</h2>
+        <p>The AI's code is in the <b class="ui">My AI code</b> box on the Build AI page.</p>
         <figure class="howto-fig mid">
             <img src="../../assets/img/howto/en/mycode.webp" width="924" height="806" loading="lazy" alt="The My AI code box. 1: the Copy share link button. 2: the Reset to template button. 3: the editor where you write the code.">
-            <figcaption>① Copy share link　② Reset to template　③ The code (the inside of your AI is written here)</figcaption>
+            <figcaption>① Copy share link; ② Reset to template; ③ The code (the inside of your AI is written here)</figcaption>
         </figure>
         <ul>
             <li><code>boardScore</code>: a 6×6 table with a score for each square (the <b>score table</b>). The bigger the number, the more the AI wants to play there.</li>
@@ -69,7 +72,7 @@
         <h2><span class="no">2</span>Change the numbers</h2>
         <figure class="howto-fig mid">
             <img src="../../assets/img/howto/en/editor.webp" width="912" height="733" loading="lazy" alt="The score board editor. 1: the checkbox that keeps the board symmetric. 2: the table of scores for each square.">
-            <figcaption>① Keep symmetric　② The table of square scores</figcaption>
+            <figcaption>① Keep symmetric; ② The table of square scores</figcaption>
         </figure>
         <ol class="howto-steps">
             <li>In the <b class="ui">Score board editor (change square scores in a table)</b>, rewrite the square scores. The numbers in the code change at the same time.</li>
@@ -84,9 +87,9 @@
         <h3>Beat the missions one by one</h3>
         <figure class="howto-fig mid">
             <img src="../../assets/img/howto/en/missions.webp" width="912" height="575" loading="lazy" alt="The Missions box. 1: the mission heading. 2: the Try with the current code button. 3: the result of the 40 games and the clear mark.">
-            <figcaption>Press ② and your AI plays 40 games, and the result shows up in ③. You clear the mission when your score rate reaches the target (65% for Mission 1) or more.</figcaption>
+            <figcaption>Press ② and your AI plays 40 games, and the result shows up in ③. You clear the mission when your score rate reaches the target (65% or more for Mission 1).</figcaption>
         </figure>
-        <p>In <b class="ui">Missions</b> on the main page, beat the sample AIs in order, starting with Lv.1 Greedy. There are 7 missions. You learn one new building block at a time, in this order: score table (1), openness (2), opponent's mobility (3), stable discs (4), solving the endgame to the end (5), lookahead (6), and pruning (7). The template code does not include the opponent's mobility or stable discs yet. You add them yourself in Missions 3 and 4. (In the 8×8 version, Mission 4 is "don't let the opponent take corners" instead of stable discs. On 8×8, adding stable discs hardly changed the strength.)</p>
+        <p>In <b class="ui">Missions</b> on the Build AI page, beat the sample AIs in order, starting with Lv.1 Greedy. There are 7 missions. Each one teaches one new building block, in this order: score table (1), openness (2), opponent's mobility (3), stable discs (4), solving the endgame to the end (5), lookahead (6), and pruning (7). The template code does not include the opponent's mobility or stable discs yet. You add them yourself in Missions 3 and 4. (In the 8×8 version, Mission 4 is "don't let the opponent take corners" instead of stable discs. On 8×8, adding stable discs hardly changed the strength.)</p>
 
         <h3>Copy a sample AI's code</h3>
         <figure class="howto-fig mid">
@@ -113,10 +116,10 @@
                 <tr><td><code>bestMove(game.moves)</code></td><td>The move with the highest score (if there is a tie, a random one)</td></tr>
                 <tr><td><code>game.empties</code></td><td>The number of empty squares</td></tr>
                 <tr><td><code>game.board[row][col]</code></td><td>A disc on the board. Your disc = 1, the opponent's disc = -1, empty = 0 (always seen from the player who is about to move, which is you)</td></tr>
-                <tr><td><code>game.theirMoveCount</code></td><td>The number of moves the opponent could play (if it were the opponent's turn now). "Your moves - the opponent's moves" is a useful way to judge a position</td></tr>
+                <tr><td><code>game.theirMoveCount</code></td><td>The number of moves the opponent could play (if it were the opponent's turn now). "Your moves − the opponent's moves" is a useful way to judge a position</td></tr>
                 <tr><td><code>game.myStable</code>, <code>game.theirStable</code></td><td>Your number of stable discs and the opponent's number of stable discs right now</td></tr>
                 <tr><td><code>game.myFrontier</code>, <code>game.theirFrontier</code></td><td>Your number of frontier discs and the opponent's number of frontier discs right now</td></tr>
-                <tr><td><code>game.score</code></td><td>The current disc difference (yours - the opponent's)</td></tr>
+                <tr><td><code>game.score</code></td><td>The current disc difference (yours − the opponent's)</td></tr>
                 <tr><td><code>game.after(move)</code></td><td>The position after that move (it is the opponent's turn, seen from the opponent's side)</td></tr>
                 <tr><td><code>game.pass()</code></td><td>Pass, for when you have no move to play</td></tr>
                 <tr><td><code>game.over</code></td><td>Whether the game is over</td></tr>

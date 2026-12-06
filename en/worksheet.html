@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Worksheet ─ Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/worksheet.html" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/worksheet.html" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/worksheet.html" />
+    <style>
+      :root { --ink: #2A2730; --ink-3: #6E6776; --line: #8a8392; --paper: #FFFDF7; --cream: #FAF6EB; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--cream); color: var(--ink); font-family: system-ui, "Noto Sans", "Segoe UI", sans-serif; line-height: 1.6; }
+      main { max-width: 820px; margin: 0 auto; padding: 16px; }
+      h1 { font-size: 1.4rem; margin: 0 0 4px; }
+      h2 { font-size: 1.05rem; margin: 18px 0 6px; border-left: 5px solid #B4546F; padding-left: 8px; }
+      .lead { color: var(--ink-3); margin: 0 0 10px; }
+      .names { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
+      .names span { flex: 1 1 200px; border-bottom: 1px solid var(--ink); min-height: 1.8em; }
+      .toolbar { margin: 10px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      button { font: inherit; padding: 6px 14px; border: 1px dashed var(--ink-3); border-radius: 999px; background: #F2EBD9; cursor: pointer; }
+      .grids { display: flex; gap: 20px; flex-wrap: wrap; }
+      table.board { border-collapse: collapse; background: var(--paper); }
+      table.board th { width: 2.1em; height: 1.8em; font-size: 0.8rem; color: var(--ink-3); font-weight: 400; }
+      table.board td { width: 3em; height: 3em; border: 1px solid var(--line); text-align: center; font-size: 0.8rem; color: var(--ink-3); }
+      table.fill { border-collapse: collapse; width: 100%; background: var(--paper); }
+      table.fill th, table.fill td { border: 1px solid var(--line); padding: 4px 6px; font-size: 0.85rem; }
+      table.fill th { background: #F2EBD9; font-weight: 700; }
+      table.fill td { height: 2.4em; }
+      .note { font-size: 0.85rem; color: var(--ink-3); }
+      ol, ul { margin: 4px 0 4px 1.3em; padding: 0; }
+      @media print {
+        body { background: #fff; }
+        main { max-width: none; padding: 0; }
+        .toolbar { display: none; }
+        h2 { break-after: avoid; }
+        table, .grids { break-inside: avoid; }
+        @page { size: A4; margin: 12mm; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Build a Reversi AI: Worksheet</h1>
+      <p class="lead">Put the reasons behind your "good moves" into words, turn them into numbers, and teach them to the AI.</p>
+      <div class="toolbar"><button type="button" onclick="window.print()">Print</button><span class="note">You can print this page as it is from your browser (A4).</span><a class="note" href="../worksheet.html" hreflang="ja" lang="ja">日本語版</a></div>
+      <div class="names"><span>Name:</span><span>Partner:</span><span>Date:</span></div>
+
+      <h2>1. Play a game yourself and circle the squares you think are "good moves"</h2>
+      <p class="note">On the Build AI page, play Human vs. a sample AI. Copy the positions you find interesting onto these boards (draw a circle, and write the number of your reason).</p>
+      <div class="grids"><table class="board"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><th>1</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>2</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>3</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>4</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>5</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>6</th><td></td><td></td><td></td><td></td><td></td><td></td></tr></table><table class="board"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><th>1</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>2</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>3</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>4</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>5</th><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th>6</th><td></td><td></td><td></td><td></td><td></td><td></td></tr></table></div>
+
+      <h2>2. Why is that move a "good move"? Put your reasons into words</h2>
+      <p class="note">Hints: position (corner / next to a corner / edge), number of discs flipped, number of places the opponent can play, how to count in the endgame</p>
+      <table class="fill">
+        <tr><th style="width:5em">Square</th><th>Reason (in words)</th><th style="width:30%">As a number? (score table / factor)</th></tr>
+        <tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>
+      </table>
+
+      <h2>3. Decide the numbers in the score table</h2>
+      <p class="note">Squares with the same symbol (● to ♠) get the same score (they are worth the same when flipped or rotated). Decide a score for each symbol and write it in.</p>
+      <div class="grids">
+        <div><table class="board"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><th>1</th><td>●</td><td>■</td><td>▲</td><td>▲</td><td>■</td><td>●</td></tr><tr><th>2</th><td>■</td><td>◆</td><td>★</td><td>★</td><td>◆</td><td>■</td></tr><tr><th>3</th><td>▲</td><td>★</td><td>♠</td><td>♠</td><td>★</td><td>▲</td></tr><tr><th>4</th><td>▲</td><td>★</td><td>♠</td><td>♠</td><td>★</td><td>▲</td></tr><tr><th>5</th><td>■</td><td>◆</td><td>★</td><td>★</td><td>◆</td><td>■</td></tr><tr><th>6</th><td>●</td><td>■</td><td>▲</td><td>▲</td><td>■</td><td>●</td></tr></table></div>
+        <div>
+          <table class="fill" style="width:auto">
+            <tr><th>Symbol</th><th>Score</th><th>Squares</th></tr>
+            <tr><td>●</td><td style="width:4em"></td><td>Corner (A1, etc.)</td></tr>
+            <tr><td>■</td><td></td><td>Next to a corner (B1, etc.)</td></tr>
+            <tr><td>▲</td><td></td><td>Middle of an edge (C1, etc.)</td></tr>
+            <tr><td>◆</td><td></td><td>Diagonal from a corner (B2, etc.)</td></tr>
+            <tr><td>★</td><td></td><td>C2, etc.</td></tr>
+            <tr><td>♠</td><td></td><td>Center (C3, etc.)</td></tr>
+          </table>
+          <p style="margin:8px 0 0">Factor for flipped discs: <span style="display:inline-block;width:4em;border-bottom:1px solid var(--ink)"></span></p>
+        </div>
+      </div>
+
+      <h2>4. Experiment log: did the change make it stronger?</h2>
+      <p class="note">Use Analyze and Missions on the Build AI page, or the tournament page, to check the results and write them in. Change one thing at a time so you can tell what caused the difference.</p>
+      <table class="fill">
+        <tr><th style="width:3em">#</th><th>What I changed</th><th style="width:28%">Result (opponent, W-D-L)</th><th style="width:28%">What I noticed</th></tr>
+        <tr><td>1</td><td></td><td></td><td></td></tr>
+        <tr><td>2</td><td></td><td></td><td></td></tr>
+        <tr><td>3</td><td></td><td></td><td></td></tr>
+        <tr><td>4</td><td></td><td></td><td></td></tr>
+        <tr><td>5</td><td></td><td></td><td></td></tr>
+        <tr><td>6</td><td></td><td></td><td></td></tr>
+      </table>
+
+      <h2>5. Reflection</h2>
+      <ul>
+        <li>What change helped the most? (<span style="display:inline-block;width:16em;border-bottom:1px solid var(--ink)"></span>)</li>
+        <li>What kind of position was it when the AI made a mistake? (<span style="display:inline-block;width:16em;border-bottom:1px solid var(--ink)"></span>)</li>
+        <li>Where did you and your partner disagree? How did you decide? (<span style="display:inline-block;width:16em;border-bottom:1px solid var(--ink)"></span>)</li>
+      </ul>
+    </main>
+  </body>
+</html>

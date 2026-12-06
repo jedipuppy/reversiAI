@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#FAF6EB" />
     <title>Hold an AI Tournament | Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/instruction/tournament.html" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/instruction/tournament.html" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/instruction/tournament.html" />
     <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
     <script src="../../assets/vendor/jquery.slim.min.js"></script>
     <script src="../../assets/vendor/popper.min.js"></script>
@@ -50,14 +53,14 @@
         </div>
 
         <div class="howto-lead">
-            <p>Everyone's AIs play each other in a <b>round robin</b>. No server is used. It all runs on the teacher's computer (or on a single computer). A win-rate table shows "whose AI is strong against whom".</p>
+            <p>Everyone's AIs play each other in a <b>round robin</b>. No server is used. It all runs on a single computer (for example, the teacher's). A win-rate table shows "whose AI is strong against whom".</p>
         </div>
 
         <h2><span class="no">1</span>Collect the AIs</h2>
         <p>You can collect everyone's AIs in these three ways.</p>
         <ul>
-            <li><b>"My AI" made by students taking turns on the same computer</b>: The code you write on the main page is saved automatically in that computer's browser.</li>
-            <li><b>Share link</b>: On the main page, press <b class="ui">Copy share link</b> and send the link to the teacher (by chat, a text file, and so on).</li>
+            <li><b>"My AI" made by students taking turns on the same computer</b>: The code you write on the Build AI page is saved automatically in that computer's browser.</li>
+            <li><b>Share link</b>: On the Build AI page, press <b class="ui">Copy share link</b> and send the link to the teacher (by chat, a text file, and so on).</li>
             <li><b>.js file</b>: Save your code as a file and collect the files.</li>
         </ul>
 
@@ -68,7 +71,7 @@
             <figcaption>The <b class="ui">1. AIs to enter</b> area.</figcaption>
         </figure>
         <ol class="howto-steps keyed">
-            <li>Check the <b>sample AIs</b> you want to take part.</li>
+            <li>Check the <b>sample AIs</b> you want to enter.</li>
             <li>To enter "My AI" too, check <b class="ui">Add to tournament</b> under <b class="ui">My AI in this browser</b>.</li>
             <li>For friends' AIs, paste one per line in the <b class="ui">Friends' AIs (paste share links)</b> box, in the form "name share-link", then press <b class="ui">Load link</b>. To add files, use <b class="ui">Choose .js files</b>.</li>
         </ol>
@@ -83,7 +86,7 @@
         </figure>
         <ol class="howto-steps keyed">
             <li>You can leave <b class="ui">2. Settings</b> (①) as they are. If there are only a few players, increase <b class="ui">Rounds</b> to reduce the effect of luck (in one round, everyone plays everyone else twice, once as first player and once as second player).</li>
-            <li>Press <b class="ui">Start tournament</b> (②). Its progress is shown. To end it early, press <b class="ui">Stop</b>.</li>
+            <li>Press <b class="ui">Start tournament</b> (②). A progress bar shows how far it has got. To end it early, press <b class="ui">Stop</b>.</li>
         </ol>
 
         <h2><span class="no">4</span>Read the results</h2>
@@ -102,9 +105,9 @@
 
         <h2>For teachers</h2>
         <ul>
-            <li>Up to 40 entrants can be added. If the device is slow, leave <b class="ui">Time limit per move</b> at "3 seconds".</li>
+            <li>Up to 40 entrants can be added. If the device is slow, leave <b class="ui">Time limit per move</b> at "3 s".</li>
             <li>If you check "Machine learning AIs (experimental)", AIs trained by the machine take part too (you can see how it works in the <a href="../lab.html">Lab</a>).</li>
-            <li>The moves of each game are listed. Paste them into <b class="ui">Load</b> in Moves on the main page to review that game.</li>
+            <li>The moves of each game are listed. Paste them in with <b class="ui">Load</b> (next to Moves) on the Build AI page to review that game.</li>
         </ul>
         <p><a href="../tournament.html">Open the Tournament page</a></p>
 

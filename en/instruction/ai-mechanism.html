@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#FAF6EB" />
     <title>How the AI Works (scores) | Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/instruction/ai-mechanism.html" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/instruction/ai-mechanism.html" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/instruction/ai-mechanism.html" />
     <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
     <script src="../../assets/vendor/jquery.slim.min.js"></script>
     <script src="../../assets/vendor/popper.min.js"></script>
@@ -50,7 +53,7 @@
         </div>
 
         <div class="howto-lead">
-            <p>A Reversi AI just <b>gives every possible move a "score" and plays the move with the highest score</b>. These points are called the <b>score</b>. So a <b>strong AI is one that gives good moves high scores and bad moves low scores</b>.</p>
+            <p>A Reversi AI just <b>gives every possible move some points and plays the move with the most points</b>. Those points are called the <b>score</b>. So a <b>strong AI is one that gives good moves high scores and bad moves low scores</b>.</p>
         </div>
 
         <h2><span class="no">1</span>The AI plays the move with the highest score</h2>
@@ -72,7 +75,7 @@
         </div>
 
         <h2><span class="no">2</span>The score is the sum of three parts</h2>
-        <p>The AIs in this course build their score by adding up the three parts below (there are also two bonus parts, in section 4 of this page). <b>Which parts you use, and which numbers you pick, decide how strong the AI is.</b></p>
+        <p>The AIs in this course build their score by adding up the three parts below (section 4 of this page adds some bonus parts). <b>Which parts you use, and which numbers you pick, decide how strong the AI is.</b></p>
 
         <div class="howto-formula" role="group" aria-label="Score = square score + flips × factor + openness × factor">
             <div class="term t-board"><b>Board score</b><small>the score of that square</small></div>
@@ -150,7 +153,7 @@
         <h3><span class="chip chip-frontier">Frontier discs</span>: don't give the opponent room</h3>
         <p>A <b>frontier disc</b> is a disc with an empty square somewhere in the 8 squares around it. If you have lots of frontier discs, the opponent can play next to them, so you are giving away lots of places to play. The number of your frontier discs after your move is <code>move.frontier</code>. With a <b>negative</b> factor, the AI likes moves that don't add frontier discs. The numbers on the board right now are <code>game.myFrontier</code> (yours) and <code>game.theirFrontier</code> (the opponent's).</p>
         <ul>
-            <li>Openness only counts the squares around the discs you just flipped. Frontier discs counts all of your discs.</li>
+            <li>Openness only counts the empty squares around the discs you just flipped. The frontier-disc count looks at all of your discs.</li>
             <li>How much each part helps depends on the board size and on the AI. Add one part at a time, and check it with <b class="ui">Analyze</b> and with matches.</li>
         </ul>
 
@@ -160,17 +163,17 @@
             <img src="../../assets/img/howto/en/breakdown.webp" width="906" height="513" loading="lazy" alt="A bar chart of the score breakdown. A1 scores 96, almost all of it from the square score. B5 scores minus 53, almost all of it a negative square score. The openness part is small for every move.">
             <figcaption>The ★ marks the move the AI chose. Pink is <span class="chip chip-board">Board score</span> and yellow is <span class="chip chip-open">Openness × factor</span>.</figcaption>
         </figure>
-        <p>In this position, almost all (about 98%) of the difference between the moves' scores comes from the <b>square score</b>. The nice thing about this kind of AI is that <b>you can see the reasons</b>: "A1 is high because it's a corner" and "B5 is low because it's diagonally next to a corner" (<a href="ai-thinking.html">Check the AI's Thinking</a>).</p>
+        <p>In this position, almost all (about 98%) of the difference between the moves' scores comes from the <b>board score</b>. The nice thing about this kind of AI is that <b>you can see the reasons</b>: "A1 is high because it's a corner" and "B5 is low because it's diagonally next to a corner" (<a href="ai-thinking.html">Check the AI's Thinking</a>).</p>
 
         <h2><span class="no">6</span>Lookahead: think about the opponent's reply too</h2>
-        <p>When you give a score, it makes the AI stronger to <b>think a few moves ahead: "I play, then the opponent plays, then I play"</b>. Assume the opponent will play <b>the move that is worst for you</b>.</p>
+        <p>Before it gives a score, it makes the AI stronger to <b>think a few moves ahead: "I play, then the opponent plays, then I play"</b>. Assume the opponent will play <b>the move that is worst for you</b>.</p>
         <figure class="howto-fig svg">
             <img src="../../assets/img/howto/en/lookahead.svg" width="940" height="430" loading="lazy" alt="A figure showing a 2-ply lookahead. Move A scores 30 one move ahead, but after the opponent's reply it drops to minus 10, the worst case. Move B still scores 15 after the opponent's reply. So the AI plays move B.">
             <figcaption>The numbers are just an example. Looking only one move ahead, move A looks good at 30. But looking two moves ahead, it drops to −10. Move B is the better move.</figcaption>
         </figure>
         <ul>
             <li>The more moves ahead the AI looks, the stronger it gets, but <b>it also takes more time to think</b> (the time limit per move is 3 seconds).</li>
-            <li>Lv.5 Lookahead looks <b>4 plies ahead</b> (4 moves, counting both players). At the end of the lookahead, it scores the position as "total of the square scores + number of moves available".</li>
+            <li>Lv.5 Lookahead looks <b>4 plies ahead</b> (4 moves, counting both players). At the end of the lookahead, it scores the position as "total of the square scores + number of moves you can play".</li>
         </ul>
 
         <h2><span class="no">7</span>Endgame: solve it to the end</h2>
@@ -190,7 +193,7 @@
                 <tr><td>Lv.2 Corner Fan</td><td><span class="chip chip-board">Board score</span> (values corners and edges)</td><td>No lookahead</td></tr>
                 <tr><td>Lv.3 Careful</td><td><span class="chip chip-board">Board score</span> + <span class="chip chip-open">Openness</span></td><td>No lookahead</td></tr>
                 <tr><td>Lv.4 Last Spurt</td><td>Same as Careful</td><td>Solves to the end when 11 or fewer squares are empty</td></tr>
-                <tr><td>Lv.5 Lookahead</td><td><span class="chip chip-board">Board score</span> + number of moves available</td><td>Looks 4 plies ahead + solves to the end when 10 or fewer are empty</td></tr>
+                <tr><td>Lv.5 Lookahead</td><td><span class="chip chip-board">Board score</span> + number of possible moves</td><td>Looks 4 plies ahead + solves to the end when 10 or fewer are empty</td></tr>
                 <tr><td>Lv.6 Master</td><td>Evaluation numbers found by machine learning</td><td>Looks 6 to 8 plies ahead + solves to the end when 14 or fewer are empty</td></tr>
             </tbody>
         </table>
@@ -201,7 +204,7 @@
 
         <div class="howto-proto">
             <span class="label">Prototype: 8×8 board</span>
-            <p>The idea is the same on 8×8. The score table becomes 8×8, with big scores on the corners and small scores around the corners. Because the board is bigger, <b>solving to the end takes longer</b>, so "Lv.6 Master" starts solving to the end with fewer empty squares than on 6×6 (12 or fewer on 8×8). The bottom AI on 8×8, <b class="ui">NN (machine learning, 4-ply)</b>, uses a neural network that looks at the pattern of discs on the board and gives it a score.</p>
+            <p>The idea is the same on 8×8. The score table becomes 8×8, with big scores on the corners and small scores around the corners. Because the board is bigger, <b>solving to the end takes longer</b>, so "Lv.6 Master" starts solving to the end with fewer empty squares than on 6×6 (12 or fewer on 8×8). The last AI in the list on 8×8, <b class="ui">NN (machine learning, 4-ply)</b>, uses a neural network that looks at the pattern of discs on the board and gives it a score.</p>
         </div>
 
         <div class="howto-pager">

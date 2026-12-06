@@ -94,6 +94,8 @@
 | 失格 | disqualified |
 | 共有リンク | share link |
 | 授業 | class |
+| 訓練の相手 / 確認の相手 | training opponents / test opponents |
+| 主ページ | the Build AI page（"main page" とは書かない） |
 
 ## サンプルAIの名前
 

@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#FAF6EB" />
     <title>Guide | Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/instruction/" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/instruction/" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/instruction/" />
     <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
     <script src="../../assets/vendor/jquery.slim.min.js"></script>
     <script src="../../assets/vendor/popper.min.js"></script>
@@ -73,10 +76,10 @@
         </div>
 
         <h2>Getting to know the screen</h2>
-        <p>The main page (<b class="ui">Build AI</b>) has everything you need in one place. Compare the numbers in the picture with the notes on the right.</p>
+        <p>The <b class="ui">Build AI</b> page has everything you need in one place. Compare the numbers in the picture with the notes on the right.</p>
         <div class="howto-split">
             <figure class="howto-fig" style="margin:0">
-                <img src="../../assets/img/howto/en/overview.webp" width="1200" height="1613" loading="lazy" alt="The whole main page. Seven areas are numbered: 1 Match settings, 2 the board, 3 back / forward / Analyze, 4 Moves, 5 Score board editor, 6 My AI code, 7 Wins / losses.">
+                <img src="../../assets/img/howto/en/overview.webp" width="1200" height="1613" loading="lazy" alt="The whole Build AI page. Seven areas are numbered: 1 Match settings, 2 the board, 3 back / forward / Analyze, 4 Moves, 5 Score board editor, 6 My AI code, 7 Wins / losses.">
             </figure>
             <ol class="howto-steps keyed howto-legend">
                 <li><b>Match settings</b><br>Choose who plays (a human or an AI) and the speed, then press <b class="ui">Settings</b>.</li>
@@ -84,8 +87,8 @@
                 <li><b>Back, forward, Analyze</b><br>Use <b class="ui">＜</b> <b class="ui">＞</b> to go back or forward one move at a time. Press <b class="ui">Analyze</b> to show the AI's scores on the board.</li>
                 <li><b>Moves</b><br>A record of the moves played. You can paste it in to replay a game.</li>
                 <li><b>Score board editor</b><br>Change the score of each square in a table.</li>
-                <li><b>My AI code</b><br>The inside of your AI. It is connected to the numbers in the table.</li>
-                <li><b>Wins / losses</b><br>How many times Black won, drew, and White won.</li>
+                <li><b>My AI code</b><br>The code of your AI. It is linked to the numbers in the table.</li>
+                <li><b>Wins / losses</b><br>How many games Black won, how many were drawn, and how many White won.</li>
             </ol>
         </div>
 
@@ -93,7 +96,7 @@
         <div class="howto-cards">
             <a href="ai-mechanism.html" class="howto-card">
                 <div class="thumb"><img src="../../assets/img/howto/en/openness.svg" width="940" height="440" loading="lazy" alt=""></div>
-                <div class="body"><b>How the AI Works</b><span>An AI's strength comes from its "score". See board points, openness, and lookahead in pictures</span></div>
+                <div class="body"><b>How the AI Works</b><span>An AI's strength comes from its "score". See the board score, openness, and lookahead in pictures</span></div>
             </a>
         </div>
 
@@ -144,27 +147,27 @@
         </details>
         <details class="howto-more">
             <summary>I got an error</summary>
-            <p>Read the line number and the message in the error. Often the cause is a full-width number or symbol (the wide-looking digits and commas you get from a Japanese keyboard setting) in the code. You can also reset your code with <b class="ui">Reset to template</b>.</p>
+            <p>Read the line number and the message in the error. A common cause is a full-width digit or symbol in the code (the extra-wide digits and commas you can type with a Japanese keyboard setting). You can also reset your code with <b class="ui">Reset to template</b>.</p>
         </details>
         <details class="howto-more">
             <summary>I want to play against a friend's AI</summary>
-            <p>Ask your friend to send you their share link, and paste it into the <a href="tournament.html">Hold an AI Tournament</a> page. You can see the round-robin results in a table.</p>
+            <p>Ask your friend to send you their share link, and paste it into the Tournament page (see <a href="tournament.html">Hold an AI Tournament</a>). You can see the round-robin results in a table.</p>
         </details>
         <details class="howto-more">
             <summary>Can I play on an 8×8 board too?</summary>
-            <p>On the main page, next to the <b class="ui">Match settings</b> heading, there is a menu that says "6×6 (for class)". Choose <b class="ui">8×8 (prototype)</b> there. It is still a prototype, but the missions work too (see <a href="operation.html">How to Play</a>). In class, we use 6×6.</p>
+            <p>On the Build AI page, next to the <b class="ui">Match settings</b> heading, there is a menu that says "6×6 (for class)". Choose <b class="ui">8×8 (prototype)</b> there. It is still a prototype, but the missions work too (see <a href="operation.html">How to Play</a>). In class, we use 6×6.</p>
         </details>
 
         <h2>For teachers</h2>
         <div class="howto-cards">
-            <a href="../../teacher-guide.html" class="howto-card">
-                <div class="body"><b>Class teaching guide (A4, 12 pages, in Japanese)</b><span>A lesson plan for one class period (50 minutes) in middle or high school. Includes sample things to say, how to run the class, and what to do when students get stuck</span></div>
+            <a href="../teacher-guide.html" class="howto-card">
+                <div class="body"><b>Class teaching guide (A4, 12 pages)</b><span>A lesson plan for one class period (50 minutes) in middle or high school. Includes sample things to say, how to run the class, and what to do when students get stuck</span></div>
             </a>
-            <a href="../../teacher-guide.pdf" class="howto-card">
-                <div class="body"><b>Teaching guide (PDF, in Japanese)</b><span>For printing. You can print it as is on A4</span></div>
+            <a href="../teacher-guide.pdf" class="howto-card">
+                <div class="body"><b>Teaching guide (PDF)</b><span>For printing. You can print it as is on A4</span></div>
             </a>
-            <a href="../../worksheet.html" class="howto-card">
-                <div class="body"><b>Worksheet (in Japanese)</b><span>To hand out to students. One per student</span></div>
+            <a href="../worksheet.html" class="howto-card">
+                <div class="body"><b>Worksheet</b><span>To hand out to students. One per student</span></div>
             </a>
         </div>
     </main>

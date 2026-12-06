@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#FAF6EB" />
     <title>Build a More Complex AI | Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/instruction/complex.html" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/instruction/complex.html" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/instruction/complex.html" />
     <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
     <script src="../../assets/vendor/jquery.slim.min.js"></script>
     <script src="../../assets/vendor/popper.min.js"></script>
@@ -56,9 +59,9 @@
         <h2>Paste the code and try it</h2>
         <figure class="howto-fig mid">
             <img src="../../assets/img/howto/en/mycode.webp" width="924" height="806" loading="lazy" alt="The My AI code area. 1: the Copy share link button. 2: the Reset to template button. 3: the editor where you write code.">
-            <figcaption>Paste the code below into the editor, number 3.</figcaption>
+            <figcaption>Paste the code below into the editor (③).</figcaption>
         </figure>
-        <p>You can paste code into the <b class="ui">My AI code</b> area on the main page and try it out (you can also copy code from the <b class="ui">Sample AI code</b> area). Don't just paste it as it is: <b>change the numbers and the ideas yourself</b>.</p>
+        <p>You can paste code into the <b class="ui">My AI code</b> area on the Build AI page and try it out (you can also copy code from the <b class="ui">Sample AI code</b> area). Don't just paste it as it is: <b>change the numbers and the ideas yourself</b>.</p>
         <div class="howto-warn">
             <p>Before you paste, it is safer to save your current code somewhere (you can turn it into a link with <b class="ui">Copy share link</b> and keep that link in a note).</p>
         </div>
@@ -99,7 +102,7 @@ function chooseMove(game) {
             <img src="../../assets/img/howto/en/stable.svg" width="940" height="424" loading="lazy" alt="The board before and after taking a corner. After taking the corner, the 4 black discs in a row from the corner become stable discs (purple frames).">
             <figcaption>Stable discs: discs that can never be flipped again. When you take a corner, the discs in a row from that corner become stable discs (<a href="ai-mechanism.html">How the AI Works</a>).</figcaption>
         </figure>
-        <p>Add two terms to the score. <code>move.theirMoves</code> is <b>the number of moves the opponent can play</b> after your move, and <code>move.stable</code> is <b>the number of your stable discs</b> after your move. Change the numbers and use <b class="ui">Analyze</b> to see what kinds of moves the AI picks now. In <b class="ui">Missions</b> 3 and 4 on the main page, you can add these two terms one at a time and take on the sample AIs.</p>
+        <p>Add two terms to the score. <code>move.theirMoves</code> is <b>the number of moves the opponent can play</b> after your move, and <code>move.stable</code> is <b>the number of your stable discs</b> after your move. Change the numbers and use <b class="ui">Analyze</b> to see what kinds of moves the AI picks now. In <b class="ui">Missions</b> 3 and 4 on the Build AI page, you can add these two terms one at a time and take on the sample AIs.</p>
         <pre class="sample-code ms-code">// Score table + opponent's mobility + stable discs
 
 const boardScore = [
@@ -110,9 +113,9 @@ const boardScore = [
     [-20, -50, 2, 2, -50, -20],
     [100, -20, 4, 4, -20, 100]
 ];
-// Opponent's mobility: the number of squares the opponent can play on after your move. A negative factor prefers moves that cut down the opponent's moves
+// Opponent's mobility: the number of squares the opponent can play on after this move. A negative factor prefers moves that cut down the opponent's moves
 const mobilityFactor = -3;
-// Stable discs: the number of your stable discs (discs that can't be flipped any more) after your move. A positive factor prefers moves that add stable discs
+// Stable discs: the number of my stable discs (discs that can never be flipped) after this move. A positive factor prefers moves that add stable discs
 const stableFactor = 5;
 
 function chooseMove(game) {
@@ -148,8 +151,8 @@ const flipFactor = 0;
 function chooseMove(game) {
     for (const move of game.moves) {
         if (game.empties &lt;= 11) {
-            // Endgame: after the move, play it out to the end and use the final disc difference (me - opponent) as the score.
-            // game.after(move) is the position on the opponent's turn, so solve returns the difference from the opponent's side. Add a minus sign
+            // Endgame: after playing the move, solve to the end and use the final disc difference (me − opponent) as the score.
+            // game.after(move) is the position on the opponent's turn, so solve returns the disc difference from the opponent's side. Add a minus sign
             move.score = -game.after(move).solve();
         } else {
             // Opening and midgame: the score table and the number of flipped discs
@@ -177,7 +180,7 @@ const boardScore = [
     [100, -20, 4, 4, -20, 100]
 ];
 
-// Score a position from the point of view of the player to move (total of the square scores + number of moves available)
+// Score the position from the point of view of the player to move (total of the square scores + number of possible moves)
 function evaluate(game) {
     let total = 0;
     for (let row = 0; row &lt; 6; row++) {
@@ -191,11 +194,11 @@ function evaluate(game) {
 // The score of the position after looking depth plies ahead (from the point of view of the player to move)
 function search(game, depth) {
     if (game.over) return game.score * 100;                          // Game over: decided by the disc difference
-    if (game.moves.length == 0) return -search(game.pass(), depth);   // No move available: pass
+    if (game.moves.length == 0) return -search(game.pass(), depth);   // No possible move: pass
     if (depth == 0) return evaluate(game);
     let best = -Infinity;
     for (const move of game.moves) {
-        // A score for the opponent's turn is from the opponent's point of view, so add a minus sign
+        // The score of a position on the opponent's turn is from the opponent's point of view, so add a minus sign
         best = Math.max(best, -search(game.after(move), depth - 1));
     }
     return best;
@@ -205,7 +208,7 @@ function chooseMove(game) {
     for (const move of game.moves) {
         const next = game.after(move);
         if (game.empties &lt;= 11) {
-            move.score = -next.solve();       // Endgame: solve it to the end
+            move.score = -next.solve();       // Endgame: solve to the end
         } else {
             move.score = -search(next, 3);    // Opening and midgame: look 4 plies ahead
         }
@@ -218,7 +221,7 @@ function chooseMove(game) {
         <ul>
             <li>If an error message appears, read the line number and the message. Very often the cause is a full-width number or symbol that slipped in.</li>
             <li>To check whether your AI really got stronger, use the methods in <a href="strength.html">Measure Your AI's Strength</a>.</li>
-            <li>You can also take on the challenges step by step in <b class="ui">Missions</b> on the main page (opponent's mobility is Mission 3, stable discs is Mission 4).</li>
+            <li>You can also take on the challenges step by step in <b class="ui">Missions</b> on the Build AI page (opponent's mobility is Mission 3, stable discs is Mission 4).</li>
         </ul>
 
         <h2>Let a machine choose the numbers</h2>

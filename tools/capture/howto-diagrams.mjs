@@ -266,7 +266,7 @@ const ownersOf = (board, color) => board.map((v) => (v === color ? 1 : 0));
   s += drawBoard(found.b, markA, 40, 56) + drawBoard(found.nb, mkB, 520, 56);
   s += `<text x="40" y="${H - 44}" ${FONT} font-size="19" fill="${INK}">${T("黒の確定石", "Black's stable discs")} <tspan font-weight="700" fill="#7A5FA3">${found.before}${T("個", "")}</tspan>${T("（青い丸：これから打つ角）", " (blue circle: the corner to play)")}</text>`;
   s += `<text x="520" y="${H - 44}" ${FONT} font-size="19" fill="${INK}">${T("黒の確定石", "Black's stable discs")} <tspan font-weight="700" fill="#7A5FA3">${found.after}${T("個", "")}</tspan></text>`;
-  s += `<text x="40" y="${H - 14}" ${FONT} font-size="16" fill="#4F4956">${T("紫のわくの石が、確定石（もう裏返されない石）。角から同じ色が続く辺や、まわりが埋まった石です。", "Purple ring = stable (can never be flipped): runs of one colour from a corner, and fully surrounded discs.")}</text>`;
+  s += `<text x="40" y="${H - 14}" ${FONT} font-size="16" fill="#4F4956">${T("紫のわくの石が、確定石（もう裏返されない石）。角から同じ色が続く辺や、まわりが埋まった石です。", "Purple ring = stable (can never be flipped): runs of one color from a corner, and fully surrounded discs.")}</text>`;
   s += `</svg>`;
   // 図の数字を、エンジンの数え方と照らす
   if (mkB.size < found.after) throw new Error("確定石の数が合わない");

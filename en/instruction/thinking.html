@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#FAF6EB" />
     <title>Make Your Own Thinking Clear | Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/instruction/thinking.html" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/instruction/thinking.html" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/instruction/thinking.html" />
     <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
     <script src="../../assets/vendor/jquery.slim.min.js"></script>
     <script src="../../assets/vendor/popper.min.js"></script>
@@ -44,18 +47,18 @@
     </header>
     <main role="main" class="howto">
         <div class="howto-head">
-            <span class="kicker">Tips for building a strong AI 1</span>
+            <span class="kicker">Tip 1 for building a strong AI</span>
             <h1>Make Your Own Thinking Clear</h1>
             <p>Find the reasons behind a move that "just feels good"</p>
         </div>
 
         <div class="howto-lead">
-            <p>The fastest way to build a strong AI is to <b>put into words why you think a move is good</b>. Once it is in words, you can turn it into numbers. Once it is in numbers, you can tell it to the AI.</p>
+            <p>The fastest way to build a strong AI is to <b>put into words why you think a move is good</b>. Once it is in words, you can turn it into numbers. Once it is in numbers, you can pass it on to the AI.</p>
         </div>
 
         <h2><span class="no">1</span>First, play a game yourself</h2>
         <ol class="howto-steps">
-            <li>In <b class="ui">Match settings</b> on the main page, set <b class="ui">Black</b> to "Human" and <b class="ui">White</b> to something like "Lv.2 Corner Fan", then press <b class="ui">Settings</b>.</li>
+            <li>In <b class="ui">Match settings</b> on the Build AI page, set <b class="ui">Black</b> to "Human" and <b class="ui">White</b> to something like "Lv.2 Corner Fan", then press <b class="ui">Settings</b>.</li>
             <li>Click the board to play. When you think "this is a good move", say out loud <b>why you think so</b>.</li>
         </ol>
         <figure class="howto-fig">
@@ -64,14 +67,14 @@
         </figure>
 
         <h2><span class="no">2</span>Put your reasons into words</h2>
-        <p>What hides behind "it just feels good" is usually one of the following. With a partner, write down the reasons you find on paper (<a href="../../worksheet.html">Worksheet</a> (in Japanese)).</p>
+        <p>What hides behind "it just feels good" is usually one of the following. With a partner, write down the reasons you find on paper (<a href="../worksheet.html">Worksheet</a>).</p>
         <div class="howto-table-wrap howto-scroll">
         <table class="howto-table stack">
             <thead><tr><th>Reason</th><th>Details</th><th>AI building block</th></tr></thead>
             <tbody>
                 <tr><td>The place is good</td><td>The four corners can never be flipped later. The squares next to a corner make it easy for the opponent to take that corner.</td><td><span class="chip chip-board">Board score</span></td></tr>
                 <tr><td>It flips a lot</td><td>Is a move that flips many discs strong? Maybe. But if you flip too many early on, it can hurt you later.</td><td><span class="chip chip-flips">Flips × factor</span></td></tr>
-                <tr><td>The opponent has few places to play</td><td>It helps if you can cut down the opponent's moves. If there are many empty squares around the discs you flip, you hand the opponent places to play (we call the number of those empty squares openness). You can also count the number of places the opponent can play directly.</td><td><span class="chip chip-open">Openness × factor</span>　<span class="chip chip-mob">Opponent's mobility × factor</span></td></tr>
+                <tr><td>The opponent has few places to play</td><td>It helps if you can cut down the opponent's moves. If there are many empty squares around the discs you flip, you hand the opponent places to play (we call the number of those empty squares openness). You can also count the number of places the opponent can play directly.</td><td><span class="chip chip-open">Openness × factor</span> <span class="chip chip-mob">Opponent's mobility × factor</span></td></tr>
                 <tr><td>Some discs can't be flipped any more</td><td>Discs in a corner, and discs in a line of discs running from a corner along an edge, can never be flipped again. It helps to have a lot of these discs (stable discs).</td><td><span class="chip chip-stable">Stable discs × factor</span></td></tr>
                 <tr><td>The opponent might take a corner</td><td>Once the opponent takes a corner, you can never flip it. You want to reduce the number of corners the opponent can play.</td><td><span class="chip chip-corner">Corners the opponent can take × factor</span></td></tr>
                 <tr><td>Who plays the last move?</td><td>If an empty region has an odd number of squares, the player who moves into it first can play the last move in that region. This matters in the endgame.</td><td><span class="chip chip-parity">Odd region × factor</span></td></tr>
@@ -96,7 +99,7 @@
             <img src="../../assets/img/howto/en/editor.webp" width="912" height="733" loading="lazy" alt="The score board editor. 1: the checkbox that keeps the board symmetric. 2: the table of scores for each square.">
             <figcaption>You can type new numbers straight into the table.</figcaption>
         </figure>
-        <p>In the <b class="ui">Score board editor (change square scores in a table)</b> on the main page, you can rewrite the 6×6 table directly. If <b class="ui">Keep symmetric (rotations and reflections)</b> is checked, then when you change one square, the other squares in the matching positions change with it.</p>
+        <p>In the <b class="ui">Score board editor (change square scores in a table)</b> on the Build AI page, you can rewrite the 6×6 table directly. If <b class="ui">Keep symmetric (rotations and reflections)</b> is checked, then when you change one square, the other squares in the matching positions change with it.</p>
 
         <h2><span class="no">4</span>When two people disagree</h2>
         <p>Say you and your partner disagree, like "Is the square next to a corner a bad place?" The best way to settle it is to <b>build two AIs and make them play each other</b>. The page <a href="strength.html">Measure Your AI's Strength</a> shows you how.</p>

@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Teacher’s Guide ─ Build a Reversi AI</title>
+  <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/teacher-guide.html" />
+  <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/teacher-guide.html" />
+  <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/teacher-guide.html" />
+<meta name="description" content="A class guide for teachers (A4, print layout) on using “Build a Reversi AI” in one 50-minute period at junior high or high school." />
+<style>
+  :root {
+    --ink: #24212A; --ink-2: #4A4552; --ink-3: #6E6776; --line: #B9B1A3; --line-2: #DDD5C6;
+    --paper: #FFFFFF; --cream: #FAF6EB; --cream-2: #F2EBD9;
+    --rose: #A8445F; --rose-l: #F6E3E8; --green: #3E7A5A; --green-l: #E3EFE7; --blue: #3B5F8A; --blue-l: #E4ECF5;
+    --amber: #9A6A12; --amber-l: #FBF0D9;
+  }
+  * { box-sizing: border-box; }
+  html { background: #8E8A84; }
+  body { margin: 0; color: var(--ink); font-family: "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif; font-weight: 500; font-size: 9.6pt; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; margin: 8mm auto; padding: 11mm 12mm 14mm; background: var(--paper); position: relative; overflow: hidden; break-after: page; box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+  .page:last-child { break-after: auto; }
+  .foot { position: absolute; left: 12mm; right: 12mm; bottom: 6mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--ink-3); border-top: 0.3mm solid var(--line-2); padding-top: 1.2mm; }
+  h1, h2, h3, h4 { margin: 0; line-height: 1.35; font-weight: 700; }
+  p { margin: 0 0 1.6mm; }
+  ul, ol { margin: 0; padding-left: 1.3em; }
+  li { margin: 0.4mm 0; }
+  b, strong { font-weight: 700; }
+  .muted { color: var(--ink-3); }
+  .small { font-size: 8.4pt; line-height: 1.5; }
+  .xs { font-size: 7.6pt; line-height: 1.45; }
+  .row { display: flex; gap: 5mm; }
+  .col { flex: 1; min-width: 0; }
+  .ui { display: inline-block; padding: 0 1.6mm; border: 0.3mm dashed var(--ink-3); border-radius: 99px; background: var(--cream-2); font-weight: 700; font-size: 0.92em; line-height: 1.5; white-space: nowrap; }
+  .ui.sel { border-style: solid; border-radius: 1mm; background: #fff; }
+  .kbd { font-family: Consolas, "Courier New", monospace; font-weight: 700; }
+
+  /* Headings */
+  .pagehead { display: flex; align-items: baseline; gap: 3mm; border-bottom: 0.6mm solid var(--ink); padding-bottom: 1.6mm; margin-bottom: 4mm; }
+  .pagehead h2 { font-size: 15pt; }
+  .pagehead .tag { font-size: 8.5pt; color: var(--ink-3); margin-left: auto; }
+  h3.sec { font-size: 11pt; margin: 3.5mm 0 2mm; padding-left: 2.4mm; border-left: 1.6mm solid var(--rose); }
+  h4 { font-size: 9.8pt; margin: 2mm 0 1.2mm; }
+
+  /* Scene header */
+  .scene { display: grid; grid-template-columns: 17mm 1fr auto; align-items: center; gap: 3mm; border: 0.5mm solid var(--ink); border-radius: 2.5mm; padding: 2mm 3mm; margin-bottom: 3mm; background: var(--cream); }
+  .scene .no { width: 15mm; height: 15mm; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 7pt; line-height: 1.1; text-align: center; }
+  .scene .no b { font-size: 17pt; display: block; }
+  .scene h2 { font-size: 14.5pt; }
+  .scene .aim { font-size: 8.8pt; color: var(--ink-2); margin-top: 0.6mm; }
+  .scene .time { text-align: center; border: 0.4mm solid var(--ink); border-radius: 2mm; padding: 1mm 3mm; background: #fff; }
+  .scene .time b { display: block; font-size: 13pt; }
+  .scene .time span { font-size: 7.5pt; color: var(--ink-3); }
+
+  /* Speech bubbles */
+  .say { display: grid; grid-template-columns: 13mm 1fr; gap: 2mm; align-items: start; margin: 0 0 2.2mm; }
+  .who { text-align: center; font-size: 6.8pt; color: var(--ink-3); line-height: 1.2; }
+  .who svg { width: 12mm; height: 12mm; display: block; margin: 0 auto 0.3mm; }
+  .bubble { position: relative; background: #fff; border: 0.45mm solid var(--ink); border-radius: 3mm; padding: 1.8mm 3mm; font-size: 10pt; line-height: 1.6; }
+  .bubble::before { content: ""; position: absolute; left: -2.3mm; top: 3.5mm; width: 3.2mm; height: 3.2mm; background: #fff; border-left: 0.45mm solid var(--ink); border-bottom: 0.45mm solid var(--ink); transform: rotate(45deg); }
+  .bubble .note { display: block; font-size: 8pt; color: var(--ink-3); margin-top: 0.6mm; }
+  .say.stu .bubble { border-style: dashed; background: var(--cream); font-size: 9.3pt; }
+  .say.stu .bubble::before { display: none; }
+  .saylabel { font-size: 8.2pt; font-weight: 700; color: var(--ink-2); margin: 2.4mm 0 1.4mm; display: flex; align-items: center; gap: 1.5mm; }
+  .saylabel::after { content: ""; flex: 1; border-top: 0.3mm dotted var(--line); }
+
+  /* Student reaction → how to reply */
+  .react { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin: 1mm 0 2mm; }
+  .react th { background: var(--cream-2); font-size: 8pt; text-align: left; padding: 1mm 2mm; border: 0.3mm solid var(--line); }
+  .react td { padding: 1.2mm 2mm; border: 0.3mm solid var(--line); vertical-align: top; line-height: 1.5; }
+  .react td:first-child { width: 44%; background: var(--cream); }
+
+  /* Boxes */
+  .box { border: 0.4mm solid var(--ink-3); border-radius: 2mm; padding: 2mm 3mm; margin: 0 0 2.4mm; background: #fff; }
+  .box > .lab { display: inline-flex; align-items: center; gap: 1.2mm; font-weight: 700; font-size: 8.6pt; margin: 0 0 1mm; }
+  .box > .lab svg { width: 4.5mm; height: 4.5mm; }
+  .box.point { border-color: var(--green); background: var(--green-l); }
+  .box.point > .lab { color: var(--green); }
+  .box.short { border-style: dashed; border-color: var(--amber); background: var(--amber-l); }
+  .box.short > .lab { color: var(--amber); }
+  .box.teacher { border-color: var(--blue); background: var(--blue-l); }
+  .box.teacher > .lab { color: var(--blue); }
+  .box.hs { border: 0.4mm solid var(--rose); background: var(--rose-l); }
+  .box.hs > .lab { color: var(--rose); }
+
+  /* Steps */
+  .steps { list-style: none; padding: 0; margin: 0 0 2mm; counter-reset: s; }
+  .steps > li { counter-increment: s; position: relative; padding: 0.4mm 0 0.4mm 7.5mm; margin: 0 0 1.4mm; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0.4mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: var(--rose); color: #fff; font-weight: 700; font-size: 8.4pt; display: grid; place-items: center; line-height: 1; }
+  .pinref { display: inline-grid; place-items: center; width: 4.4mm; height: 4.4mm; border-radius: 50%; background: var(--ink); color: #fff; font-size: 7pt; font-weight: 700; vertical-align: 0.2mm; margin: 0 0.4mm; line-height: 1; }
+
+  /* Screenshots */
+  figure { margin: 0 0 2.4mm; }
+  .shot { position: relative; border: 0.35mm solid var(--line); border-radius: 1.5mm; overflow: visible; background: #fff; }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 1.2mm; }
+  .pin { position: absolute; transform: translate(-50%, -50%); width: 5.6mm; height: 5.6mm; border-radius: 50%; background: var(--ink); color: #fff; border: 0.6mm solid #fff; box-shadow: 0 0 0 0.35mm var(--ink); font-weight: 700; font-size: 9pt; display: grid; place-items: center; line-height: 1; }
+  .pin.note { background: var(--rose); box-shadow: 0 0 0 0.35mm var(--rose); }
+  .ring { position: absolute; border: 0.7mm solid var(--rose); border-radius: 2mm; }
+  figcaption { font-size: 7.8pt; color: var(--ink-2); margin-top: 1mm; line-height: 1.45; }
+
+  /* Board diagrams (drawn by JS) */
+  svg.bd { display: block; width: 100%; height: auto; }
+
+  /* Tables */
+  table.t { width: 100%; border-collapse: collapse; font-size: 8.6pt; }
+  table.t th, table.t td { border: 0.3mm solid var(--line); padding: 1.3mm 2mm; vertical-align: top; line-height: 1.5; text-align: left; }
+  table.t th { background: var(--cream-2); font-weight: 700; }
+  table.t td.c, table.t th.c { text-align: center; }
+
+  /* Timeline */
+  .tl { display: flex; height: 15mm; border: 0.45mm solid var(--ink); border-radius: 2mm; overflow: hidden; }
+  .tl > div { border-right: 0.35mm solid var(--ink); padding: 1mm 1.4mm; font-size: 7.6pt; line-height: 1.3; display: flex; flex-direction: column; justify-content: center; }
+  .tl > div:last-child { border-right: 0; }
+  .tl b { font-size: 8.6pt; }
+  .tl .n { font-weight: 700; }
+  .tl-scale { position: relative; height: 3.4mm; font-size: 7pt; color: var(--ink-3); margin-top: 0.6mm; }
+  .tl-scale span { position: absolute; transform: translateX(-50%); }
+  .tl-scale span:first-child { transform: none; } .tl-scale span:last-child { transform: translateX(-100%); }
+  .hatch1 { background: #fff; }
+  .hatch2 { background: repeating-linear-gradient(135deg, #fff 0 2mm, var(--cream-2) 2mm 2.6mm); }
+  .hatch3 { background: var(--cream); }
+  .hatch4 { background: repeating-linear-gradient(45deg, #fff 0 2mm, var(--green-l) 2mm 3mm); }
+
+  /* Checklist */
+  .check { list-style: none; padding: 0; margin: 0; }
+  .check li { position: relative; padding-left: 6.5mm; margin: 0 0 1.6mm; }
+  .check li::before { content: ""; position: absolute; left: 0; top: 0.9mm; width: 3.8mm; height: 3.8mm; border: 0.4mm solid var(--ink); border-radius: 0.6mm; background: #fff; }
+
+  /* Blackboard */
+  .board-ex { border: 1.4mm solid #6B5B45; border-radius: 1.5mm; background: #F3F6F2; padding: 3.5mm 4mm; font-size: 9pt; position: relative; }
+  .board-ex .small { font-size: 9.6pt; line-height: 1.7; }
+  .board-ex .cols { display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: 4mm; }
+  .board-ex .cols > div { border-right: 0.3mm dashed var(--line); padding-right: 3mm; }
+  .board-ex .cols > div:last-child { border-right: 0; }
+  .board-ex .goal { border: 0.4mm solid var(--ink); padding: 1.2mm 2mm; font-weight: 700; margin-bottom: 2mm; background: #fff; }
+  .board-ex .chalk-h { font-weight: 700; font-size: 9pt; border-bottom: 0.3mm solid var(--ink-3); margin: 0 0 1.2mm; }
+  .tray { height: 2mm; background: #6B5B45; margin: 0 6mm; border-radius: 0 0 1mm 1mm; }
+
+  /* Cover */
+  .cover-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .kicker { display: inline-block; font-size: 8.6pt; font-weight: 700; color: #fff; background: var(--ink); padding: 0.8mm 2.6mm; border-radius: 1mm; }
+  .cover h1 { font-size: 27pt; letter-spacing: 0.04em; margin: 2.5mm 0 0.5mm; }
+  .cover .sub { font-size: 12.5pt; font-weight: 700; color: var(--rose); }
+  .flow { display: grid; grid-template-columns: 1fr 6mm 1fr 6mm 1fr 6mm 1fr; align-items: stretch; margin: 5mm 0 4mm; }
+  .flow .st { border: 0.45mm solid var(--ink); border-radius: 2.5mm; padding: 2mm; text-align: center; background: #fff; }
+  .flow .st .k { font-weight: 700; font-size: 10.5pt; }
+  .flow .st .d { font-size: 7.8pt; color: var(--ink-2); line-height: 1.4; }
+  .flow .st svg { width: 100%; height: 25mm; display: block; margin: 1mm 0; }
+  .flow .ar { display: grid; place-items: center; font-size: 14pt; font-weight: 700; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 4mm; font-size: 8.4pt; }
+  .legend > div { display: flex; align-items: center; gap: 2mm; }
+  .legend .sw { flex: 0 0 auto; }
+  .qr { text-align: center; font-size: 7.2pt; line-height: 1.3; }
+  .qr img { width: 22mm; height: 22mm; display: block; margin: 0 auto 0.6mm; }
+
+  /* Screen map */
+  .map { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; border: 0.45mm solid var(--ink); border-radius: 2mm; padding: 2mm; background: var(--cream); font-size: 7.8pt; line-height: 1.35; }
+  .map .full { grid-column: 1 / -1; }
+  .map .blk { border: 0.35mm solid var(--ink-3); border-radius: 1.2mm; background: #fff; padding: 1.2mm 1.8mm; }
+  .map .blk b { font-size: 8.2pt; }
+  .map .blk.hot { border: 0.55mm solid var(--rose); }
+  .map .tagn { display: inline-grid; place-items: center; width: 4.2mm; height: 4.2mm; border-radius: 50%; background: var(--rose); color: #fff; font-size: 6.8pt; font-weight: 700; margin-right: 1mm; line-height: 1; }
+
+  /* English text: tighter leading than the Japanese layout */
+  body { line-height: 1.42; }
+  .small { line-height: 1.36; }
+  .xs { line-height: 1.32; }
+  .bubble { line-height: 1.42; }
+  .react td, table.t th, table.t td { line-height: 1.34; }
+  figcaption { line-height: 1.34; }
+
+  @media screen and (max-width: 820px) {
+    .page { width: auto; height: auto; min-height: 0; margin: 0 0 4mm; padding: 16px; overflow: visible; }
+    .foot { position: static; margin-top: 8px; }
+    .row { flex-direction: column; }
+    .flow { grid-template-columns: 1fr; }
+    .flow .ar { transform: rotate(90deg); }
+    html { background: var(--cream); }
+  }
+  .lang-link { position: fixed; top: 8px; right: 12px; z-index: 10; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.92); color: var(--ink); font-size: 9pt; font-weight: 700; text-decoration: none; box-shadow: 0 1px 6px rgba(0,0,0,.3); }
+  .lang-link svg { width: 22px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  .lang-link:hover { background: #fff; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    .lang-link { display: none; }
+    html { background: none; }
+    .page { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<a class="lang-link" href="../teacher-guide.html" hreflang="ja" lang="ja" title="日本語で見る"><svg viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.6" fill="#BC002D"/></svg><span>日本語</span></a>
+
+<!-- Icons (shapes that stay distinguishable in black-and-white printing) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-teacher" viewBox="0 0 48 48">
+      <path d="M8 47 C8 35 15 30 24 30 C33 30 40 35 40 47 Z" fill="#3B5F8A" stroke="#24212A" stroke-width="1.4"/>
+      <path d="M20 30 L24 37 L28 30" fill="#fff" stroke="#24212A" stroke-width="1.2"/>
+      <circle cx="24" cy="18" r="10" fill="#F6E1CF" stroke="#24212A" stroke-width="1.4"/>
+      <path d="M14 17 C14 8 22 5 28 7 C33 8 35 12 34 17 C31 12 24 11 18 13 Z" fill="#24212A"/>
+      <circle cx="20" cy="19" r="2.8" fill="none" stroke="#24212A" stroke-width="1.1"/>
+      <circle cx="28" cy="19" r="2.8" fill="none" stroke="#24212A" stroke-width="1.1"/>
+      <path d="M22.8 19 H25.2" stroke="#24212A" stroke-width="1"/>
+      <path d="M21 24 Q24 26.5 27 24" fill="none" stroke="#24212A" stroke-width="1.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-stu" viewBox="0 0 48 48">
+      <path d="M9 47 C9 36 15 31 24 31 C33 31 39 36 39 47 Z" fill="#E3EFE7" stroke="#24212A" stroke-width="1.4"/>
+      <path d="M19 31 L24 36 L29 31" fill="none" stroke="#24212A" stroke-width="1.2"/>
+      <circle cx="24" cy="19" r="10" fill="#F6E1CF" stroke="#24212A" stroke-width="1.4"/>
+      <path d="M14 18 C13 9 20 6 25 7 C31 7 35 11 34 18 C32 14 30 13 28 12 C24 15 18 16 14 18 Z" fill="#4A4552"/>
+      <circle cx="20.5" cy="20" r="1.3" fill="#24212A"/><circle cx="27.5" cy="20" r="1.3" fill="#24212A"/>
+      <path d="M21.5 24.5 Q24 26.5 26.5 24.5" fill="none" stroke="#24212A" stroke-width="1.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-stu2" viewBox="0 0 48 48">
+      <path d="M9 47 C9 36 15 31 24 31 C33 31 39 36 39 47 Z" fill="#F6E3E8" stroke="#24212A" stroke-width="1.4"/>
+      <path d="M19 31 L24 36 L29 31" fill="none" stroke="#24212A" stroke-width="1.2"/>
+      <path d="M13 22 C11 10 18 6 24 6 C31 6 37 10 35 22 L35 30 L31 30 L31 20 L17 20 L17 30 L13 30 Z" fill="#24212A"/>
+      <circle cx="24" cy="19" r="9" fill="#F6E1CF" stroke="#24212A" stroke-width="1.4"/>
+      <path d="M15 17 C17 10 31 10 33 17 C29 14 21 14 15 17 Z" fill="#24212A"/>
+      <circle cx="20.5" cy="20" r="1.3" fill="#24212A"/><circle cx="27.5" cy="20" r="1.3" fill="#24212A"/>
+      <path d="M21.5 24 Q24 26 26.5 24" fill="none" stroke="#24212A" stroke-width="1.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5 V12 L15.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 12.5 L10.5 16 L17 8.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5 C6 4 9 4 12 6 C15 4 18 4 21 5 V19 C18 18 15 18 12 20 C9 18 6 18 3 19 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6 V20" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5 L14.8 8.6 L21.5 9.3 L16.5 13.8 L17.9 20.4 L12 17 L6.1 20.4 L7.5 13.8 L2.5 9.3 L9.2 8.6 Z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============================== 1. Cover and overview ============================== -->
+<section class="page cover">
+  <div class="cover-top">
+    <div>
+      <span class="kicker">Teacher’s Class Guide | Junior High &amp; High School | One 50-minute period</span>
+      <h1>Build a Reversi AI</h1>
+      <div class="sub">50 minutes to turn a “hunch that this is a good move” into numbers and teach it to the AI</div>
+    </div>
+    <div class="row" style="gap:3mm">
+      <div class="qr"><img src="../assets/img/teacher-guide/en/qr-app.svg" alt="QR code for the app" />App</div>
+      <div class="qr"><img src="../assets/img/teacher-guide/en/qr-worksheet.svg" alt="QR code for the worksheet" />Worksheet</div>
+    </div>
+  </div>
+  <p class="small muted" style="margin-top:1.5mm">App: <span class="kbd">https://accel-kitchen.com/app/reversiAI/en/</span>　(no install, no login — just open it in a browser)</p>
+
+  <div class="flow">
+    <div class="st"><div class="k">① Play</div>
+      <svg class="bd" data-b="......|......|..wb..|..bw..|......|......" data-hint="C2,B3,E4,D5" viewBox="0 0 100 100"></svg>
+      <div class="d">Pairs play against<br>the weak AI “Greedy”</div></div>
+    <div class="ar">▶</div>
+    <div class="st"><div class="k">② Use words</div>
+      <svg viewBox="0 0 120 80">
+        <rect x="6" y="6" width="108" height="44" rx="10" fill="#fff" stroke="#24212A" stroke-width="1.6"/>
+        <path d="M30 50 L26 64 L44 50" fill="#fff" stroke="#24212A" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="27" y="48.5" width="16" height="3" fill="#fff"/>
+        <text x="60" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#24212A">A corner</text>
+        <text x="60" y="41" text-anchor="middle" font-size="12" font-weight="700" fill="#24212A">never flips!</text>
+        <use href="#i-stu" x="2" y="54" width="26" height="26"/>
+        <use href="#i-stu2" x="88" y="54" width="26" height="26"/>
+      </svg>
+      <div class="d">Pairs put the reason for<br>a “good move” into words</div></div>
+    <div class="ar">▶</div>
+    <div class="st"><div class="k">③ Use numbers</div>
+      <svg class="bd" data-num="100,-20,10,10,-20,100|-20,-50,1,1,-50,-20|10,1,0,0,1,10|10,1,0,0,1,10|-20,-50,1,1,-50,-20|100,-20,10,10,-20,100" viewBox="0 0 100 100"></svg>
+      <div class="d">Decide a score for each<br>square (the score table)</div></div>
+    <div class="ar">▶</div>
+    <div class="st"><div class="k">④ Tell the AI</div>
+      <svg viewBox="0 0 120 80">
+        <rect x="14" y="6" width="92" height="56" rx="4" fill="#fff" stroke="#24212A" stroke-width="1.6"/>
+        <rect x="20" y="12" width="80" height="44" fill="#E3EFE7" stroke="#24212A" stroke-width="0.8"/>
+        <path d="M6 70 H114 L106 62 H14 Z" fill="#F2EBD9" stroke="#24212A" stroke-width="1.6" stroke-linejoin="round"/>
+        <text x="60" y="30" text-anchor="middle" font-size="10" font-weight="700" fill="#3E7A5A">Mission 1</text>
+        <text x="60" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#24212A">Cleared! 83%</text>
+      </svg>
+      <div class="d">Enter it and play 40 games.<br>Win more than you lose to clear</div></div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <h3 class="sec" style="margin-top:0">Goals of this lesson</h3>
+      <p>Students realize that when a computer “decides” something, it simply <b>picks the best option according to criteria that people set (scores)</b>. By putting their own ideas into words, expressing them as numbers, telling the AI, and improving based on the results, they come to feel that <b>people create the criteria for an AI’s decisions</b>.</p>
+      <h4>By the end of class, students can…</h4>
+      <ul class="check" style="margin-top:1mm">
+        <li>explain that the AI “scores every legal move and picks the highest”</li>
+        <li>put the reason for a “good move” into words and express it as numbers in the score table</li>
+        <li>read the result (score rate) and improve the AI by changing the numbers</li>
+      </ul>
+    </div>
+    <div class="col" style="flex:0 0 76mm">
+      <h3 class="sec" style="margin-top:0">Audience and setup</h3>
+      <table class="t">
+        <tr><th style="width:18mm">Level</th><td>Grades 7–12 (junior high to high school)<br><span class="xs muted">No Othello or programming experience needed</span></td></tr>
+        <tr><th>Subject</th><td>Junior high Technology (“D: Information Technology”) / high school “Information I” / Integrated Studies (inquiry time), etc.</td></tr>
+        <tr><th>Format</th><td>Pairs, one device per pair (partners discuss as they go)</td></tr>
+        <tr><th>Needed</th><td>Devices with a browser, worksheets (one per student), a projector if available</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3 class="sec">The 50-minute flow</h3>
+  <div class="tl">
+    <div class="hatch3" style="flex:5"><span class="n">① Intro</span><span>5 min</span></div>
+    <div class="hatch1" style="flex:10"><span class="n">② Play Greedy</span><span>10 min · find weak spots</span></div>
+    <div class="hatch2" style="flex:10"><span class="n">③ Words → numbers</span><span>10 min · score table</span></div>
+    <div class="hatch4" style="flex:12"><span class="n">④ Enter it · Mission 1</span><span>12 min · judged over 40 games</span></div>
+    <div class="hatch1" style="flex:5"><span class="n">⑤ Analyze</span><span>5 min</span></div>
+    <div class="hatch3" style="flex:8"><span class="n">⑥ Wrap-up</span><span>8 min · share &amp; reflect</span></div>
+  </div>
+  <div class="tl-scale"><span style="left:0">0 min</span><span style="left:10%">5</span><span style="left:30%">15</span><span style="left:50%">25</span><span style="left:74%">37</span><span style="left:84%">42</span><span style="left:100%;white-space:nowrap">50 min</span></div>
+
+  <h3 class="sec">What this lesson values</h3>
+  <div class="row" style="gap:3mm">
+    <div class="col box" style="margin:0"><div class="lab">No programming</div><div class="small">Changing numbers is all it takes to change the AI. Even students who dislike keyboards start from the same line.</div></div>
+    <div class="col box" style="margin:0"><div class="lab">Start from students’ own words</div><div class="small">A student’s insight like “a corner can’t be taken back” becomes the AI’s score as it is. This is not a lesson where you pour in answers.</div></div>
+    <div class="col box" style="margin:0"><div class="lab">Results come back as numbers</div><div class="small">The score rate over 40 games tells students whether their idea was good. You don’t have to judge what is correct.</div></div>
+  </div>
+
+  <h3 class="sec">How to read this guide</h3>
+  <div class="legend">
+    <div><svg class="sw" width="30" height="30"><use href="#i-teacher"/></svg><span><b>Sample things the teacher says</b>…read them aloud as they are (solid bubbles)</span></div>
+    <div><svg class="sw" width="30" height="30"><use href="#i-stu"/></svg><span><b>Expected student reactions</b>…dashed bubbles, plus sample replies</span></div>
+    <div><svg class="sw" width="18" height="18" style="color:var(--green)"><use href="#i-check"/></svg><span><b>Key point</b>…things to watch so no one gets stuck</span></div>
+    <div><svg class="sw" width="18" height="18" style="color:var(--amber)"><use href="#i-clock"/></svg><span><b>If you’re short on time</b>…what to cut</span></div>
+    <div><span class="pinref" style="width:6mm;height:6mm;font-size:8.5pt">1</span><span>Numbers on screenshots match the step numbers in the text</span></div>
+    <div><span class="ui">Settings</span><span>Button and item names in the app (as shown on screen)</span></div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>1 / 12</span></div>
+</section>
+
+<!-- ============================== 2. Preparation ============================== -->
+<section class="page">
+  <div class="pagehead"><h2>Before class ─ preparation and a 5-minute teacher rehearsal</h2><span class="tag">Prep</span></div>
+
+  <div class="row">
+    <div class="col">
+      <h3 class="sec" style="margin-top:0">Preparation checklist</h3>
+      <ul class="check">
+        <li><b>On a device you’ll use in class</b>, open the app URL and check that the board appears<br><span class="xs muted">Make sure the school’s web filter isn’t blocking it. Checking one device is enough.</span></li>
+        <li>Decide <b>how to share the URL</b> (the QR code on the cover, or post it in Google Classroom, Teams, etc.)</li>
+        <li><b>Print the worksheet</b> (one per student; open <span class="kbd">worksheet.html</span> in a browser and print it as is on A4)</li>
+        <li><b>Make the pairs</b> (try to put students who are used to Othello in different pairs)</li>
+        <li><b>On shared devices</b>, check that no numbers or cleared records are left from the previous class → <span class="ui">Reset to template</span>, and <span class="ui">Reset mission progress</span> below the Missions section<br><span class="xs muted">“My AI” and the mission records are saved separately and automatically in that device’s browser.</span></li>
+        <li>Try the <b>“5-minute teacher rehearsal”</b> below once</li>
+      </ul>
+
+      <h3 class="sec">Pair roles (swap after every game)</h3>
+      <svg viewBox="0 0 300 124" style="width:100%;height:auto;display:block;margin-bottom:2mm">
+        <rect x="70" y="72" width="160" height="10" rx="2" fill="#F2EBD9" stroke="#24212A" stroke-width="1.4"/>
+        <rect x="108" y="22" width="84" height="50" rx="4" fill="#fff" stroke="#24212A" stroke-width="1.6"/>
+        <rect x="113" y="27" width="74" height="40" fill="#E3EFE7" stroke="#24212A" stroke-width="0.8"/>
+        <g stroke="#24212A" stroke-width="0.5">
+          <path d="M131.5 27 V67 M144 27 V67 M156 27 V67 M168.5 27 V67 M113 33.6 H187 M113 40.3 H187 M113 47 H187 M113 53.6 H187 M113 60.3 H187"/>
+        </g>
+        <circle cx="150" cy="43.6" r="2.6" fill="#fff" stroke="#24212A" stroke-width=".6"/><circle cx="162" cy="43.6" r="2.6" fill="#24212A"/>
+        <circle cx="150" cy="50.3" r="2.6" fill="#24212A"/><circle cx="162" cy="50.3" r="2.6" fill="#fff" stroke="#24212A" stroke-width=".6"/>
+        <use href="#i-stu" x="22" y="28" width="62" height="62"/>
+        <use href="#i-stu2" x="216" y="28" width="62" height="62"/>
+        <ellipse cx="86" cy="76" rx="7" ry="4" fill="#fff" stroke="#24212A" stroke-width="1.2"/>
+        <rect x="222" y="74" width="30" height="20" fill="#fff" stroke="#24212A" stroke-width="1.2" transform="rotate(-8 237 84)"/>
+        <path d="M228 80 H246 M228 85 H244 M228 90 H240" stroke="#6E6776" stroke-width="1" transform="rotate(-8 237 84)"/>
+        <text x="53" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#24212A">Driver</text>
+        <text x="53" y="119" text-anchor="middle" font-size="9" fill="#4A4552">mouse &amp; typing</text>
+        <text x="247" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#24212A">Navigator</text>
+        <text x="247" y="119" text-anchor="middle" font-size="9" fill="#4A4552">records, asks “Next?”</text>
+        <path d="M120 100 Q150 116 180 100" fill="none" stroke="#A8445F" stroke-width="1.6" marker-end="url(#ah)"/>
+        <path d="M180 92 Q150 78 120 92" fill="none" stroke="#A8445F" stroke-width="1.6" marker-end="url(#ah)"/>
+        <defs><marker id="ah" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#A8445F"/></marker></defs>
+        <text x="150" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#A8445F">swap</text>
+      </svg>
+      <p class="small">With two students on one device, “Why there?” <b>conversations happen naturally</b>. If every student has a device, pairs still work together by showing each other their screens.</p>
+
+      <h3 class="sec">Worksheet (one per student)</h3>
+      <div class="row" style="gap:3mm;align-items:flex-start">
+        <div class="shot" style="flex:0 0 38mm;padding:1.5mm"><img src="../assets/img/teacher-guide/en/tg-worksheet.png" alt="Sample of the worksheet" /></div>
+        <div class="col xs">
+          <b>1</b> Circle good moves … ②<br>
+          <b>2</b> Reasons in words … ③<br>
+          <b>3</b> Decide the scores for ● to ♠ … ③④<br>
+          <b>4</b> Experiment log … ④⑤<br>
+          <b>5</b> Reflection … ⑥<br>
+          <span class="muted">Open <span class="kbd">worksheet.html</span> in the app and print it as is on A4 from the browser. Keeping the numbers on paper lets students re-enter them even if the device’s data is lost.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col" style="flex:0 0 86mm">
+      <h3 class="sec" style="margin-top:0">Screen map (Build AI page)</h3>
+      <div class="map">
+        <div class="blk full"><b>Match settings</b>　Black / White / Speed　<span class="ui" style="font-size:7pt">Settings</span><br><span class="tagn">1</span>Choose “Human” and “Lv.1 Greedy” here</div>
+        <div class="blk">
+          <b>Board (6×6)</b><br>
+          <svg class="bd" data-b="......|......|..wb..|..bw..|......|......" data-hint="C2,B3,E4,D5" viewBox="0 0 100 100" style="margin:1mm 0"></svg>
+          <span class="ui" style="font-size:7pt">＜</span> <span class="ui" style="font-size:7pt">＞</span> <span class="ui sel" style="font-size:7pt">My AI</span> <span class="ui" style="font-size:7pt">Analyze</span><br>
+          <span class="tagn">4</span>Show the AI’s scores on the board<br>
+          <b>Score breakdown</b> (bar chart)<br><b>Moves</b> · <b>Wins / losses</b>
+        </div>
+        <div>
+          <div class="blk hot" style="margin-bottom:1.6mm"><b>▶ Missions (0 / 7 cleared)</b><br><span class="tagn">3</span>Try Mission 1</div>
+          <div class="blk" style="margin-bottom:1.6mm"><b>▶ Sample AI code</b><br><span class="muted">(not used today)</span></div>
+          <div class="blk" style="margin-bottom:1.6mm"><b>My AI code</b><br><span class="ui" style="font-size:6.8pt">Copy share link</span> <span class="ui" style="font-size:6.8pt">Reset to template</span></div>
+          <div class="blk hot" style="margin-bottom:1.6mm"><b>▼ Score board editor</b><br>☑ Keep symmetric (rotations and reflections)<br><span class="tagn">2</span>Enter the 6×6 numbers</div>
+          <div class="blk"><b>Code box</b><br><span class="muted">Rewrites itself automatically from the editor (no need to read it today)</span></div>
+        </div>
+      </div>
+      <p class="xs muted" style="margin-top:1mm">* On narrow screens (such as a tablet held upright), the right-hand part is placed below the board.</p>
+
+      <h3 class="sec">Teacher’s 5-minute rehearsal</h3>
+      <ol class="steps small">
+        <li>Set <span class="ui sel">Black</span> = Human and <span class="ui sel">White</span> = Lv.1 Greedy, then press <span class="ui">Settings</span>. Click the gray circles to play one game.</li>
+        <li>Tick “Keep symmetric” in the score board editor and enter <b>100</b> in A1. Check that <b>all four corners become 100 at once</b>.</li>
+        <li>Open <span class="ui">Missions</span> and press <span class="ui">Try with the current code</span> for Mission 1. The result appears in a few seconds.</li>
+        <li>During a game, on your own turn, press <span class="ui">Analyze</span>. Scores appear on the legal squares (after a game has ended, step back with <span class="ui">＜</span> first).</li>
+        <li>Finally, press <span class="ui">Reset to template</span> to restore everything.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="box teacher" style="margin-top:2mm">
+    <div class="lab"><svg style="color:var(--blue)"><use href="#i-book"/></svg>You don’t need to be good at Othello</div>
+    <div class="small">Your job in this lesson is to <b>pick up students’ insights, put them into words, and write them on the board</b>. You don’t have to teach the “right way to play,” and there are no correct numbers. The mission results (score rate) tell students how strong their AI is.</div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>2 / 12</span></div>
+</section>
+
+<!-- ============================== 3. Lesson plan (overview of the flow) ============================== -->
+<section class="page">
+  <div class="pagehead"><h2>Lesson flow (lesson plan)</h2><span class="tag">50 min · pairs</span></div>
+
+  <div class="box" style="border-width:0.5mm;border-color:var(--ink)">
+    <b>Goal (on the board):</b> Let’s turn the reasons for our “good moves” into numbers and teach them to the AI
+  </div>
+
+  <table class="t" style="font-size:8.4pt">
+    <colgroup><col style="width:15mm"><col style="width:41mm"><col><col style="width:52mm"></colgroup>
+    <tr><th class="c">Time</th><th>Student activities</th><th>Key questions and instructions (teacher)</th><th>Teaching notes and assessment</th></tr>
+    <tr><td class="c"><b>Intro</b><br>5 min</td>
+      <td><b>① Grasp today’s task</b><br>• Predict what the AI is thinking<br>• Review the rules of 6×6 Reversi</td>
+      <td>“What do you think an AI is thinking inside its head?”<br>“This AI just gives a score to every square it can play on and plays the highest one. Deciding those scores is your job today.”</td>
+      <td>• Tell students they won’t write any code, to ease worries<br>• Keep the rules short, using the board diagram. The screen shows where you can play</td></tr>
+    <tr><td class="c"><b>Part 1</b><br>10 min</td>
+      <td><b>② Play Greedy and look for its weak spots</b><br>• Black = Human, White = Lv.1 Greedy<br>• Circle the squares of “good moves” (worksheet 1)</td>
+      <td>“Greedy always plays the square that flips the most discs. Look for its weak spots.”<br>(Circulating) “Do you think that was a good move? Why?”</td>
+      <td>• Swap the driver after every game<br>• Collect insights rather than wins and losses<br>• Pick up students’ muttered remarks and use them in the next whole-class share</td></tr>
+    <tr><td class="c"><b>Part 2</b><br>10 min</td>
+      <td><b>③ Turn words into numbers</b><br>• Share insights as a class<br>• Learn how the AI works (score → maximum)<br>• Pairs decide the scores for ● to ♠ (worksheets 2 and 3)</td>
+      <td>“Did you find Greedy’s weak spots?”<br>“Even with 36 squares, squares of the same type are worth the same. You only decide six numbers, ● to ♠.”<br>“Good squares get big numbers, bad squares get negative ones. If you can give a reason, you’re fine.”</td>
+      <td>• Write the insights on the board and focus the talk on “location”<br>• Tell students there is no right answer for the numbers<br><b>[Assessment] Thinking, judgment, expression</b>: puts reasons into words and expresses them as numbers (worksheets 2, 3)</td></tr>
+    <tr><td class="c"><b>Part 3</b><br>12 min</td>
+      <td><b>④ Enter it into the AI and try the mission</b><br>• Enter the six numbers in the score board editor<br>• See the result of 40 games against Greedy<br>• If cleared, go on to Mission 2. Improve by changing one number at a time</td>
+      <td>“First tick ‘Keep symmetric,’ then enter the numbers.”<br>“You clear it with a score rate of 65% or more.”<br>“When you clear it, go on to Mission 2. Change just one thing at a time.”</td>
+      <td>• Watch for a forgotten ✓ (do all four corners change at once?)<br>• Record the result on worksheet 4<br><b>[Assessment] Knowledge and skills</b>: enters numbers in the score table and changes how the AI behaves (observation)</td></tr>
+    <tr><td class="c"><b>Part 4</b><br>5 min</td>
+      <td><b>⑤ Peek at the AI’s thinking with Analyze</b><br>• Compare your own prediction with the AI’s scores<br>• Explain why it chose that move using the numbers in the score table</td>
+      <td>“Decide where you would play, then press ‘Analyze.’ Was the AI’s choice the same?”</td>
+      <td>• Press it on your own turn during a game. After a game ends, step back to a middle position with <span class="ui">＜</span><br>• Pick up moves that differed from students’ predictions</td></tr>
+    <tr><td class="c"><b>Wrap-up</b><br>8 min</td>
+      <td><b>⑥ Present and reflect on learning</b><br>• Two pairs present their numbers, reasons, and results<br>• Learn the link to machine learning<br>• Fill in worksheet 5</td>
+      <td>“Inside, the AI was just choosing by the scores you decided. People decide the criteria for its judgment.”<br>“Letting a machine decide those scores is ‘machine learning.’”</td>
+      <td>• Connect this to the criteria behind AI judgments and to human responsibility<br><b>[Assessment] Proactive attitude toward learning</b>: shares opinions in pairs and tries to improve based on results (worksheets 4, 5, observation)</td></tr>
+  </table>
+
+  <div class="row" style="margin-top:3mm">
+    <div class="col box point" style="margin:0">
+      <div class="lab"><svg style="color:var(--green)"><use href="#i-check"/></svg>The “peak” of this lesson is ③ and ④</div>
+      <div class="small">“A hunch that this is a good move” → “Corners can’t be flipped” (words) → “A corner is worth 100” (number) → “Score rate 83%” (result). Having students go through this <b>chain of conversions</b> with their own hands is the core of the lesson.</div>
+    </div>
+    <div class="col box short" style="margin:0">
+      <div class="lab"><svg style="color:var(--amber)"><use href="#i-clock"/></svg>If you’re short on time (cut in this order)</div>
+      <div class="small">1. Skip ⑤ Analyze (the result from ④ is enough)<br>2. Cut the games in ② to one<br>3. Have only one pair present in ⑥<br><b>Do not cut ③ or ④.</b></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>3 / 12</span></div>
+</section>
+
+<!-- ============================== 4. Scene 1 ============================== -->
+<section class="page">
+  <div class="scene">
+    <div class="no">Scene<b>①</b></div>
+    <div><h2>Intro: What is the AI thinking?</h2><div class="aim">Aim: grasp today’s task and reassure students that “you don’t have to write a program”</div></div>
+    <div class="time"><b>0–5 min</b><span>5 min</span></div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">Today you’re going to build a Reversi (Othello) AI. By the way, what do you think an AI is thinking inside its head?<span class="note">→ Ask one or two students. Accept any answer, such as “It looks ahead” or “It remembers everything.”</span></div></div>
+      <div class="say stu"><div class="who"><svg><use href="#i-stu"/></svg>Student</div><div class="bubble">Does it look tens of thousands of moves ahead?</div></div>
+      <div class="say stu"><div class="who"><svg><use href="#i-stu2"/></svg>Student</div><div class="bubble">Isn’t it thinking for itself, like a person?</div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">It does look that way, doesn’t it? In fact, today’s AI just <b>gives a score to each square it can play and plays the square with the highest score</b>. Deciding those scores is your job today. <b>You won’t write any programs.</b></div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">At the end, if your AI beats an AI called “Greedy” more often than it loses, you clear the mission.<span class="note">→ Write the goal on the board (see the board example on page 9).</span></div></div>
+    </div>
+    <div style="flex:0 0 62mm">
+      <div class="box" style="padding:2mm 3mm">
+        <div class="lab">Rule check (1 min)</div>
+        <svg class="bd" data-b="......|......|..wb..|..bw..|......|......" data-hint="C2,B3,E4,D5" viewBox="0 0 100 100"></svg>
+        <ul class="small" style="margin-top:1.4mm">
+          <li>A small <b>6×6</b> board. One game takes about 2–4 minutes</li>
+          <li><b>Black goes first</b>. Sandwich the opponent’s discs to flip them</li>
+          <li><b>Gray circles</b> = squares you can play (the screen shows them)</li>
+          <li>If you can’t play, you pass automatically</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sec">Sandwich to flip (use this diagram if a student doesn’t know the rules)</h3>
+  <div class="row" style="align-items:center;gap:3mm">
+    <div style="flex:0 0 40mm"><svg class="bd" data-b="......|......|..wb..|..bw..|......|......" data-mark="C2:o" viewBox="0 0 100 100"></svg></div>
+    <div style="flex:1;text-align:center" class="small"><b>Black plays C2</b><br>White (C3) is sandwiched<br>vertically between black (C2 and C4)<br><span style="font-size:18pt;font-weight:700">▶</span></div>
+    <div style="flex:0 0 40mm"><svg class="bd" data-b="......|..b...|..bb..|..bw..|......|......" data-mark="C3:o" viewBox="0 0 100 100"></svg></div>
+    <div style="flex:1.3" class="small"><b>C3 turns black</b><br>Vertically, horizontally, or diagonally, any direction flips if you sandwich.<br><b>A disc in a corner can’t be sandwiched in any direction</b>, so it never flips again. <span class="muted">(You can leave this unsaid and let students discover it.)</span></div>
+  </div>
+
+  <div class="row" style="margin-top:3mm">
+    <div class="col box teacher" style="margin:0">
+      <div class="lab"><svg style="color:var(--blue)"><use href="#i-book"/></svg>Opening questions ─ adapt to your class</div>
+      <ul class="small">
+        <li><b>From familiar examples</b>: “How do you think game enemies or a shogi app decide their next move?”</li>
+        <li><b>From society (high school)</b>: “When we say ‘the AI decided,’ who set the criteria for that decision?” → check the answer in the ⑥ wrap-up</li>
+      </ul>
+    </div>
+  </div>
+  <div class="row" style="margin-top:2.4mm">
+    <div class="col box point"><div class="lab"><svg style="color:var(--green)"><use href="#i-check"/></svg>Key point</div><div class="small">The trick is to <b>wrap up the intro in 5 minutes</b>. No detailed rules are needed; the screen shows where you can play, so students learn as they go.</div></div>
+    <div class="col box short"><div class="lab"><svg style="color:var(--amber)"><use href="#i-clock"/></svg>If you’re short on time</div><div class="small">Skip the questions to students, just tell them “the AI picks moves by score,” and go straight to ②.</div></div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>4 / 12</span></div>
+</section>
+
+<!-- ============================== 5. Scene 2 ============================== -->
+<section class="page">
+  <div class="scene">
+    <div class="no">Scene<b>②</b></div>
+    <div><h2>Play Greedy and find its weak spots</h2><div class="aim">Aim: find clues to “good and bad moves” during play</div></div>
+    <div class="time"><b>5–15 min</b><span>10 min</span></div>
+  </div>
+
+  <figure>
+    <div class="shot"><img src="../assets/img/teacher-guide/en/tg-settings.png" alt="Match settings screen" />
+      <span class="pin" style="left:9.5%;top:50%">2</span><span class="pin" style="left:33.5%;top:50%">2</span><span class="pin" style="left:73%;top:29%">3</span></div>
+    <figcaption>“Match settings,” the first thing you see when you open the app. Choose “Lv.1 Greedy” from the <b>White</b> list and press <span class="ui">Settings</span> to start a game.</figcaption>
+  </figure>
+
+  <div class="row">
+    <div class="col">
+      <ol class="steps">
+        <li>Open the app (QR code or the link you shared)</li>
+        <li>Set <span class="ui sel">Black</span> to <b>Human</b> and <span class="ui sel">White</span> to <b>Lv.1 Greedy</b></li>
+        <li>Press <span class="ui">Settings</span></li>
+        <li>Click (tap) a <b>gray circle</b> on the board to play</li>
+        <li>When the game ends, click the board → next game. <b>Swap the driver after every game</b></li>
+      </ol>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">Greedy always plays <b>“the square that flips the most discs.”</b> As you play against it, look for Greedy’s <b>weak spots</b>.</div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">When you think “this is a good move” or “that was a mistake,” circle the square on the board in worksheet 1.</div></div>
+    </div>
+    <figure style="flex:0 0 56mm">
+      <div class="shot"><img src="../assets/img/teacher-guide/en/tg-board.png" alt="Board screen" />
+        <span class="ring" style="left:51%;top:66%;width:16%;height:16%"></span><span class="pin" style="left:45%;top:74%">4</span></div>
+      <figcaption><b>Gray circles</b> = squares you can play now. <b>Red dot</b> = the disc played last.</figcaption>
+    </figure>
+  </div>
+
+  <div class="saylabel">What to say while circulating / expected reactions and how to reply</div>
+  <table class="react">
+    <tr><th>Expected student reaction</th><th>Sample reply</th></tr>
+    <tr><td>“If you take a corner, it can never be flipped!”</td><td>“Great discovery! Tell everyone about it later.” → be sure to pick it up in the whole-class share</td></tr>
+    <tr><td>“Greedy plays next to a corner without caring.”</td><td>Ask “What happened next after it played there?” to help students notice how the corner gets taken</td></tr>
+    <tr><td>“I flipped a lot, but they flipped everything right back.”</td><td>“Is flipping a lot always a good move?” (sets up ④ and ⑤)</td></tr>
+    <tr><td>“I’ve never played Othello…”</td><td>“Anywhere on a gray circle is fine. Decide with your partner.”</td></tr>
+    <tr><td>“I can’t beat Greedy…”</td><td>“Where did it turn around on you? Circle that position on your worksheet.” → positions you lost from are valuable material too</td></tr>
+  </table>
+  <div class="box" style="border-style:dashed">
+    <div class="lab">Sample entries for worksheet 2 (this much written before ③ is enough)</div>
+    <table class="t small" style="color:var(--blue)">
+      <tr style="color:var(--ink)"><th style="width:16mm">Square</th><th>Reason (in words)</th><th style="width:52mm">As a number?</th></tr>
+      <tr><td>A1</td><td>A corner, once taken, can’t be flipped</td><td>● (corner): make it big</td></tr>
+      <tr><td>B2</td><td>I played here and Greedy took the corner</td><td>◆ (diagonal from a corner): negative</td></tr>
+      <tr><td>C3</td><td>I flipped a lot, then it all got flipped back</td><td>? (maybe the number of flips isn’t important?)</td></tr>
+    </table>
+  </div>
+  <div class="row">
+    <div class="col box point"><div class="lab"><svg style="color:var(--green)"><use href="#i-check"/></svg>Key point</div><div class="small">Collect <b>insights</b>, not wins. While circulating, <b>jot down</b> students’ muttered remarks (“corners are strong,” “don’t play next to them”) and reuse them in the ③ class share.</div></div>
+    <div class="col box short"><div class="lab"><svg style="color:var(--amber)"><use href="#i-clock"/></svg>If you’re short on time</div><div class="small">Stop after one game per pair and move on to ③. Setting Speed to “Fast” makes the AI’s turns quicker.</div></div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>5 / 12</span></div>
+</section>
+
+<!-- ============================== 6. Scene 3 ============================== -->
+<section class="page">
+  <div class="scene">
+    <div class="no">Scene<b>③</b></div>
+    <div><h2>Turn words into numbers</h2><div class="aim">Aim: learn how the AI works and turn the reasons for “good moves” into scores in the score table</div></div>
+    <div class="time"><b>15–25 min</b><span>10 min</span></div>
+  </div>
+
+  <h3 class="sec" style="margin-top:0">(1) Share as a class (3 min)</h3>
+  <div class="row">
+    <div class="col">
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">Did you find Greedy’s weak spots? Tell me also why you thought “this is a good move.”<span class="note">→ Call on two or three pairs. Write the words they give, as they are, in the “Insights” column of the board.</span></div></div>
+    </div>
+    <div class="col">
+      <div class="say stu"><div class="who"><svg><use href="#i-stu"/></svg>Student</div><div class="bubble">A corner, once taken, can’t be flipped.</div></div>
+      <div class="say stu"><div class="who"><svg><use href="#i-stu2"/></svg>Student</div><div class="bubble">If you play next to a corner, they take the corner.</div></div>
+    </div>
+  </div>
+
+  <h3 class="sec">(2) Explain how the AI works (2 min)</h3>
+  <svg viewBox="0 0 560 150" style="width:100%;height:auto;display:block">
+    <defs><marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#24212A"/></marker></defs>
+    <g font-size="12" font-weight="700" fill="#24212A">
+      <rect x="2" y="2" width="160" height="146" rx="8" fill="#fff" stroke="#24212A" stroke-width="1.5"/>
+      <text x="82" y="20" text-anchor="middle">1 Find all legal moves</text>
+      <rect x="200" y="2" width="160" height="146" rx="8" fill="#fff" stroke="#24212A" stroke-width="1.5"/>
+      <text x="280" y="20" text-anchor="middle">2 Score each one</text>
+      <rect x="398" y="2" width="160" height="146" rx="8" fill="#FBF0D9" stroke="#24212A" stroke-width="1.5"/>
+      <text x="478" y="20" text-anchor="middle">3 Play the top score</text>
+    </g>
+    <path d="M164 80 H196" stroke="#24212A" stroke-width="2" marker-end="url(#ah2)"/>
+    <path d="M362 80 H394" stroke="#24212A" stroke-width="2" marker-end="url(#ah2)"/>
+    <svg x="37" y="28" width="90" height="90" class="bd" data-b="......|wwb...|.wbbbb|..wwbw|...www|..bwww" data-hint="A1,A3,A4,B4,B5,C5" viewBox="0 0 100 100"></svg>
+    <svg x="235" y="28" width="90" height="90" class="bd" data-b="......|wwb...|.wbbbb|..wwbw|...www|..bwww" data-score="A1:101,A3:11,A4:11,B4:3,B5:-49,C5:3" viewBox="0 0 100 100"></svg>
+    <svg x="433" y="28" width="90" height="90" class="bd" data-b="......|wwb...|.wbbbb|..wwbw|...www|..bwww" data-score="A1:★" viewBox="0 0 100 100"></svg>
+    <text x="82" y="136" text-anchor="middle" font-size="10" fill="#4A4552">(the app does this)</text>
+    <text x="280" y="136" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A8445F">← Students decide this!</text>
+    <text x="478" y="136" text-anchor="middle" font-size="10" fill="#4A4552">Plays A1 (101 points)</text>
+  </svg>
+  <div class="say" style="margin-top:2mm"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">This table of scores is called the <b>“score table.”</b> Right now Greedy gives all 36 squares the same 1 point. That’s why it only looks at “how many discs can I flip?”</div></div>
+
+  <h3 class="sec">(3) Pairs decide the scores for ● to ♠ (5 min)</h3>
+  <div class="row">
+    <div style="flex:0 0 52mm">
+      <svg class="bd" data-sym="1" viewBox="0 0 100 100"></svg>
+      <p class="xs muted" style="margin-top:1mm">Squares with the same symbol land in the same position when rotated or flipped, so they get the same score (same diagram as worksheet 3).</p>
+    </div>
+    <div class="col">
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">There are 36 squares, but squares of the same type should be worth the same. You only decide <b>the six symbols ● to ♠</b>. Big numbers for good squares, negative numbers for bad ones. <b>There is no right answer. If you can give a reason, you’re fine.</b></div></div>
+      <div class="saylabel">What to say while circulating</div>
+      <ul class="small">
+        <li>“What score did you give the corner (●)? And next to the corner (■ and ◆)?”</li>
+        <li>“Which matters more, the middle of an edge (▲) or the center of the board (♠)?”</li>
+        <li>“Why −50? Write your reason on worksheet 2.”</li>
+      </ul>
+      <div class="row" style="gap:3mm;margin-top:2mm">
+        <div class="col" style="display:flex;gap:2mm;align-items:center">
+          <svg class="bd" style="flex:0 0 26mm" data-b="......|.b....|..w...|......|......|......" data-mark="B2:x,A1:t" viewBox="0 0 100 100"></svg>
+          <p class="xs" style="margin:0"><b>If you play ◆ (diagonal from a corner)…</b><br>the opponent (White) can play the corner A1</p>
+        </div>
+        <div class="col" style="display:flex;gap:2mm;align-items:center">
+          <svg class="bd" style="flex:0 0 26mm" data-b="b.....|......|......|......|......|......" data-mark="A1:o" viewBox="0 0 100 100"></svg>
+          <p class="xs" style="margin:0"><b>A disc on ● (corner)…</b><br>can’t be sandwiched, so it never flips again</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box teacher" style="margin-top:2mm">
+    <div class="lab"><svg style="color:var(--blue)"><use href="#i-book"/></svg>Teacher’s note: sample numbers (no need to show them to students as the answer)</div>
+    <div class="small">● <b>100</b>, ■ <b>−20</b>, ▲ <b>10</b>, ◆ <b>−50</b>, ★ <b>1</b>, ♠ <b>0</b> → Mission 1 is cleared with <b>83%</b>.<br>Even “corners 10 points, everything else 1 point” clears it with <b>78%</b>. The difficulty is set so that <b>almost every pair can clear it once they notice the value of corners</b>.</div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>6 / 12</span></div>
+</section>
+
+<!-- ============================== 7. Scene 4 ============================== -->
+<section class="page">
+  <div class="scene">
+    <div class="no">Scene<b>④</b></div>
+    <div><h2>Enter it into the AI and try Mission 1</h2><div class="aim">Aim: tell the AI the numbers you decided, then improve by looking at the result (score rate)</div></div>
+    <div class="time"><b>25–37 min</b><span>12 min</span></div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <ol class="steps">
+        <li>Tick <b>“Keep symmetric (rotations and reflections)”</b> in the score board editor</li>
+        <li>Enter the worksheet numbers in the six squares <b>A1, B1, C1, B2, C2, C3</b> (● to ♠)<br><span class="xs muted">If ✓ is ticked, squares with the same symbol change to the same number automatically. Type a minus as “-”. Full-width characters are fine too.</span></li>
+        <li>Open <span class="ui">Missions</span> on the right, then press <span class="ui">Try with the current code</span> for Mission 1</li>
+        <li>In a few seconds you get the result of <b>40 games</b> against Greedy. A <b>score rate of 65% or more</b> clears it</li>
+        <li>Record the result on worksheet 4. If you don’t clear it, change <b>just one thing</b> and try again</li>
+        <li><b>When you clear it, go on to Mission 2</b> (opponent: Lv.2 Corner Fan, clear with 55% or more). Real trial and error starts here (bottom of page 8)</li>
+      </ol>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">Let’s enter the numbers from your worksheet into the score board editor. Don’t forget to <b>tick “Keep symmetric” first</b>.</div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">Once they’re in, press “Try with the current code” for Mission 1. Your AI plays Greedy 40 times, and <b>if you get 65% or more, you clear it</b>.</div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">If you don’t clear it, change <b>only one number at a time</b> and try again. That way you can tell which number made the difference.</div></div>
+    </div>
+    <div style="flex:0 0 86mm">
+      <figure>
+        <div class="shot"><img src="../assets/img/teacher-guide/en/tg-editor.png" alt="Score board editor" />
+          <span class="pin" style="left:-1%;top:15%">1</span><span class="pin" style="left:-1%;top:38.5%">2</span><span class="pin note" style="left:48%;top:22.7%">※</span></div>
+        <figcaption><span class="pinref">1</span>Tick the box　<span class="pinref">2</span>Enter A1 and all four corners change at once<br><span class="pinref" style="background:var(--rose)">※</span>“Factor for flipped discs” can <b>stay at 1 in Mission 1</b> (it is used in Mission 2)</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><img src="../assets/img/teacher-guide/en/tg-mission1.png" alt="Mission 1 cleared screen" />
+          <span class="pin" style="left:-1%;top:65.5%">3</span><span class="pin" style="left:-1%;top:79%">4</span></div>
+        <figcaption>“Cleared! 32 wins, 2 draws, 6 losses (40 games). Score rate 83%.” A draw counts as half a win.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="saylabel">Expected reactions and how to reply</div>
+  <table class="react">
+    <tr><th>Expected student reaction</th><th>Sample reply</th></tr>
+    <tr><td>“We cleared it! 83%!”</td><td>“Congratulations! Which number do you think made the difference?” → have them record it on worksheet 4 and <b>go on to Mission 2</b></td></tr>
+    <tr><td>“We can’t clear it…”</td><td>“What score is the corner (●)? Did you make the squares next to it (■ and ◆) negative?” → have them open the mission’s <span class="ui">Hints</span></td></tr>
+    <tr><td>“It gives the same result no matter how many times I press it.”</td><td>“With the same numbers you get the same result. It’s designed that way on purpose so that it’s easy to compare. Try changing one thing.”</td></tr>
+  </table>
+
+  <div class="row">
+    <div class="col box point"><div class="lab"><svg style="color:var(--green)"><use href="#i-check"/></svg>Key point</div><div class="small">The AI plays 40 games in a row because <b>with only one game, luck can decide who wins</b>. If students ask “Why 40 times?”, answer that way (in high school you can connect this to the number of trials and variability).</div></div>
+    <div class="col box short"><div class="lab"><svg style="color:var(--amber)"><use href="#i-clock"/></svg>If you’re short on time</div><div class="small">Write the “sample numbers” (page 6) on the board and have students enter them and try. The discussion about choosing numbers was already done in ③, so the experience still works.</div></div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>7 / 12</span></div>
+</section>
+
+<!-- ============================== 8. Scene 5 ============================== -->
+<section class="page">
+  <div class="scene">
+    <div class="no">Scene<b>⑤</b></div>
+    <div><h2>Peek at the AI’s thinking with Analyze</h2><div class="aim">Aim: look at the scores the AI gave and check that it acts on your own ideas (numbers)</div></div>
+    <div class="time"><b>37–42 min</b><span>5 min</span></div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <ol class="steps">
+        <li>Use it while playing Greedy, when the game is stopped on <b>your turn</b><br><span class="xs muted">A board after the game has ended has no legal squares, so first step back to a middle position with <span class="ui">＜</span> under the board.</span></li>
+        <li>Check that the menu next to it is set to <span class="ui sel">My AI</span></li>
+        <li>Press <span class="ui">Analyze</span> → the <b>scores the AI gave</b> appear on the legal squares</li>
+        <li>In <b>“Score breakdown”</b> under the board, see where each score comes from</li>
+      </ol>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">Let’s peek and see whether your AI is really aiming for corners. <b>First decide where you would play</b>, then press “Analyze.” Was it the same as the AI?</div></div>
+      <div class="say stu"><div class="who"><svg><use href="#i-stu"/></svg>Student</div><div class="bubble">A1 is 101 points, the highest! B5 is minus 49.</div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">In 101 points, the “100” is the corner score you decided, and the remaining “1” comes from the number of discs it can flip. <b>The numbers you chose become the AI’s judgment just as they are.</b></div></div>
+    </div>
+    <div style="flex:0 0 76mm">
+      <figure style="margin-top:3mm">
+        <div class="shot"><img src="../assets/img/teacher-guide/en/tg-controls.png" alt="Analyze button" />
+          <span class="pin" style="left:12%;top:-3%">1</span><span class="pin" style="left:63%;top:-3%">2</span><span class="pin" style="left:86%;top:-3%">3</span></div>
+      </figure>
+      <div class="row" style="gap:3mm">
+        <figure style="flex:0 0 40mm;margin:0">
+          <div class="shot"><img src="../assets/img/teacher-guide/en/tg-analysis.png" alt="Board with the analysis result" />
+            <span class="ring" style="left:6%;top:6%;width:15%;height:15%"></span><span class="ring" style="left:21.5%;top:67%;width:15%;height:15%"></span></div>
+          <figcaption>The AI’s scores on the legal squares.</figcaption>
+        </figure>
+        <figure style="flex:1;margin:0">
+          <div class="shot"><img src="../assets/img/teacher-guide/en/tg-breakdown.png" alt="Score breakdown" /><span class="pin" style="left:93%;top:12%">4</span></div>
+          <figcaption>★ is the move the AI picks. Bar colors show where the score comes from (board score / flips × factor).</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sec">④ continued: pairs that clear Mission 1 go on to Mission 2, “Think harder and win”</h3>
+  <div class="row">
+    <div class="col">
+      <p>The opponent is <b>Lv.2 Corner Fan</b> (an AI that knows the value of corners and edges). You clear it with <b>55% or more</b>. Many pairs clear Mission 1 right away, so <b>the trial and error of changing numbers after seeing the result happens here</b>. The score table alone often falls short, and the <b>“factor for flipped discs”</b> is the key.</p>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">When you played Greedy, you said “I flipped a lot but they took it back,” right? <b>Is flipping a lot really a good thing?</b></div></div>
+      <table class="t small">
+        <tr><th>Score table as in the page 6 example</th><th class="c">Score rate</th><th class="c">Result</th></tr>
+        <tr><td>Factor for flipped discs <b>1</b> (as in the template)</td><td class="c">51%</td><td class="c">Close</td></tr>
+        <tr><td>Factor for flipped discs <b>−1</b> (prefers flipping fewer)</td><td class="c">56%</td><td class="c"><b>Cleared</b></td></tr>
+      </table>
+      <p class="xs muted" style="margin-top:1mm">This discovery connects to a standard Othello principle: “in the opening, it’s better not to flip too many.”</p>
+    </div>
+    <figure style="flex:0 0 70mm">
+      <div class="shot"><img src="../assets/img/teacher-guide/en/tg-mission2-miss.png" alt="Mission 2 result (close)" /></div>
+      <figcaption>When it’s close, the app says “4% more to go. Read the hints and try again!”</figcaption>
+    </figure>
+  </div>
+
+  <div class="row" style="margin-top:1mm">
+    <div class="col box point"><div class="lab"><svg style="color:var(--green)"><use href="#i-check"/></svg>Key point</div><div class="small">Analyze is where “the AI’s thinking becomes visible.” <b>Places that differ from predictions</b> are the seeds of learning. Help students go from “Why did the AI choose that?” to “Because I set the numbers that way.”</div></div>
+    <div class="col box short"><div class="lab"><svg style="color:var(--amber)"><use href="#i-clock"/></svg>If you’re short on time</div><div class="small">You can skip this whole scene. Showing Analyze once on the projector is also a good option (1 min).</div></div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>8 / 12</span></div>
+</section>
+
+<!-- ============================== 9. Scene 6 + board example ============================== -->
+<section class="page">
+  <div class="scene">
+    <div class="no">Scene<b>⑥</b></div>
+    <div><h2>Wrap-up: who creates the AI’s “judgment”?</h2><div class="aim">Aim: connect today’s experience to how AI works and to AI in society</div></div>
+    <div class="time"><b>42–50 min</b><span>8 min</span></div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <h4>(1) Presentations (3 min) … two pairs</h4>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">What score did you give the corner? Why? What percentage did you get?<span class="note">→ Choosing pairs with different scores shows that “with the same mechanism, the numbers change the strength.”</span></div></div>
+      <h4>(2) Closing talk (3 min)</h4>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">The AI seemed to be thinking, but inside it was <b>just choosing according to the scores you decided</b>. With the same mechanism, its strength and even its personality changed depending on how you set the scores.</div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">The AI around us works the same way. People decide what counts as “good.” That’s why <b>the responsibility of the people who create an AI’s criteria</b> is so important.</div></div>
+      <div class="say"><div class="who"><svg><use href="#i-teacher"/></svg>Teacher</div><div class="bubble">Now, what if we let <b>a machine decide</b> these scores instead of people? That is “machine learning.” The strongest AI, Lv.6 Master, uses <b>scores found by machine learning</b> and also looks ahead more deeply.</div></div>
+      <h4>(3) Reflection (2 min)</h4>
+      <p class="small">Fill in worksheet 5. <b>On shared devices, have students finally press <span class="ui">Reset to template</span> and <span class="ui">Reset mission progress</span> below the Missions section</b> (for the next class).</p>
+    </div>
+    <div style="flex:0 0 60mm">
+      <div class="box hs">
+        <div class="lab">In high school (Information I), you can go this far</div>
+        <ul class="small">
+          <li>The score table + factor is an <b>evaluation function</b>. The AI is an algorithm that “picks the move with the <b>maximum</b> evaluation-function value”</li>
+          <li>One line in the code box<br><span class="kbd xs">move.score = boardScore[move.row][move.col] + flipFactor * move.flips;</span><br>is today’s scoring method itself (just show it for a minute)</li>
+          <li>Judging over 40 games = <b>evaluating by repeating trials</b> (the idea of modeling and simulation)</li>
+        </ul>
+      </div>
+      <div class="box">
+        <div class="lab">Reflection prompts (worksheet 5)</div>
+        <ul class="small">
+          <li>Which change helped the most?</li>
+          <li>What kind of position was it when the AI made a mistake?</li>
+          <li>Where did you and your partner disagree? How did you decide?</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sec">Board example</h3>
+  <div class="board-ex">
+    <div class="goal">Goal: Let’s turn the reasons for our “good moves” into numbers and teach them to the AI</div>
+    <div class="cols">
+      <div>
+        <div class="chalk-h">How the AI works</div>
+        <div class="small">① Find the legal moves<br>② Give scores with the <b>score table</b><br>③ Play the highest square<br><br><b>Greedy</b> = all squares 1 point<br>→ only looks at where it can flip the most</div>
+      </div>
+      <div>
+        <div class="chalk-h">Everyone’s insights (words)</div>
+        <div class="small">• Corners can’t be flipped<br>• Next to a corner, they take the corner<br>• Flip a lot and it gets taken back?<br>• Edges are hard to take<br><span class="muted">(write students’ words as they are)</span></div>
+      </div>
+      <div>
+        <div class="chalk-h">As numbers</div>
+        <div class="small">● Corner ……… <b>+</b> big<br>■ ◆ Next to corner … <b>−</b> negative<br>▲ Edge ……… + a little<br><br><b>Summary</b><br>It is <b>people</b> who decide the criteria for AI judgment.<br>Letting a machine decide = <b>machine learning</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="tray"></div>
+
+  <div class="row" style="margin-top:5mm">
+    <div class="col box short" style="margin:0"><div class="lab"><svg style="color:var(--amber)"><use href="#i-clock"/></svg>The wrap-up in one minute</div>
+      <div class="small">“The AI picked the best move using scores that people decided. <b>It is people who decide what counts as ‘good.’</b> Letting a machine decide those scores is machine learning.”</div></div>
+    <div class="col box teacher" style="margin:0"><div class="lab"><svg style="color:var(--blue)"><use href="#i-book"/></svg>Bridge to the next lesson</div>
+      <div class="small">“Next time we’ll collect everyone’s AIs and hold a <b>class tournament</b>. Until then, think of a plan to make yours stronger.” → see the extension on page 12</div></div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>9 / 12</span></div>
+</section>
+
+<!-- ============================== 10. Stumbling blocks and responses ============================== -->
+<section class="page">
+  <div class="pagehead"><h2>Common stumbling blocks and what to do on the spot</h2><span class="tag">When in trouble</span></div>
+
+  <table class="t">
+    <colgroup><col style="width:15mm"><col style="width:58mm"><col></colgroup>
+    <tr><th class="c">Scene</th><th>When this happens</th><th>Do this</th></tr>
+    <tr><td class="c">②</td><td>A student doesn’t know the rules of Othello</td><td>The <b>gray circles</b> on the board are the legal squares, so choosing from them is fine. On 6×6 a game is short, and students get used to it in two or three games. It helps to have an experienced player in the pair.</td></tr>
+    <tr><td class="c">②</td><td>The next game doesn’t start after one ends</td><td>After a game ends, <b>click the board</b> to start the next one. To change settings, choose them and then press <span class="ui">Settings</span>.</td></tr>
+    <tr><td class="c">②</td><td>The AI is slow to play / too fast to follow</td><td>Change <span class="ui sel">Speed</span> (Slow, Fast, Very fast). Use “Slow” for observing.</td></tr>
+    <tr><td class="c">④</td><td>The four corners don’t change together</td><td>Tick <b>✓</b> “Keep symmetric (rotations and reflections).” The ✓ comes off when the page is reopened, so tick it again.</td></tr>
+    <tr><td class="c">④</td><td>Numbers won’t go in / can’t type a minus</td><td>A minus is “-” (hyphen). <b>Full-width characters are converted to half-width automatically.</b> After typing, click another square or press the Tab key to confirm.</td></tr>
+    <tr><td class="c">④</td><td>Can’t find the score board editor</td><td>Click the “▶ Score board editor” row to open it. On a narrow screen it is below the board.</td></tr>
+    <tr><td class="c">④</td><td>Can’t find the missions</td><td>Click “▶ Missions (0 / 7 cleared)” to open it.</td></tr>
+    <tr><td class="c">④</td><td>Same result every time</td><td>That’s normal. <b>The same numbers always give the same result</b>, so you can compare the effect of a change. Change one thing and try again.</td></tr>
+    <tr><td class="c">④</td><td>Can’t clear it no matter what</td><td>Open the mission’s <span class="ui">Hints</span>. Make corners big (e.g. 100) and the squares next to and diagonal from corners negative, and you will almost surely clear it.</td></tr>
+    <tr><td class="c">④</td><td>Touched the code box and it stopped working</td><td>An error message appears on the screen. If you can’t fix it, press <span class="ui">Reset to template</span> → re-enter the numbers from the worksheet (that’s why students write their numbers on the worksheet).</td></tr>
+    <tr><td class="c">⑤</td><td>Pressing Analyze shows no scores</td><td>A board after the game has ended has no legal squares. Step back to a middle position with <span class="ui">＜</span> and then press it. Also check that the menu under the board is set to “My AI.”</td></tr>
+    <tr><td class="c">All</td><td>Cleared up to Mission 2 and has nothing to do</td><td>Look for “moves that differed from your prediction” with ⑤ Analyze → Mission 3 and later (opponent’s mobility, stable discs, solving the endgame, lookahead; reading the code).</td></tr>
+    <tr><td class="c">All</td><td>The device is slow</td><td>Today’s content (an AI with only a score table) is light, so there is almost no effect. The heavy parts are playing <b>Lv.6 Master</b> and tournaments (page 12).</td></tr>
+    <tr><td class="c">All</td><td>In the next class, the previous class’s numbers or “✓ Cleared” marks are still there</td><td>The AI and the mission records are saved separately and automatically in the browser. On shared devices, at the end of class press <span class="ui">Reset to template</span> and <span class="ui">Reset mission progress</span> below the Missions section (both ask for confirmation).</td></tr>
+  </table>
+
+  <div class="row" style="margin-top:3mm">
+    <div class="col box point" style="margin:0">
+      <div class="lab"><svg style="color:var(--green)"><use href="#i-check"/></svg>Stumbling blocks are chances to learn</div>
+      <div class="small">“I can’t clear it” is exactly what improving an AI (= trial and error) is about. Don’t give the answer right away; ask back, <b>“If you change which number, what do you think will change?”</b></div>
+    </div>
+    <div class="col box teacher" style="margin:0">
+      <div class="lab"><svg style="color:var(--blue)"><use href="#i-book"/></svg>More detailed instructions</div>
+      <div class="small">The <span class="ui">Guide</span> at the top of the app explains how to operate it, how to check scores, and tips for building a strong AI. It is written so that students can read it and proceed by themselves.</div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>10 / 12</span></div>
+</section>
+
+<!-- ============================== 11. Assessment, junior high vs. high school ============================== -->
+<section class="page">
+  <div class="pagehead"><h2>Assessment criteria, and junior high vs. high school</h2><span class="tag">Assessment</span></div>
+
+  <h3 class="sec" style="margin-top:0">Assessment criteria (3 perspectives) and examples of what to look for</h3>
+  <table class="t">
+    <colgroup><col style="width:26mm"><col style="width:44mm"><col><col style="width:32mm"></colgroup>
+    <tr><th>Perspective</th><th>Criterion</th><th>Example of “fully satisfactory” (A) work / support for “needs improvement” (C)</th><th>Method</th></tr>
+    <tr><td><b>Knowledge and skills</b></td><td>Understands how the AI chooses moves based on scores, and changes how the AI behaves by entering numbers in the score table.</td><td><b>A:</b> Looks at the Analyze scores and can explain “why that move was chosen” using the numbers in the score table.<br><b>Support for C:</b> Check the corner’s score in Analyze together and connect it: “You entered 100, so it became 101 points.”</td><td>Observation (④⑤)<br>Worksheet 3</td></tr>
+    <tr><td><b>Thinking, judgment, expression</b></td><td>Finds the reasons for “good moves” in play, expresses them as numbers, and improves based on the results.</td><td><b>A:</b> Forms a hypothesis from the result and changes one thing at a time to check its effect (worksheet 4 lists each change with its result).<br><b>Support for C:</b> Ask a two-choice question, “Is a corner good or bad?”, to support the first step from words to numbers.</td><td>Worksheets 2, 3, 4</td></tr>
+    <tr><td><b>Proactive attitude toward learning</b></td><td>Shares opinions in pairs and keeps trying to improve based on the results.</td><td><b>A:</b> When opinions differ, tries both and decides by the results.<br><b>Support for C:</b> Have the student confirm the navigator’s role (asking “What shall we change next?”).</td><td>Observation<br>Worksheet 5</td></tr>
+  </table>
+  <p class="xs muted" style="margin-top:1mm">* You don’t need to assess all perspectives in one period. Choose a focus within the unit and assess that.</p>
+
+  <h3 class="sec">Differences between junior high and high school</h3>
+  <div class="row">
+    <div class="col box">
+      <div class="lab">Junior high</div>
+      <div class="small">
+        <b>Subjects:</b> Technology and Home Economics (Technology), “D: Information Technology,” Integrated Studies, etc.<br>
+        <b>Focus:</b> Grasping the <b>information-processing procedure</b> of “give scores and pick the highest.”<br>
+        <b>Goal:</b> Up to clearing Mission 1. No need to show the code box.<br>
+        <b>Wrap-up:</b> “People decide the criteria for an AI’s judgment” → the link between information technology and society.
+      </div>
+    </div>
+    <div class="col box hs">
+      <div class="lab">High school</div>
+      <div class="small">
+        <b>Subjects:</b> “Information I,” the “Computers and Programming” topic, etc.<br>
+        <b>Focus:</b> The algorithm of an <b>evaluation function and choosing the maximum</b>. Read one line in the code box (page 9).<br>
+        <b>Goal:</b> Mission 1 → Mission 2 (factor). Also touch on why we judge over 40 games (trials and variability).<br>
+        <b>Wrap-up:</b> A machine finds the evaluation function = machine learning. You can show “hill climbing” on the Lab page.
+      </div>
+    </div>
+  </div>
+  <p class="xs muted">* How this fits into the national curriculum guidelines (which content group it belongs to) is for you to decide according to your school’s annual teaching plan.</p>
+
+  <h3 class="sec">Correspondence with the worksheet</h3>
+  <table class="t">
+    <tr><th class="c" style="width:28mm">Worksheet</th><th>Content</th><th class="c" style="width:22mm">Scene</th></tr>
+    <tr><td class="c">1</td><td>Circle the squares you think are “good moves” (copy of the board)</td><td class="c">②</td></tr>
+    <tr><td class="c">2</td><td>Why is it a “good move”? Put the reason into words (square, reason, as a number?)</td><td class="c">③</td></tr>
+    <tr><td class="c">3</td><td>Decide the numbers in the score table (scores for ● to ♠, factor for flipped discs)</td><td class="c">③④</td></tr>
+    <tr><td class="c">4</td><td>Experiment log (what was changed, result, what was noticed)</td><td class="c">④⑤</td></tr>
+    <tr><td class="c">5</td><td>Reflection</td><td class="c">⑥</td></tr>
+  </table>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>11 / 12</span></div>
+</section>
+
+<!-- ============================== 12. Extension and FAQ ============================== -->
+<section class="page">
+  <div class="pagehead"><h2>Extension (second period) and FAQ</h2><span class="tag">Extension · FAQ</span></div>
+
+  <h3 class="sec" style="margin-top:0">Idea for the second period: a class AI tournament</h3>
+  <div class="row">
+    <div class="col">
+      <ol class="steps small">
+        <li>Each pair improves its own AI (Missions 2 and 3, 15 min)</li>
+        <li>Each pair presses <span class="ui">Copy share link</span> and <b>sends it to you</b> via Classroom, Teams, etc.<br><span class="xs muted">The link contains the AI’s code (nothing is sent to a server).</span></li>
+        <li>On your device, open the <span class="ui">Tournament</span> page and paste into “Friends’ AIs (paste share links)”, <b>one pair per line</b>, like<br><span class="kbd xs">Team 1 https://…/index.html#ai=…</span><br>then press <span class="ui">Load link</span></li>
+        <li>Add sample AIs (Lv.1–3, etc.) too, press <span class="ui">Start tournament</span> → view the results on the projector</li>
+        <li>Use the <b>win-rate table</b> to discuss “who each AI is strong against and weak against”</li>
+      </ol>
+      <figure style="width:70mm"><div class="shot"><img src="../assets/img/teacher-guide/en/tg-share.png" alt="Copy share link button" /></div></figure>
+    </div>
+    <figure style="flex:0 0 100mm">
+      <div class="shot"><img src="../assets/img/teacher-guide/en/tg-tournament.png" alt="Tournament results" /></div>
+      <figcaption>Tournament results. A ranking table and a table of win rates against each opponent appear. The difference between “an AI that is strong against only one opponent” and “an AI that is strong against everyone” is also a doorway to <b>overfitting</b> in machine learning.</figcaption>
+    </figure>
+  </div>
+  <div class="box short" style="margin-top:1mm"><div class="lab"><svg style="color:var(--amber)"><use href="#i-clock"/></svg>Tournament tips</div>
+    <div class="small">When there are many entrants, set <span class="ui sel">Rounds</span> to 2–3. <b>Lv.6 Master</b> is computationally heavy and can be disqualified for timeouts on slow devices, so it’s safest to leave it out. Keep the time limit per move at 3 seconds.</div></div>
+
+  <div class="row">
+    <div class="col box"><div class="lab">Other extensions</div>
+      <div class="small"><b>Missions 3–7</b>: opponent’s mobility, stable discs, solving the endgame, lookahead (for high school; read and modify the code)<br><b>Lab</b>: watch a machine tune the score table numbers by itself (hill climbing) → a doorway to machine learning</div></div>
+  </div>
+
+  <h3 class="sec">Frequently asked questions</h3>
+  <table class="t small">
+    <colgroup><col style="width:58mm"><col></colgroup>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Do I need to install anything or make an account?</td><td>No. Just open the URL in a browser. There is no login either.</td></tr>
+    <tr><td>How much load is there on the network?</td><td>It uses the network when the page loads. The calculations for games, missions, and tournaments run on the device, not on a server.</td></tr>
+    <tr><td>Is student information sent anywhere?</td><td>No. A student’s AI is only stored inside that device’s browser.</td></tr>
+    <tr><td>Does it work on tablets?</td><td>Yes (touch is supported). On a narrow screen, the editor and missions are placed below the board.</td></tr>
+    <tr><td>Can each student use their own device?</td><td>Yes, but two students per device makes “Why?” conversations easier, so we recommend it.</td></tr>
+    <tr><td>Is it OK if I don’t know much about Othello?</td><td>Yes. Your role is to pick up students’ insights and write them on the board. The mission results tell students how strong their AI is.</td></tr>
+    <tr><td>What is the “right answer” for the numbers?</td><td>There isn’t one. If you make corners big and the squares next to corners negative, you will almost surely clear it (example on page 6).</td></tr>
+  </table>
+
+  <div class="foot"><span>Build a Reversi AI ─ Teacher’s Class Guide</span><span>12 / 12</span></div>
+</section>
+
+<script>
+// Draws the board diagrams (data-b: position, b=black w=white .=empty, rows separated by | / data-hint: legal squares / data-score: square:number / data-num: numbers for all squares / data-sym: diagram of the symbols ● to ♠ / data-mark: square:o (circle) x (cross) t (targeted))
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const SYM = [["●","■","▲","▲","■","●"],["■","◆","★","★","◆","■"],["▲","★","♠","♠","★","▲"],["▲","★","♠","♠","★","▲"],["■","◆","★","★","◆","■"],["●","■","▲","▲","■","●"]];
+  const SYMFILL = { "●": "#9FC2AC", "■": "#EFD3D9", "▲": "#DCE7DF", "◆": "#E2B4BF", "★": "#F4F1E8", "♠": "#FFFFFF" };
+  const cell = (s) => ({ c: s.charCodeAt(0) - 65, r: parseInt(s.slice(1), 10) - 1 });
+  const el = (n, a, parent) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; };
+  document.querySelectorAll("svg.bd").forEach((svg) => {
+    const O = 8, S = 92 / 6; // margin of the coordinates, and the size of one square
+    const sym = svg.dataset.sym, num = svg.dataset.num;
+    el("rect", { x: 0, y: 0, width: 100, height: 100, rx: 3, fill: "#E8DFC8" }, svg);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+      let fill = "#8DB39C";
+      if (sym) fill = SYMFILL[SYM[r][c]];
+      if (num) { const v = +num.split("|")[r].split(",")[c]; fill = v >= 50 ? "#9FC2AC" : v > 0 ? "#DCE7DF" : v <= -40 ? "#E2B4BF" : v < 0 ? "#EFD3D9" : "#FFFFFF"; }
+      el("rect", { x: O + c * S, y: O + r * S, width: S, height: S, fill, stroke: "#2F3A33", "stroke-width": 0.5 }, svg);
+    }
+    for (let i = 0; i < 6; i++) {
+      el("text", { x: O + i * S + S / 2, y: 6, "text-anchor": "middle", "font-size": 5.2, fill: "#4A4552", "font-weight": 700 }, svg).textContent = String.fromCharCode(65 + i);
+      el("text", { x: 4, y: O + i * S + S / 2 + 1.8, "text-anchor": "middle", "font-size": 5.2, fill: "#4A4552", "font-weight": 700 }, svg).textContent = i + 1;
+    }
+    if (sym) for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++)
+      el("text", { x: O + c * S + S / 2, y: O + r * S + S / 2 + 2.6, "text-anchor": "middle", "font-size": 7.4, "font-weight": 700, fill: "#24212A" }, svg).textContent = SYM[r][c];
+    if (num) num.split("|").forEach((row, r) => row.split(",").forEach((v, c) =>
+      el("text", { x: O + c * S + S / 2, y: O + r * S + S / 2 + 1.7, "text-anchor": "middle", "font-size": v.length >= 3 ? 4.4 : 5, "font-weight": 700, fill: "#24212A" }, svg).textContent = v));
+    if (svg.dataset.b) svg.dataset.b.split("|").forEach((row, r) => [...row].forEach((ch, c) => {
+      if (ch === "b" || ch === "w") el("circle", { cx: O + c * S + S / 2, cy: O + r * S + S / 2, r: S * 0.4, fill: ch === "b" ? "#24212A" : "#FFFFFF", stroke: "#24212A", "stroke-width": 0.6 }, svg);
+    }));
+    if (svg.dataset.hint) svg.dataset.hint.split(",").forEach((s) => { const p = cell(s); el("circle", { cx: O + p.c * S + S / 2, cy: O + p.r * S + S / 2, r: S * 0.36, fill: "#5E7F6B", "fill-opacity": 0.75 }, svg); });
+    if (svg.dataset.score) svg.dataset.score.split(",").forEach((kv) => {
+      const [s, v] = kv.split(":"); const p = cell(s);
+      const star = v === "★";
+      el("rect", { x: O + p.c * S + 1, y: O + p.r * S + 1, width: S - 2, height: S - 2, rx: 2, fill: star ? "#FBF0D9" : (+v < 0 ? "#F6E3E8" : "#FFFFFF"), stroke: star || +v >= 50 ? "#A8445F" : "#24212A", "stroke-width": star || +v >= 50 ? 1.2 : 0.5 }, svg);
+      el("text", { x: O + p.c * S + S / 2, y: O + p.r * S + S / 2 + (star ? 3.2 : 1.8), "text-anchor": "middle", "font-size": star ? 10 : (v.length >= 3 ? 4.6 : 5.4), "font-weight": 700, fill: star ? "#A8445F" : "#24212A" }, svg).textContent = v;
+    });
+    if (svg.dataset.mark) svg.dataset.mark.split(",").forEach((kv) => {
+      const [s, m] = kv.split(":"); const p = cell(s); const cx = O + p.c * S + S / 2, cy = O + p.r * S + S / 2;
+      if (m === "o") el("circle", { cx, cy, r: S * 0.55, fill: "none", stroke: "#A8445F", "stroke-width": 1.6 }, svg);
+      if (m === "x") { el("path", { d: `M${cx - 5} ${cy - 5} L${cx + 5} ${cy + 5} M${cx + 5} ${cy - 5} L${cx - 5} ${cy + 5}`, stroke: "#A8445F", "stroke-width": 1.8 }, svg); }
+      if (m === "t") { el("circle", { cx, cy, r: S * 0.36, fill: "#FFFFFF", "fill-opacity": 0.6, stroke: "#24212A", "stroke-width": 0.6, "stroke-dasharray": "1.5 1" }, svg); el("text", { x: cx, y: cy + 1.8, "text-anchor": "middle", "font-size": 5.2, "font-weight": 700, fill: "#24212A" }, svg).textContent = "W"; }
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -110,6 +110,8 @@ const PAGES = [
   ["tournament.html", "en/tournament.html"],
   ["lab.html", "en/lab.html"],
   ...["index", "operation", "ai-mechanism", "evaluation", "improveAI", "strength", "complex", "thinking", "ai-thinking", "tournament"].map((n) => [`instruction/${n}.html`, `en/instruction/${n}.html`]),
+
+  ["worksheet.html", "en/worksheet.html"],
 ];
 // タグの並びと、id・class・ボタンの名前以外の目印
 const shape = (html) =>
@@ -129,7 +131,7 @@ test("英語のページは、日本語のページと、同じ形（タグ・id
 
 test("英語のページに、日本語は混じっていない（記号と国旗ボタンの名前を除く）", () => {
   for (const [, en] of PAGES) {
-    const html = read(en).replace(/<!--[\s\S]*?-->/g, "").replace(/[＜＞＋＝]/g, "");
+    const html = read(en).replace(/<!--[\s\S]*?-->/g, "").replace(/[＜＞＋＝]/g, "").replace(/>日本語版</g, "><"); // 日本語のページへ戻るリンクの名前だけは、日本語のまま
     const m = html.match(new RegExp(`.{0,20}${JP.source}.{0,20}`));
     assert.ok(!m, `${en} に日本語: ${m && m[0]}`);
     assert.match(read(en), /<html lang="en">/, `${en} の lang`);
@@ -137,8 +139,26 @@ test("英語のページに、日本語は混じっていない（記号と国�
   for (const [ja] of PAGES) assert.match(read(ja), /<html lang="ja">/, `${ja} の lang`);
 });
 
-test("英語のページから、言語の切り替え（日本語のページ）に行ける", () => {
+const BASE = "https://accel-kitchen.com/app/reversiAI/";
+const pageUrl = (rel, en) => BASE + (en ? "en/" : "") + rel.replace(/(^|\/)index\.html$/, "$1");
+
+test("日本語と英語のページは、hreflang で、おたがいを指している", () => {
   for (const [ja, en] of PAGES) {
+    for (const [p, isEn] of [[ja, false], [en, true]]) {
+      const html = read(p);
+      const tags = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]]);
+      assert.deepEqual(
+        tags,
+        [["ja", pageUrl(ja, false)], ["en", pageUrl(ja, true)], ["x-default", pageUrl(ja, false)]],
+        `${p} の hreflang`,
+      );
+      assert.equal(isEn, /<html lang="en">/.test(html), p);
+    }
+  }
+});
+
+test("英語のページから、言語の切り替え（日本語のページ）に行ける", () => {
+  for (const [ja, en] of PAGES.filter(([p]) => p !== "worksheet.html")) { // ワークシートは、ナビがない（切り替えリンクは、道具のならびに書いてある）
     for (const p of [ja, en]) assert.match(read(p), /lang-switch\.js/, `${p} に lang-switch.js`);
   }
 });
@@ -182,4 +202,30 @@ test("英語の使い方のページに載せたコードは、日本語のペ�
     });
   }
   assert.equal(blocks, 4);
+});
+
+// ---- 先生用ガイド（図の記号を、ア〜カから ●■▲◆★♠ に替えたので、形の比べっこはしない）
+test("英語の先生用ガイド：日本語は、切り替えリンク以外に混じらない。画像とリンクがある。hreflang がある", () => {
+  const en = read("en/teacher-guide.html");
+  assert.match(en, /<html lang="en">/);
+  const body = en.replace(/<!--[\s\S]*?-->/g, "").replace(/<a[^>]*class="lang-link"[^>]*>[\s\S]*?<\/a>/g, "").replace(/[＜＞＋＝※]/g, "").replace(/\stitle="日本語[^"]*"/g, "");
+  const m = body.match(new RegExp(`.{0,30}${JP.source}.{0,30}`));
+  assert.ok(!m, `en/teacher-guide.html に日本語: ${m && m[0]}`);
+  for (const mm of en.matchAll(/(?:href|src)="([^"#]+)"/g)) {
+    const u = mm[1];
+    if (/^(https?:|mailto:|data:)/.test(u)) continue;
+    assert.ok(existsSync(join(root, "en", u.split("?")[0])), `en/teacher-guide.html: 見つからない ${u}`);
+  }
+  // 画面の名前（class="ui"）は、英語の画面にある名前
+  const pool = [Object.values(EN).join("\n"), ...["index", "tournament", "lab"].map((n) => read(`en/${n}.html`))].join("\n");
+  let names = 0;
+  for (const mm of en.matchAll(/<(?:b|span)[^>]*class="ui"[^>]*>([^<]+)</g)) {
+    names++;
+    assert.ok(pool.includes(mm[1].replace(/&amp;/g, "&")), `en/teacher-guide.html: 画面に見つからない名前「${mm[1]}」`);
+  }
+  assert.ok(names >= 15, `確認した名前が少なすぎる: ${names}`);
+  for (const p of ["teacher-guide.html", "en/teacher-guide.html"]) {
+    const tags = [...read(p).matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((x) => [x[1], x[2]]);
+    assert.deepEqual(tags, [["ja", pageUrl("teacher-guide.html", false)], ["en", pageUrl("teacher-guide.html", true)], ["x-default", pageUrl("teacher-guide.html", false)]], p);
+  }
 });

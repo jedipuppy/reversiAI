@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#FAF6EB" />
     <title>Lab - Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/lab.html" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/lab.html" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/lab.html" />
     <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
     <link rel="stylesheet" href="../assets/css/style.css?v=20261207b" />
     <link rel="stylesheet" href="../assets/css/tournament.css?v=1" />
@@ -36,7 +39,7 @@
       <h1 class="tn-title">Lab: let a machine train an AI</h1>
       <p class="tn-lead">
         Until now, a person chose the numbers in the score table. Here, <b>the machine tries things and chooses the numbers by itself</b>.
-        Run experiments to see how a machine gets stronger, and <b>where it gets stuck</b>. It uses no server and runs entirely on this page.
+        Run experiments to see how a machine gets stronger, and <b>where it gets stuck</b>. No server is needed: everything runs on this page.
       </p>
 
       <!-- ① Hill climbing -->
@@ -47,7 +50,7 @@
           <li>Have the parent and the children play the same opponents from the same openings.</li>
           <li>If any child beats the parent, the strongest child becomes the new parent. Repeat this for many generations.</li>
         </ol>
-        <p class="tn-note">Only 7 numbers are tuned: the scores of 6 kinds of squares, such as corners, and a coefficient for the number of flipped discs. (Squares that match under rotations and reflections get the same score.)</p>
+        <p class="tn-note">Only 7 numbers are tuned: the scores of 6 kinds of squares, such as corners, and the factor for the number of flipped discs. (Squares that match when the board is rotated or flipped get the same score.)</p>
 
         <div class="tn-row">
           <fieldset class="tn-fieldset">
@@ -55,7 +58,7 @@
             <div id="train-list" class="tn-checks"></div>
           </fieldset>
           <fieldset class="tn-fieldset">
-            <legend>Held-out opponents (only used to check strength, never to choose)</legend>
+            <legend>Test opponents (only used to check strength, never used to choose the best AI)</legend>
             <div id="held-list" class="tn-checks"></div>
           </fieldset>
         </div>
@@ -85,8 +88,8 @@
             <div class="lab-col">
               <h3 class="tn-h3">Graph: strength by generation (score rate)</h3>
               <div id="lab-chart" class="lab-chart"></div>
-              <div class="lab-legend"><span class="lab-key lab-key-train"></span>Training opponents <span class="lab-key lab-key-held"></span>Held-out opponents (not used to choose)</div>
-              <p class="tn-note">The graph goes up and down because of luck in the games and because the parent changes. The held-out line is lower mainly because the held-out opponents are stronger (there is a gap from the start). If only the training line keeps rising while the held-out line stalls or drops, the AI is fitting the training opponents too closely (overfitting).</p>
+              <div class="lab-legend"><span class="lab-key lab-key-train"></span>Training opponents <span class="lab-key lab-key-held"></span>Test opponents (not used to choose)</div>
+              <p class="tn-note">The graph wobbles because of luck in the games and because the parent changes. The test line is lower mainly because the test opponents are stronger (there is a gap from the start). If only the training line keeps rising while the test line stalls or drops, the AI is fitting the training opponents too closely (this is called overfitting).</p>
             </div>
             <div class="lab-col">
               <h3 class="tn-h3">Score table for generation <span id="lab-gen-label">0</span></h3>
@@ -119,19 +122,19 @@
         <h2 id="h-nn" class="tn-h">② A neural network trained by self-play</h2>
         <p>
           This is a small neural network that looks at a position and says "who is ahead, and by how much". <b>Instead of a person choosing the numbers, it learned them by itself from games against itself (about 60,000 games).</b>
-          It looks at more than the discs on the board: it also sees "which moves are available" and "how far along the game is". After each round of training, the network's numbers (about 12,000 of them) are nudged a little. Rotating or flipping the board doesn't change who is ahead, so rotated boards are used for training too.
+          It looks at more than the discs on the board: it also sees "which moves are available" and "how far along the game is". After each round of training, the network's numbers (about 12,000 of them) are nudged a little. Rotating or flipping the board doesn't change who is ahead, so rotated and flipped boards are used for training too.
         </p>
         <p>
-          There is also a network that was <b>taught with an answer key, using records of games between strong AIs (Lv.6) (about 160,000 games, about 4.3 million positions)</b> (the "NN (trained on Lv.6 games)" row in the table).
-          Instead of playing games itself, it repeatedly tried to guess from the records "by how many discs does this position end up", and learned from that. For positions with 14 or fewer empty squares, the answer is the <b>true value</b>, found by solving the game to the end.
-          The layer in the middle of the network (the hidden layer) is made bigger. It <b>looks 6 moves ahead</b>, and the number of plies is part of the name in the table. <span id="nnl-summary"></span>
+          There is also a network that was <b>trained on records of games between strong AIs (Lv.6), using the real results as an answer key (about 160,000 games, about 4.3 million positions)</b> (the "NN (trained on Lv.6 games)" row in the table).
+          Instead of playing games itself, it repeatedly guessed from the records "by how many discs will this position end?" and learned from its mistakes. For positions with 14 or fewer empty squares, the answer is the <b>true value</b>, found by solving the game to the end.
+          The layer in the middle of the network (the hidden layer) is made bigger. It <b>looks 6 plies ahead</b> (6 moves, counting both players), and the number of plies is part of its name in the table. <span id="nnl-summary"></span>
         </p>
         <div id="nn-note" class="tn-note"></div>
         <div id="nn-table" class="tn-scroll"></div>
         <p class="tn-note">
-          The numbers are the score rate (win = 1, draw = 0.5). Each pair plays <span id="nn-games">100</span> games, swapping first and second player. The numbers have a luck-based spread of about ±0.1 (a gap that small between neighboring rows may just be chance).
+          The numbers are the score rate (win = 1, draw = 0.5). Each pair plays <span id="nn-games">100</span> games, swapping first and second player. The numbers vary by about ±0.1 just by luck (a gap that small between neighboring rows may be chance).
           The AI clearly gets stronger as training goes from 10 to 30 to 100 rounds. From 300 to 600 rounds it still improves a little. <span id="nn-summary"></span>
-          d1 and d2 are how many moves ahead it looks (1 or 2). <b>MCTS</b> doesn't use a score table: it plays random games to the end, again and again, and gets stronger the more playouts it runs (but it takes longer).
+          d1 and d2 are how many plies ahead it looks (1 or 2). <b>MCTS</b> doesn't use a score table: it plays random games to the end, again and again, and gets stronger the more playouts it runs (but it takes longer).
         </p>
       </section>
 
@@ -139,7 +142,7 @@
       <section class="tn-card" aria-labelledby="h-edge">
         <h2 id="h-edge" class="tn-h">③ Let a machine learn edge patterns</h2>
         <p>
-          The edge of the board is very different depending on the pattern of its 6 squares (an edge with a corner taken, an edge where only the square next to the corner is taken, and so on). Each square can be empty, mine, or the opponent's, which gives 729 patterns (378 if you merge a pattern with its mirror image).
+          How good an edge is depends a lot on the pattern of its 6 squares (for example, an edge where the corner is taken, or one where only the square next to the corner is taken). Each square can be empty, mine, or the opponent's, which gives 729 patterns (378 if a pattern and its mirror image count as one).
           <b>Instead of a person deciding how good each pattern is, the machine learns it from the results of self-play.</b>
         </p>
 
@@ -151,15 +154,15 @@
         </div>
         <div class="lab-cols">
           <div class="lab-col">
-            <h3 class="tn-h3">Patterns it learned are good (top)</h3>
+            <h3 class="tn-h3">Patterns it learned to like (best)</h3>
             <div id="eg-best" class="eg-list"></div>
           </div>
           <div class="lab-col">
-            <h3 class="tn-h3">Patterns it learned are bad (bottom)</h3>
+            <h3 class="tn-h3">Patterns it learned to avoid (worst)</h3>
             <div id="eg-worst" class="eg-list"></div>
           </div>
         </div>
-        <p class="tn-note">A black circle is my disc, a white circle is the opponent's disc, and a blank is an empty square. The number is roughly how much that pattern affects the final disc difference (mine - opponent's). Patterns that showed up only a few times are left out.</p>
+        <p class="tn-note">A black circle is my disc, a white circle is the opponent's disc, and a blank is an empty square. The number is roughly how much that pattern affects the final disc difference (mine − opponent's). Patterns that appeared only a few times are left out.</p>
 
         <div class="tn-actions">
           <button type="button" id="eg-train" class="btn btn-primary btn-sm">Try training it here (about 10 seconds)</button>
@@ -177,11 +180,11 @@
       <section class="tn-card" aria-labelledby="h-limit">
         <h2 id="h-limit" class="tn-h">④ What machine learning can and can't do</h2>
         <ul class="lab-list">
-          <li>Just tuning the 7 numbers of the score table <b>can't beat the deep-lookahead samples (Lv.4-6)</b>. Seven numbers can't express the thinking steps themselves, such as solving the endgame to the end.</li>
+          <li>Tuning just the 7 numbers of the score table <b>can't beat the samples that look deep (Lv.4 to 6)</b>. Seven numbers can't express thinking steps such as solving the endgame to the end.</li>
           <li>If you <b>add more numbers (about 700) and let it learn in finer detail</b>, as with edge patterns, it gets clearly stronger than a score-table-only model (③). Even so, it can't reach the samples that look deep.</li>
-          <li>A machine can get strong only against its "training opponents" and not against the held-out opponents (overfitting). The sign is when only the training line keeps rising while the held-out line stalls or drops. The two lines let you check this.</li>
-          <li>A neural network can judge positions in finer detail, but it needs a lot of games to learn. Here, it was trained on about 60,000 games (self-play, looking 2 moves ahead), which took about 14 minutes on a PC.</li>
-          <li>The world's strongest AIs (such as AlphaZero) are built with even bigger networks and a huge amount of computing. The Lab is a small experimental version of that idea.</li>
+          <li>A machine can get strong only against its training opponents and not against the test opponents (overfitting). The sign is when only the training line keeps rising while the test line stalls or drops. The two lines in the graph let you check this.</li>
+          <li>A neural network can judge positions in finer detail, but it needs a lot of games to learn. Here, it was trained on about 60,000 games (self-play, looking 2 plies ahead), which took about 14 minutes on a PC.</li>
+          <li>The world's strongest AIs (such as AlphaZero) are built with even bigger networks and a huge amount of computing. The Lab is a small-scale experiment with that idea.</li>
         </ul>
       </section>
     </main>
