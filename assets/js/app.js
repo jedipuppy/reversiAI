@@ -10,10 +10,11 @@ import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
 import { createMissionsPanel } from "./lesson/missions-panel.js";
 import { createSamplePanel } from "./lesson/sample-panel.js";
+import { t, SP, isEnglish, withLang } from "./i18n.js";
 
 // ---------------------------------------------------------------- 盤の大きさ
 // 盤の大きさは、ページを開くときに、URL の ?size=8 で決まる（ないときは 6×6）。変えるときは、ページを開き直す（右の「盤の大きさ」）。
-// 8×8 は試作：自分のAI・サンプルAI（Lv.1〜6）・解析・振り返りが使える。ミッションは、6×6 だけ。機械学習のNNは、6×6 用と 8×8 用がある。
+// 8×8 は試作：自分のAI・サンプルAI（Lv.1〜6）・解析・振り返り・ミッションが使える。機械学習のNNは、6×6 用と 8×8 用がある。
 const urlSize = (() => {
   try {
     return Number(new URLSearchParams(location.search).get("size"));
@@ -46,8 +47,8 @@ const gameRunner = new AIRunner();
 // 6×6 は6手読み、8×8 は4手読み（1手の時間を、Lv.6 めいじん と同じくらいにするため）。名前の数字は、読む手数。
 const NN_DEPTH = SIZE === 6 ? 6 : 4;
 const NN_ROLE = `NNL${NN_DEPTH}`;
-const NN_LABEL = SIZE === 6 ? "NN（機械学習・6手読み）" : "NN（機械学習・4手読み）";
-const nnWorkerUrl = new URL("./ml/ml-worker.js", import.meta.url);
+const NN_LABEL = SIZE === 6 ? t("NN（機械学習・6手読み）") : t("NN（機械学習・4手読み）");
+const nnWorkerUrl = new URL(withLang(new URL("./ml/ml-worker.js", import.meta.url)));
 nnWorkerUrl.searchParams.set("model", SIZE === 6 ? "nnl" : "nnl8"); // 先に、ネットワークのデータを読み込ませる
 let nnRunner = null;
 const runnerFor = (role) => (role === NN_ROLE ? nnRunner || (nnRunner = new AIRunner({ workerUrl: nnWorkerUrl })) : gameRunner);
@@ -65,7 +66,7 @@ let block = 0;
 
 const cur = () => positions[cursor];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const roleLabel = (r) => (r === "original" ? "自分のAI" : r === NN_ROLE ? NN_LABEL : r.startsWith("AI") ? sampleLabel(r) : "人間");
+const roleLabel = (r) => (r === "original" ? t("自分のAI") : r === NN_ROLE ? NN_LABEL : r.startsWith("AI") ? sampleLabel(r) : t("人間"));
 
 // 黒番・白番・解析の選択肢に、サンプルAIを足す（呼び名は、engine/samples.js の1か所で決まる）
 function fillSampleOptions() {
@@ -86,10 +87,10 @@ function addSizeSelector() {
   if (!h5) return;
   const sel = document.createElement("select");
   sel.className = "custom-select custom-select-sm w-auto ml-3";
-  sel.setAttribute("aria-label", "盤の大きさ");
+  sel.setAttribute("aria-label", t("盤の大きさ"));
   sel.id = "board_size";
-  sel.appendChild(new Option("6×6（授業用）", "6"));
-  sel.appendChild(new Option("8×8（試作）", "8"));
+  sel.appendChild(new Option(t("6×6（授業用）"), "6"));
+  sel.appendChild(new Option(t("8×8（試作）"), "8"));
   sel.value = String(SIZE);
   sel.addEventListener("change", () => {
     flushSave();
@@ -129,7 +130,7 @@ let breakdownPanel = null;
 try {
   breakdownPanel = createBreakdownPanel(document.Control); // ボタンと棋譜の下（ボタンが動かないように）
 } catch (e) {
-  console.warn("点数の内訳のパネルを作れませんでした", e);
+  console.warn("breakdown panel failed", e);
 }
 // 対局の振り返り（棋譜の最後の局面の、最善の石数差のグラフ）。ボタンを押したときだけ計算する。
 let reviewPanel = null;
@@ -138,7 +139,7 @@ const reviewCache = new WeakMap(); // 局面 -> 読み切った値
 try {
   reviewPanel = createReviewPanel({ anchor: breakdownPanel ? breakdownPanel.root : document.Control, onStart: () => startReview(), maxEmpties: REVIEW_MAX_EMPTIES });
 } catch (e) {
-  console.warn("振り返りのパネルを作れませんでした", e);
+  console.warn("review panel failed", e);
 }
 function clearReview() {
   reviewToken++;
@@ -151,7 +152,7 @@ async function startReview() {
   const token = ++reviewToken;
   const targets = reviewTargets(snap, REVIEW_MAX_EMPTIES);
   if (targets.length === 0) {
-    reviewPanel.message(`空きマスが${REVIEW_MAX_EMPTIES}個以下の局面が、まだありません。対局がもう少し進んでから、押してください。`);
+    reviewPanel.message(t("空きマスが{n}個以下の局面が、まだありません。対局がもう少し進んでから、押してください。", { n: REVIEW_MAX_EMPTIES }));
     return;
   }
   const values = new Array(snap.length).fill(null);
@@ -163,7 +164,7 @@ async function startReview() {
   for (const i of targets) {
     if (token !== reviewToken) return;
     if (performance.now() - t0 > 30000) {
-      note = "時間がかかりすぎたので、途中までにしました。";
+      note = t("時間がかかりすぎたので、途中までにしました。");
       break;
     }
     const pos = snap[i];
@@ -172,7 +173,7 @@ async function startReview() {
       const res = await reviewRunner.run({ kind: "solve", board: Array.from(pos.board), turn: pos.turn });
       if (token !== reviewToken || res.kind === "cancelled") return;
       if (!res.ok) {
-        note = res.kind === "timeout" ? "読み切りに時間がかかりすぎたので、途中までにしました。" : res.message;
+        note = res.kind === "timeout" ? t("読み切りに時間がかかりすぎたので、途中までにしました。") : res.message;
         break;
       }
       v = res.value;
@@ -202,7 +203,7 @@ let heatmap = null;
 try {
   heatmap = createHeatmapPanel({ editor, mountBefore: editor.getWrapperElement(), size: SIZE });
 } catch (e) {
-  console.warn("評価盤エディタを作れませんでした", e);
+  console.warn("score board editor failed", e);
 }
 
 // 自分のAIの、自動保存・共有リンク・ひな形に戻す。
@@ -215,7 +216,7 @@ try {
     mountBefore: heatmap ? heatmap.root : editor.getWrapperElement(),
     getShareUrl: () => buildShareUrl(editor.getValue(), location.origin + location.pathname + location.search),
     onReset() {
-      if (!confirm("いまのコードは消えて、ひな形に戻ります。よろしいですか？")) return false;
+      if (!confirm(t("いまのコードは消えて、ひな形に戻ります。よろしいですか？"))) return false;
       editor.setValue(templateCode);
       editor.clearHistory();
       autosave.clear();
@@ -223,12 +224,13 @@ try {
     },
   });
 } catch (e) {
-  console.warn("共有リンクのボタンを作れませんでした", e);
+  console.warn("share bar failed", e);
 }
 
-// ミッション（サンプルAIに勝ち越すステージ）。6×6 だけ（強さの調整を、6×6 でしている）。作れなかったら、何も出さない。
+// ミッション（サンプルAIに勝ち越すステージ）。6×6 と 8×8（しきい値は、盤の大きさごとに測った）。作れなかったら、何も出さない。
 try {
-  if (SIZE === 6) createMissionsPanel({
+  createMissionsPanel({
+    size: SIZE,
     mount: document.querySelector(".codingarea"),
     storage: getLocalStorage(),
     getCode: () => editor.getValue(),
@@ -238,7 +240,7 @@ try {
     },
   });
 } catch (e) {
-  console.warn("ミッションを作れませんでした", e);
+  console.warn("missions panel failed", e);
 }
 
 // サンプルAIのコード。作れなかったら、何も出さない。
@@ -252,15 +254,15 @@ try {
     },
   });
 } catch (e) {
-  console.warn("サンプルAIのコードの欄を作れませんでした", e);
+  console.warn("sample panel failed", e);
 }
 
 const editorReady = (async () => {
   try {
     // 改行は LF にそろえる（CodeMirror は LF で返す。ひな形が CRLF のサーバーでも、「ひな形のまま」を見分けるため）
-    templateCode = normalizeNewlines(await (await fetch(new URL(SIZE === 6 ? "./othello-AI.js" : `./othello-AI-${SIZE}.js`, import.meta.url))).text());
+    templateCode = normalizeNewlines(await (await fetch(new URL((SIZE === 6 ? "./othello-AI" : `./othello-AI-${SIZE}`) + (isEnglish ? ".en" : "") + ".js", import.meta.url))).text());
   } catch (e) {
-    setNotice("AIのひな形（othello-AI.js）を読み込めませんでした。");
+    setNotice(t("AIのひな形（othello-AI.js）を読み込めませんでした。"));
     return;
   }
   const payload = payloadFromHash(location.hash);
@@ -272,7 +274,7 @@ const editorReady = (async () => {
     shared,
     saved,
     // 保存してある自分のAIを、上書きしてよいか確かめる
-    confirmOverwrite: () => confirm("共有リンクのAIを読み込みます。いま保存されている、あなたのAIは上書きされます。よろしいですか？"),
+    confirmOverwrite: () => confirm(t("共有リンクのAIを読み込みます。いま保存されている、あなたのAIは上書きされます。よろしいですか？")),
   });
   editor.setValue(code);
   editor.clearHistory(); // 読み込み直後に「元に戻す」を押しても、空にならないように
@@ -288,11 +290,11 @@ const editorReady = (async () => {
     gen++;
     cancelGameRunners();
     thinking = false;
-    setNotice("共有リンクのAIを読み込みました。まだ動かしていません。内容を確認してから、「自分のAI」を選んで使ってください。", "share");
+    setNotice(t("共有リンクのAIを読み込みました。まだ動かしていません。内容を確認してから、「自分のAI」を選んで使ってください。"), "share");
   } else if (shared && !shared.ok) {
-    setNotice(`共有リンクを読み込めませんでした（${shared.message}）。`, "share");
+    setNotice(t("共有リンクを読み込めませんでした（{reason}）。", { reason: shared.message }), "share");
   } else if (from === "saved") {
-    setNotice("前回の、自分のAIのコードを読み込みました（ひな形に戻すときは「ひな形に戻す」）。", "share");
+    setNotice(t("前回の、自分のAIのコードを読み込みました（ひな形に戻すときは「ひな形に戻す」）。"), "share");
   }
   // 保存は、読み込みが終わってから始める（空のエディタで、保存してあるコードを上書きしないため）
   flushSave = () => autosave.save(editor.getValue(), templateCode); // 盤の大きさを変えるときに、すぐ保存する
@@ -438,11 +440,11 @@ function updateScore() {
   const set = (id, n, label) => {
     const el = document.getElementById(id);
     el.style.width = pct(n);
-    el.textContent = `${label} ${n}回`;
+    el.textContent = t("{label} {n}回", { label, n });
   };
-  set("black_wins", stats.black, "黒");
-  set("draws", stats.draw, "引き分け");
-  set("white_wins", stats.white, "白");
+  set("black_wins", stats.black, t("黒"));
+  set("draws", stats.draw, t("引き分け"));
+  set("white_wins", stats.white, t("白"));
 }
 
 // 表示している局面が「パスのあと」なら、そのことをお知らせ欄に出す（打った直後でも、戻る・進む・棋譜の読み込みでも）
@@ -451,7 +453,7 @@ function updatePassNotice() {
   if (pos.passed) {
     // ほかのお知らせ（エラーなど）が出ているときは、それを消さない
     // 「前回のコードを読み込みました」などの案内（share）は、パスのお知らせに譲る
-    if (!noticeSource || noticeSource === "pass" || noticeSource === "share") setNotice(`${pos.passed === 1 ? "黒" : "白"}は打てる場所がないので、パスしました。`, "pass");
+    if (!noticeSource || noticeSource === "pass" || noticeSource === "share") setNotice(t("{who}は打てる場所がないので、パスしました。", { who: pos.passed === 1 ? t("黒") : t("白") }), "pass");
   } else clearNoticeFrom("pass");
 }
 
@@ -539,7 +541,7 @@ async function requestMove(role, pos, myGen) {
   const legal = engine.legalMoves(pos.board, pos.turn);
   const label = roleLabel(role);
   const fallback = (why) => {
-    setNotice(`${label}：${why} かわりにランダムな手を打ちました。`, role);
+    setNotice(t("{label}：{why} かわりにランダムな手を打ちました。", { label, why }), role);
     return { idx: legal[Math.floor(Math.random() * legal.length)] };
   };
   if (role === "original") {
@@ -558,16 +560,16 @@ async function requestMove(role, pos, myGen) {
     }
     if (res.kind === "timeout") return fallback(res.message);
     if (role === NN_ROLE) return fallback(res.message);
-    const where = res.line ? `（${res.line}行目のあたり）` : "";
-    return fallback(`コードにエラーがあります${where}。${res.message}`);
+    const where = res.line ? t("（{line}行目のあたり）", { line: res.line }) : "";
+    return fallback(t("コードにエラーがあります{where}。{msg}", { where, msg: res.message }));
   }
-  if (!res.move) return fallback("手が返ってきませんでした（chooseMove の最後で、return bestMove(game.moves); を書きましたか？）。");
+  if (!res.move) return fallback(t("手が返ってきませんでした（chooseMove の最後で、return bestMove(game.moves); を書きましたか？）。"));
   // 範囲の外の座標（例：[0, 8]）が、x*6+y で別のマスに化けて、打てる手になってしまわないように、先に範囲を確かめる
   const [mx, my] = res.move;
   const inBoard = Number.isInteger(mx) && Number.isInteger(my) && mx >= 0 && mx < SIZE && my >= 0 && my < SIZE;
   const idx = inBoard ? mx * SIZE + my : -1;
   if (!legal.includes(idx)) {
-    return fallback(inBoard ? `選んだ場所（${engine.moveToString(idx)}）には打てません。` : `選んだ場所が盤の外です（x=${mx} y=${my}）。`);
+    return fallback(inBoard ? t("選んだ場所（{cell}）には打てません。", { cell: engine.moveToString(idx) }) : t("選んだ場所が盤の外です（x={x} y={y}）。", { x: mx, y: my }));
   }
   clearNoticeFrom(role);
   return { idx };
@@ -684,12 +686,13 @@ async function analysis() {
   });
   if (res.kind === "cancelled" || cur() !== pos) return;
   if (!res.ok) {
-    const where = res.line ? `（${res.line}行目のあたり）` : "";
-    setNotice(`${label}：${res.kind === "timeout" ? "" : "コードにエラーがあります" + where + "。"}${res.message}`, "analysis");
+    const where = res.line ? t("（{line}行目のあたり）", { line: res.line }) : "";
+    const body = (res.kind === "timeout" ? "" : t("コードにエラーがあります{where}。", { where }) + SP) + res.message;
+    setNotice(t("{label}：{body}", { label, body }), "analysis");
     return;
   }
   if (!res.scores || res.scores.length !== legal.length) {
-    setNotice(`${label}：打てる手のすべてに score がついていないので、数字を表示できません（for (const move of game.moves) move.score = ... で、すべての手に点数をつけましょう）。`, "analysis");
+    setNotice(t("{label}：打てる手のすべてに score がついていないので、数字を表示できません（for (const move of game.moves) move.score = ... で、すべての手に点数をつけましょう）。", { label }), "analysis");
     return;
   }
   clearNoticeFrom("analysis");
@@ -705,7 +708,7 @@ async function analysis() {
       const source = { type: "code", code: role === "original" ? editor.getValue() : sampleCode(role, SIZE) };
       breakdownPanel.show(deriveBreakdown({ board: pos.board, turn: pos.turn, evals, source }));
     } catch (e) {
-      console.warn("点数の内訳を出せませんでした", e);
+      console.warn("breakdown failed", e);
       breakdownPanel.clear();
     }
   }
@@ -727,15 +730,15 @@ function loadRecord() {
   for (let i = 0; i < parsed.moves.length; i++) {
     const next = play(list[list.length - 1], parsed.moves[i]);
     if (!next) {
-      problem = `${i + 1}手目（${engine.moveToString(parsed.moves[i])}）は打てない場所です。`;
+      problem = t("{n}手目（{cell}）は打てない場所です。", { n: i + 1, cell: engine.moveToString(parsed.moves[i]) }) + SP;
       break;
     }
     list.push(next);
   }
-  if (!problem && parsed.error) problem = `${parsed.error.index + 1}手目（「${parsed.error.text}」）が読み取れません。A1 のように、英字と数字を並べてください。`;
+  if (!problem && parsed.error) problem = t("{n}手目（「{text}」）が読み取れません。A1 のように、英字と数字を並べてください。", { n: parsed.error.index + 1, text: parsed.error.text }) + SP;
   positions = list;
   cursor = list.length - 1;
-  setNotice(problem ? `棋譜の読み込み：${problem}そこまでを表示します。` : "", "record");
+  setNotice(problem ? t("棋譜の読み込み：{problem}そこまでを表示します。", { problem }) : "", "record");
   refresh(); // パスのあとの局面なら、そのお知らせは、棋譜のエラーがないときだけ出る
 
   if (window.jQuery && window.jQuery.fn.modal) window.jQuery("#loadRecord").modal("hide");

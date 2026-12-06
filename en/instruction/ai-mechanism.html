@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>How the AI Works (scores) | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">How it works</span>
+            <h1>How the AI Works</h1>
+            <p>An AI's strength depends on its "score" (how it hands out points)</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>A Reversi AI just <b>gives every possible move a "score" and plays the move with the highest score</b>. These points are called the <b>score</b>. So a <b>strong AI is one that gives good moves high scores and bad moves low scores</b>.</p>
+        </div>
+
+        <h2><span class="no">1</span>The AI plays the move with the highest score</h2>
+        <div class="howto-cols">
+            <figure class="howto-fig" style="margin:0">
+                <img src="../../assets/img/howto/en/analysis.webp" width="770" height="770" loading="lazy" alt="A board analyzed by the AI. Scores are shown on the squares where it can play. 1: the corner A1 scores 96. 2: B5, diagonally next to a corner, scores minus 53.">
+                <figcaption>Press <b class="ui">Analyze</b> and the AI's scores (here, Lv.3 Careful) appear on the squares where it can play.</figcaption>
+            </figure>
+            <div>
+                <ol class="howto-steps keyed">
+                    <li><b>A1</b> (a corner) scores <b>96</b>. That is far higher than any other move.</li>
+                    <li><b>B5</b> (diagonally next to a corner) scores <b>−53</b>. It lets the opponent take a corner easily, so the score is very low.</li>
+                </ol>
+                <p>This AI plays <b>A1</b>, the highest one.</p>
+                <div class="howto-tip">
+                    <p>First decide <b>where you would play</b>, then press <b class="ui">Analyze</b>. Did you pick the same move as the AI? (<a href="evaluation.html">Check the Scores</a>)</p>
+                </div>
+            </div>
+        </div>
+
+        <h2><span class="no">2</span>The score is the sum of three parts</h2>
+        <p>The AIs in this course build their score by adding up the three parts below (there are also two bonus parts, in section 4 of this page). <b>Which parts you use, and which numbers you pick, decide how strong the AI is.</b></p>
+
+        <div class="howto-formula" role="group" aria-label="Score = square score + flips × factor + openness × factor">
+            <div class="term t-board"><b>Board score</b><small>the score of that square</small></div>
+            <div class="op">＋</div>
+            <div class="term t-flips"><b>Flips × factor</b><small>likes moves that flip a lot?</small></div>
+            <div class="op">＋</div>
+            <div class="term t-open"><b>Openness × factor</b><small>don't give away room</small></div>
+            <div class="op">＝</div>
+            <div class="term t-sum"><b>Score</b><small>the score of this move</small></div>
+        </div>
+
+        <div class="howto-scroll">
+        <table class="howto-table stack">
+            <thead><tr><th>Part</th><th>Meaning</th><th>In code</th></tr></thead>
+            <tbody>
+                <tr><td><span class="chip chip-board">Board score</span></td><td>A table with a score for every square. Corners get big scores, and the squares next to corners get negative scores.</td><td><code>boardScore</code></td></tr>
+                <tr><td><span class="chip chip-flips">Flips × factor</span></td><td>The number of discs the move flips, multiplied by a factor. A positive factor means "likes moves that flip a lot"; a negative one means "likes moves that flip few".</td><td><code>flipFactor</code>, <code>move.flips</code></td></tr>
+                <tr><td><span class="chip chip-open">Openness × factor</span></td><td>The number of empty squares around the discs you flipped (details in section 3 of this page). With a negative factor, the AI likes "moves that don't give the opponent room".</td><td><code>opennessFactor</code>, <code>move.openness</code></td></tr>
+                <tr><td><span class="chip chip-mob">Opponent's mobility × factor</span></td><td>A bonus part (section 4 of this page). The number of squares the opponent can play on after your move.</td><td><code>mobilityFactor</code>, <code>move.theirMoves</code></td></tr>
+                <tr><td><span class="chip chip-stable">Stable discs × factor</span></td><td>A bonus part (section 4 of this page). The number of your stable discs after your move.</td><td><code>stableFactor</code>, <code>move.stable</code></td></tr>
+                <tr><td><span class="chip chip-corner">Corners the opponent can take × factor</span></td><td>A bonus part (section 4 of this page). The number of corners the opponent can play on after your move.</td><td><code>cornerRiskFactor</code>, <code>move.theirCorners</code></td></tr>
+                <tr><td><span class="chip chip-parity">Odd region × factor</span></td><td>A bonus part (section 4 of this page). It is 1 if the empty region you play in has an odd number of squares.</td><td><code>parityFactor</code>, <code>move.oddRegion</code></td></tr>
+                <tr><td><span class="chip chip-frontier">Frontier discs × factor</span></td><td>A bonus part (section 4 of this page). The number of your frontier discs after your move.</td><td><code>frontierFactor</code>, <code>move.frontier</code></td></tr>
+            </tbody>
+        </table>
+        </div>
+
+        <h3><span class="chip chip-board">Board score</span> comes from a score table</h3>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/editor.webp" width="912" height="733" loading="lazy" alt="The score board editor. Scores are lined up on every square of the 6×6 board. The four corners are 100, the squares next to them are −20, and the squares diagonally next to the corners are −50. 1: the checkbox for keeping the board symmetric. 2: the table of scores.">
+            <figcaption><b class="ui">Score board editor (change square scores in a table)</b>. Green means a high score and red means a negative score. You can type your own numbers.</figcaption>
+        </figure>
+        <p>The four corners can never be flipped back later, so they get <b>big scores</b>. The squares next to a corner (B1, A2, and so on) and the squares diagonally next to a corner (B2, and so on) make it easy for the opponent to take a corner, so they get <b>negative scores</b>. When <b class="ui">Keep symmetric (rotations and reflections)</b> is checked, changing one square also changes the other squares that match it when you rotate or flip the board.</p>
+
+        <h2><span class="no">3</span>Openness: don't give the opponent places to play</h2>
+        <p>When you flip a disc, the <b>empty squares</b> around it often become <b>places the opponent can play</b>. <b>Openness</b> is the total number of empty squares around the flipped discs (in all 8 directions). The square you played on counts as an empty square too.</p>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/openness.svg" width="940" height="440" loading="lazy" alt="A figure comparing two moves in the same position. Move A flips only 1 disc, and its openness is 4. Move B flips 3 discs, and its openness is 4 + 4 + 6 = 14. The empty squares around the flipped discs are shown in yellow, with their count written inside each disc.">
+            <figcaption>Even in the same position, openness can be very different depending on the move (the board in the figure is a real 6×6 position).</figcaption>
+        </figure>
+        <ul>
+            <li><b>Move A</b>: flips 1 disc. Openness is <b>4</b>.</li>
+            <li><b>Move B</b>: flips 3 discs. Openness is <b>4 + 4 + 6 = 14</b>. It flips a lot, but it gives the opponent lots of places to play.</li>
+        </ul>
+        <p>Lv.3 Careful uses an openness factor of <b>−1</b>. That means <b>every extra point of openness takes away 1 point</b>, so it tends to pick move A over move B.</p>
+
+        <h2><span class="no">4</span>Other parts: opponent's mobility, stable discs, corners, odd regions, frontier discs</h2>
+        <p>You can add even more parts to the score. The parts below <b>work as they are in your own AI's code</b>.</p>
+
+        <h3><span class="chip chip-mob">Opponent's mobility</span>: cut down the opponent's choices</h3>
+        <p>This is <b>the number of squares the opponent can play on</b> after your move (in code, <code>move.theirMoves</code>). When the opponent can play on only a few squares, they have few choices and are <b>in trouble</b>. With a <b>negative</b> factor, the AI likes "moves that cut down the opponent's moves".</p>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/mobility.svg" width="940" height="424" loading="lazy" alt="A figure comparing two moves in the same position. After move A, the opponent can play on 2 squares (blue circles). After move B, they can play on 6 squares.">
+            <figcaption>Even in the same position, the number of squares the opponent can play on depends on your move (the board in the figure is a real 6×6 position).</figcaption>
+        </figure>
+
+        <h3><span class="chip chip-stable">Stable discs</span>: add discs that can't be flipped</h3>
+        <p><b>Stable discs</b> are <b>discs that can never be flipped again, no matter how the game goes on</b>. A disc in a corner, and discs on an edge that form an unbroken row of one color starting at a corner, are stable discs. The number of your stable discs after your move is <code>move.stable</code>. With a <b>positive</b> factor, the AI likes "moves that add stable discs".</p>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/stable.svg" width="940" height="424" loading="lazy" alt="The board before and after taking a corner. Before, Black has 0 stable discs. After taking the corner, the 4 black discs in a row from the corner become stable discs (purple frames).">
+            <figcaption>When you take a corner, the discs in a row from that corner become stable discs.</figcaption>
+        </figure>
+        <ul>
+            <li>The numbers of stable discs on the board right now are <code>game.myStable</code> (yours) and <code>game.theirStable</code> (the opponent's). You can use them to score positions inside a lookahead, too.</li>
+            <li>Only discs that are <b>definitely</b> safe from flipping are counted. It also checks the patterns along the edges, so it finds most of the stable discs on the edges. Still, it can miss some (but it never counts a disc that isn't stable).</li>
+            <li>For how to use it, see the code in <a href="complex.html">Build a More Complex AI</a>.</li>
+        </ul>
+
+        <h3><span class="chip chip-corner">Corners the opponent can take</span>: don't let them take a corner</h3>
+        <p>This is <b>the number of corners the opponent can play on</b> after your move (in code, <code>move.theirCorners</code>). A corner can never be flipped back later, so it is the most important place on the board. Even if you give the squares next to corners low scores in the score table, you can't always avoid moves that let the opponent take a corner. With a <b>negative</b> factor, the AI avoids "moves that hand the opponent a corner".</p>
+
+        <h3><span class="chip chip-parity">Odd region</span>: play the very last move yourself</h3>
+        <p>The empty squares on a board usually split into several <b>regions</b> (groups of empty squares that touch each other, even diagonally). If players take turns playing in one region and the region has an <b>odd number of empty squares</b>, the player who moved first in it also gets to play the last move there. <code>move.oddRegion</code> is 1 if the region you play in is odd and 0 if it is even (the size of the region itself is <code>move.region</code>). It matters more the closer you get to the end of the game. With a <b>positive</b> factor, the AI likes playing in odd regions.</p>
+
+        <h3><span class="chip chip-frontier">Frontier discs</span>: don't give the opponent room</h3>
+        <p>A <b>frontier disc</b> is a disc with an empty square somewhere in the 8 squares around it. If you have lots of frontier discs, the opponent can play next to them, so you are giving away lots of places to play. The number of your frontier discs after your move is <code>move.frontier</code>. With a <b>negative</b> factor, the AI likes moves that don't add frontier discs. The numbers on the board right now are <code>game.myFrontier</code> (yours) and <code>game.theirFrontier</code> (the opponent's).</p>
+        <ul>
+            <li>Openness only counts the squares around the discs you just flipped. Frontier discs counts all of your discs.</li>
+            <li>How much each part helps depends on the board size and on the AI. Add one part at a time, and check it with <b class="ui">Analyze</b> and with matches.</li>
+        </ul>
+
+        <h2><span class="no">5</span>See the score breakdown</h2>
+        <p>After <b class="ui">Analyze</b>, the <b class="ui">Score breakdown</b> area shows what each score is made of. The color of each part is the same as in section 2 of this page (opponent's mobility is blue, stable discs are purple, corners the opponent can take are orange, odd region is teal, and frontier discs are olive).</p>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/breakdown.webp" width="906" height="513" loading="lazy" alt="A bar chart of the score breakdown. A1 scores 96, almost all of it from the square score. B5 scores minus 53, almost all of it a negative square score. The openness part is small for every move.">
+            <figcaption>The ★ marks the move the AI chose. Pink is <span class="chip chip-board">Board score</span> and yellow is <span class="chip chip-open">Openness × factor</span>.</figcaption>
+        </figure>
+        <p>In this position, almost all (about 98%) of the difference between the moves' scores comes from the <b>square score</b>. The nice thing about this kind of AI is that <b>you can see the reasons</b>: "A1 is high because it's a corner" and "B5 is low because it's diagonally next to a corner" (<a href="ai-thinking.html">Check the AI's Thinking</a>).</p>
+
+        <h2><span class="no">6</span>Lookahead: think about the opponent's reply too</h2>
+        <p>When you give a score, it makes the AI stronger to <b>think a few moves ahead: "I play, then the opponent plays, then I play"</b>. Assume the opponent will play <b>the move that is worst for you</b>.</p>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/lookahead.svg" width="940" height="430" loading="lazy" alt="A figure showing a 2-ply lookahead. Move A scores 30 one move ahead, but after the opponent's reply it drops to minus 10, the worst case. Move B still scores 15 after the opponent's reply. So the AI plays move B.">
+            <figcaption>The numbers are just an example. Looking only one move ahead, move A looks good at 30. But looking two moves ahead, it drops to −10. Move B is the better move.</figcaption>
+        </figure>
+        <ul>
+            <li>The more moves ahead the AI looks, the stronger it gets, but <b>it also takes more time to think</b> (the time limit per move is 3 seconds).</li>
+            <li>Lv.5 Lookahead looks <b>4 plies ahead</b> (4 moves, counting both players). At the end of the lookahead, it scores the position as "total of the square scores + number of moves available".</li>
+        </ul>
+
+        <h2><span class="no">7</span>Endgame: solve it to the end</h2>
+        <p>When few empty squares are left, there are fewer move combinations, so the AI can <b>try every one of them to the very end</b> and find out "by how many discs will I win in the end?". It doesn't need to estimate a score any more.</p>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/endgame.svg" width="940" height="250" loading="lazy" alt="A band showing the flow of a game. In the opening and midgame, moves are chosen by score. In the endgame, once 11 or fewer squares are empty, moves are chosen by trying everything to the end.">
+            <figcaption>Lv.4 Last Spurt solves the game to the end once <b>11 or fewer</b> squares are empty.</figcaption>
+        </figure>
+
+        <h2><span class="no">8</span>How the 6 sample AIs differ</h2>
+        <p>Each sample AI adds one more part to the one before, so they get stronger.</p>
+        <div class="howto-scroll">
+        <table class="howto-table stack">
+            <thead><tr><th>AI</th><th>Score parts</th><th>Lookahead / solving to the end</th></tr></thead>
+            <tbody>
+                <tr><td>Lv.1 Greedy</td><td><span class="chip chip-flips">Flipped discs</span> (picks the move that flips the most)</td><td>No lookahead</td></tr>
+                <tr><td>Lv.2 Corner Fan</td><td><span class="chip chip-board">Board score</span> (values corners and edges)</td><td>No lookahead</td></tr>
+                <tr><td>Lv.3 Careful</td><td><span class="chip chip-board">Board score</span> + <span class="chip chip-open">Openness</span></td><td>No lookahead</td></tr>
+                <tr><td>Lv.4 Last Spurt</td><td>Same as Careful</td><td>Solves to the end when 11 or fewer squares are empty</td></tr>
+                <tr><td>Lv.5 Lookahead</td><td><span class="chip chip-board">Board score</span> + number of moves available</td><td>Looks 4 plies ahead + solves to the end when 10 or fewer are empty</td></tr>
+                <tr><td>Lv.6 Master</td><td>Evaluation numbers found by machine learning</td><td>Looks 6 to 8 plies ahead + solves to the end when 14 or fewer are empty</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <div class="howto-tip">
+            <p>"Lv.6 Master" is an AI whose <b>score numbers were chosen by a machine, not by a person</b>. With your own AI, change the numbers and the parts, and beat the sample AIs one by one, from the weakest up (<a href="improveAI.html">Make Your AI Stronger</a>).</p>
+        </div>
+
+        <div class="howto-proto">
+            <span class="label">Prototype: 8×8 board</span>
+            <p>The idea is the same on 8×8. The score table becomes 8×8, with big scores on the corners and small scores around the corners. Because the board is bigger, <b>solving to the end takes longer</b>, so "Lv.6 Master" starts solving to the end with fewer empty squares than on 6×6 (12 or fewer on 8×8). The bottom AI on 8×8, <b class="ui">NN (machine learning, 4-ply)</b>, uses a neural network that looks at the pattern of discs on the board and gives it a score.</p>
+        </div>
+
+        <div class="howto-pager">
+            <a href="operation.html">← How to Play</a>
+            <a href="evaluation.html">Next: Check the Scores →</a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

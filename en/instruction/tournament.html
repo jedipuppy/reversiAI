@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Hold an AI Tournament | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples (Japanese)</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">Play together</span>
+            <h1>Hold an AI Tournament</h1>
+            <p>Play against everyone's AIs</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>Everyone's AIs play each other in a <b>round robin</b>. No server is used. It all runs on the teacher's computer (or on a single computer). A win-rate table shows "whose AI is strong against whom".</p>
+        </div>
+
+        <h2><span class="no">1</span>Collect the AIs</h2>
+        <p>You can collect everyone's AIs in these three ways.</p>
+        <ul>
+            <li><b>"My AI" made by students taking turns on the same computer</b>: The code you write on the main page is saved automatically in that computer's browser.</li>
+            <li><b>Share link</b>: On the main page, press <b class="ui">Copy share link</b> and send the link to the teacher (by chat, a text file, and so on).</li>
+            <li><b>.js file</b>: Save your code as a file and collect the files.</li>
+        </ul>
+
+        <h2><span class="no">2</span>Add the entrants on the Tournament page</h2>
+        <p>Open <b class="ui">Tournament</b> in the top menu.</p>
+        <figure class="howto-fig">
+            <img src="../../assets/img/howto/en/tournament-entries.webp" width="1200" height="760" loading="lazy" alt="The AIs to enter area of the Tournament page. 1 The checkboxes for the sample AIs. 2 The Add to tournament checkbox for My AI in this browser. 3 The box for pasting friends' share links.">
+            <figcaption>The <b class="ui">1. AIs to enter</b> area.</figcaption>
+        </figure>
+        <ol class="howto-steps keyed">
+            <li>Check the <b>sample AIs</b> you want to take part.</li>
+            <li>To enter "My AI" too, check <b class="ui">Add to tournament</b> under <b class="ui">My AI in this browser</b>.</li>
+            <li>For friends' AIs, paste one per line in the <b class="ui">Friends' AIs (paste share links)</b> box, in the form "name share-link", then press <b class="ui">Load link</b>. To add files, use <b class="ui">Choose .js files</b>.</li>
+        </ol>
+        <div class="howto-warn">
+            <p>The code in a share link does not run until you press <b class="ui">Start tournament</b>. If a link comes from someone you don't know, read the code to check it before you open it.</p>
+        </div>
+
+        <h2><span class="no">3</span>Set it up and start</h2>
+        <figure class="howto-fig">
+            <img src="../../assets/img/howto/en/tournament-start.webp" width="1200" height="529" loading="lazy" alt="The tournament settings area. 1 Settings such as the number of rounds and the time limit per move. 2 The Start tournament button.">
+            <figcaption>The <b class="ui">2. Settings</b> area.</figcaption>
+        </figure>
+        <ol class="howto-steps keyed">
+            <li>You can leave <b class="ui">2. Settings</b> (①) as they are. If there are only a few players, increase <b class="ui">Rounds</b> to reduce the effect of luck (in one round, everyone plays everyone else twice, once as first player and once as second player).</li>
+            <li>Press <b class="ui">Start tournament</b> (②). Its progress is shown. To end it early, press <b class="ui">Stop</b>.</li>
+        </ol>
+
+        <h2><span class="no">4</span>Read the results</h2>
+        <figure class="howto-fig">
+            <img src="../../assets/img/howto/en/tournament-result.webp" width="1200" height="791" loading="lazy" alt="The tournament results. 1 The ranking table, with score, wins-draws-losses, win rate, and so on. 2 The win-rate table, showing how the row player did against the column player.">
+            <figcaption>The <b class="ui">3. Results</b> area.</figcaption>
+        </figure>
+        <ol class="howto-steps keyed">
+            <li>The <b class="ui">Rank</b> is decided by points (win = 1, draw = 0.5). You can count them by hand to check.</li>
+            <li>The "win-rate table" shows how the row player did against the column player (wins-draws-losses). You can see "who it beats and who it loses to". Even an AI that ranks low overall may beat certain opponents.</li>
+        </ol>
+        <ul>
+            <li>If an AI has timeouts or errors, the reason is shown in the notes. Too many of them get it disqualified.</li>
+            <li>With <b class="ui">Copy ranking</b>, you can paste the results into a note or document. The results disappear when you close the page.</li>
+        </ul>
+
+        <h2>For teachers</h2>
+        <ul>
+            <li>Up to 40 entrants can be added. If the device is slow, leave <b class="ui">Time limit per move</b> at "3 seconds".</li>
+            <li>If you check "Machine learning AIs (experimental)", AIs trained by the machine take part too (you can see how it works in the <a href="../lab.html">Lab</a>).</li>
+            <li>The moves of each game are listed. Paste them into <b class="ui">Load</b> in Moves on the main page to review that game.</li>
+        </ul>
+        <p><a href="../tournament.html">Open the Tournament page</a></p>
+
+        <div class="howto-pager">
+            <a href="improveAI.html">← Make Your AI Stronger</a>
+            <a href="thinking.html">Next: Make Your Own Thinking Clear →</a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

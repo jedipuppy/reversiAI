@@ -7,6 +7,7 @@
 //     理由を出す。読み取れないコードは、決して書き換えない。
 //   - 全角の数字は、表の欄に入れたときだけ、自動で半角にする（コードの中は、勝手に直さない）。
 import { findEvalBoard, findNumberVar, parseNumberInput } from "./code-parse.js";
+import { t } from "../i18n.js";
 
 const DEFAULT_SIZE = 6;
 const colName = (c) => String.fromCharCode(65 + c);
@@ -31,12 +32,12 @@ export function cellColor(v, maxAbs) {
 }
 
 const READONLY_MESSAGES = {
-  none: "コードに boardScore が見つからないので、ここからは編集できません。",
-  multiple: "boardScore がコードの中で何度も書き換えられている（if で切り替えている）ので、ここからは編集できません。コードを直接直してください。",
-  shape: "boardScore が 盤と同じ大きさ（6行×6列、または8行×8列）の数字の並びになっていないので、ここからは編集できません。",
-  unexpected: "boardScore に、数字以外のものが入っているので、ここからは編集できません。",
-  unterminated: "boardScore のかっこが閉じていないので、ここからは編集できません。",
-  fullwidth: "boardScore に全角の数字や記号が入っているので、ここからは編集できません。",
+  none: t("コードに boardScore が見つからないので、ここからは編集できません。"),
+  multiple: t("boardScore がコードの中で何度も書き換えられている（if で切り替えている）ので、ここからは編集できません。コードを直接直してください。"),
+  shape: t("boardScore が 盤と同じ大きさ（6行×6列、または8行×8列）の数字の並びになっていないので、ここからは編集できません。"),
+  unexpected: t("boardScore に、数字以外のものが入っているので、ここからは編集できません。"),
+  unterminated: t("boardScore のかっこが閉じていないので、ここからは編集できません。"),
+  fullwidth: t("boardScore に全角の数字や記号が入っているので、ここからは編集できません。"),
 };
 
 function el(tag, className, text) {
@@ -52,7 +53,7 @@ export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE })
   const root = el("details", "lesson-panel hm-panel");
   root.id = "heatmap";
   root.open = true;
-  const summary = el("summary", "lesson-title", "評価盤エディタ（マスの点数を、表で変える）");
+  const summary = el("summary", "lesson-title", t("評価盤エディタ（マスの点数を、表で変える）"));
   const body = el("div", "hm-body");
   const msg = el("div", "hm-msg");
   msg.setAttribute("role", "status");
@@ -62,21 +63,21 @@ export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE })
   const sym = el("input");
   sym.type = "checkbox";
   sym.id = "hm-sym";
-  symLabel.append(sym, document.createTextNode(" 上下左右（回転・反転）を、そろえる"));
+  symLabel.append(sym, document.createTextNode(" " + t("上下左右（回転・反転）を、そろえる")));
   const factorWrap = el("label", "hm-factor");
-  factorWrap.append(document.createTextNode("返す石の数の係数 "));
+  factorWrap.append(document.createTextNode(t("返す石の数の係数") + " "));
   const factor = el("input", "hm-num");
   factor.type = "text";
   factor.inputMode = "text";
   factor.autocomplete = "off";
-  factor.setAttribute("aria-label", "返す石の数の係数（flipFactor）");
+  factor.setAttribute("aria-label", t("返す石の数の係数（flipFactor）"));
   factorWrap.appendChild(factor);
   controls.append(symLabel, factorWrap);
 
   const grid = el("div", "hm-grid");
   grid.style.setProperty("--hm-cols", String(SIZE));
   grid.setAttribute("role", "group");
-  grid.setAttribute("aria-label", `評価盤（${SIZE}×${SIZE}）`);
+  grid.setAttribute("aria-label", t("評価盤（{n}×{n}）", { n: SIZE }));
   grid.appendChild(el("span", "hm-head"));
   for (let c = 0; c < SIZE; c++) grid.appendChild(el("span", "hm-head", colName(c)));
   const cells = [];
@@ -88,7 +89,7 @@ export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE })
       input.inputMode = "text";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.setAttribute("aria-label", `${colName(c)}${r + 1} の点数`);
+      input.setAttribute("aria-label", t("{cell} の点数", { cell: `${colName(c)}${r + 1}` }));
       input.dataset.idx = String(r * SIZE + c);
       cells.push(input);
       grid.appendChild(input);
@@ -123,7 +124,7 @@ export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE })
     }
     if (!tb.ok) {
       let text = READONLY_MESSAGES[tb.reason] || READONLY_MESSAGES.unexpected;
-      if (tb.line) text += `（${tb.line}行目）`;
+      if (tb.line) text += t("（{line}行目）", { line: tb.line });
       for (const c of cells) {
         c.value = "";
         c.style.background = "var(--cream-3)";
@@ -138,7 +139,7 @@ export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE })
       c.style.background = cellColor(v, maxAbs);
       c.classList.remove("hm-bad");
     });
-    setReadOnly(false, f.ok ? "" : f.reason === "multiple" ? "係数（flipFactor）は、コードの中で何度も変えられているので、ここからは変えられません。" : "");
+    setReadOnly(false, f.ok ? "" : f.reason === "multiple" ? t("係数（flipFactor）は、コードの中で何度も変えられているので、ここからは変えられません。") : "");
   }
 
   // 表 → コード：数字の部分だけを置き換える。1回の操作として、元に戻せる。
@@ -163,7 +164,7 @@ export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE })
     const v = parseNumberInput(input.value);
     if (Number.isNaN(v)) {
       input.classList.add("hm-bad");
-      msg.textContent = "数字（例：10、-20、3.5）を入れてください。";
+      msg.textContent = t("数字（例：10、-20、3.5）を入れてください。");
       msg.classList.add("hm-warn");
       return;
     }
@@ -199,7 +200,7 @@ export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE })
     const v = parseNumberInput(factor.value);
     const f = findNumberVar(editor.getValue(), "flipFactor");
     if (Number.isNaN(v) || !f.ok) {
-      msg.textContent = "係数には、数字（例：1、-2、0.5）を入れてください。";
+      msg.textContent = t("係数には、数字（例：1、-2、0.5）を入れてください。");
       msg.classList.add("hm-warn");
       return;
     }

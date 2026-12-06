@@ -10,7 +10,7 @@
     <script src="../assets/vendor/jquery.slim.min.js"></script>
     <script src="../assets/vendor/popper.min.js"></script>
     <script src="../assets/vendor/bootstrap.min.js"></script>
-    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261207b" />
 
 </head>
 
@@ -76,6 +76,9 @@
             <li><span class="chip chip-open">開放度×係数</span>：開放度を使っているAIのとき（コードにその項があれば）</li>
             <li><span class="chip chip-mob">相手の手の数×係数</span>：相手の打てる手の数を使っているAIのとき（<code>mobilityFactor</code> がコードにあれば）</li>
             <li><span class="chip chip-stable">確定石×係数</span>：確定石を使っているAIのとき（<code>stableFactor</code> がコードにあれば）</li>
+            <li><span class="chip chip-corner">相手が取れる角×係数</span>：<code>cornerRiskFactor</code> がコードにあれば</li>
+            <li><span class="chip chip-parity">奇数の空き×係数</span>：<code>parityFactor</code> がコードにあれば</li>
+            <li><span class="chip chip-frontier">外側の石×係数</span>：<code>frontierFactor</code> がコードにあれば</li>
         </ul>
         <p>「この手が高いのは、角だから」「この手が低いのは、角のななめとなりだから」のように、<b>理由が分かる</b>ことが大切です（部品のくわしい説明は、<a href="ai-mechanism.html">AIのしくみ</a>）。</p>
         <div class="howto-warn">
@@ -102,6 +105,7 @@
             <a href="strength.html">つぎ：AIの強さを測る →</a>
         </div>
     </main>
+<script src="assets/js/lang-switch.js"></script>
 </body>
 
 </html>

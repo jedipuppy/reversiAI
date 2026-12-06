@@ -1,6 +1,7 @@
 // サンプルAIのコードを見る・エディタに入れる（主ページのコード欄の上）。
 // サンプルAIは、生徒が書くコードと同じ書き方で書いてある。読んで、まねして、改造できる。
 import { sampleCode, sampleNamesFor, sampleIdea, sampleLabel } from "../engine/samples.js";
+import { t } from "../i18n.js";
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -13,17 +14,17 @@ function el(tag, className, text) {
 export function createSamplePanel({ mount, setCode, size = 6 }) {
   const root = el("details", "lesson-panel ms-panel");
   root.id = "samples";
-  root.appendChild(el("summary", "lesson-title", "サンプルAIのコード（読んで、まねして、改造しよう）"));
+  root.appendChild(el("summary", "lesson-title", t("サンプルAIのコード（読んで、まねして、改造しよう）")));
   const body = el("div", "ms-body");
   const row = el("div", "ms-actions");
   const sel = el("select", "custom-select custom-select-sm");
-  sel.setAttribute("aria-label", "サンプルAI");
+  sel.setAttribute("aria-label", t("サンプルAI"));
   for (const n of sampleNamesFor(size)) {
     const o = el("option", "", `${sampleLabel(n)} ― ${sampleIdea(n, size)}`);
     o.value = n;
     sel.appendChild(o);
   }
-  const put = el("button", "btn btn-secondary btn-sm", "このコードを、エディタに入れる（いまのコードは消えます）");
+  const put = el("button", "btn btn-secondary btn-sm", t("このコードを、エディタに入れる（いまのコードは消えます）"));
   put.type = "button";
   row.append(sel, put);
   const pre = el("pre", "ms-code");
@@ -32,7 +33,7 @@ export function createSamplePanel({ mount, setCode, size = 6 }) {
   };
   sel.addEventListener("change", show);
   put.addEventListener("click", () => {
-    if (confirm("エディタの、いまのコードは消えて、このサンプルのコードに入れかわります。よろしいですか？")) setCode(sampleCode(sel.value, size));
+    if (confirm(t("エディタの、いまのコードは消えて、このサンプルのコードに入れかわります。よろしいですか？"))) setCode(sampleCode(sel.value, size));
   });
   show();
   body.append(row, pre);

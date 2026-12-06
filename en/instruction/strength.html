@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Measure Your AI's Strength | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples (Japanese)</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">Tips for building a strong AI 3</span>
+            <h1>Measure Your AI's Strength</h1>
+            <p>Judge it by its results against other AIs</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>"I won!" or "I lost!" in a single game might just be luck. Play <b>lots of games and look at the rate</b> to measure strength.</p>
+        </div>
+
+        <h2><span class="no">1</span>Let the main page play many games automatically</h2>
+        <figure class="howto-fig">
+            <img src="../../assets/img/howto/en/winbar-settings.webp" width="1200" height="169" loading="lazy" alt="The Match settings area. Black is Lv.3 Careful, White is Lv.2 Corner Fan, and Speed is Very fast. 1 Black, 2 White, 3 Speed are numbered.">
+            <figcaption>Choose an AI for Black and for White, set the speed to "Very fast", and press <b class="ui">Settings</b> (the picture shows Lv.3 Careful and Lv.2 Corner Fan as an example).</figcaption>
+        </figure>
+        <figure class="howto-fig">
+            <img src="../../assets/img/howto/en/winbar.webp" width="918" height="93" loading="lazy" alt="The bar graph of wins and losses. 4 The numbers of Black wins, draws, and White wins keep adding up.">
+            <figcaption>④ In the <b class="ui">Wins / losses</b> bar, the numbers of Black wins, draws, and White wins keep adding up.</figcaption>
+        </figure>
+        <ol class="howto-steps">
+            <li>In <b class="ui">Match settings</b>, set <b class="ui">Black</b> to "My AI" and <b class="ui">White</b> to something like "Lv.2 Corner Fan".</li>
+            <li>Set <b class="ui">Speed</b> to "Very fast" and press <b class="ui">Settings</b>. The AIs play game after game.</li>
+            <li>In the <b class="ui">Wins / losses</b> bar below, the numbers of Black wins, draws, and White wins keep adding up.</li>
+            <li><b>Swap Black and White</b> and do it again (to cancel out any advantage from playing Black or playing White).</li>
+        </ol>
+        <div class="howto-warn">
+            <p>Results from fewer than 20 games are very unreliable because of luck. Even a "60% win rate" doesn't prove your AI is strong.</p>
+        </div>
+
+        <h2><span class="no">2</span>Measure everything at once on the Tournament page</h2>
+        <p>On the <b class="ui">Tournament</b> page, enter "My AI" and all the sample AIs, then press <b class="ui">Start tournament</b>. Your AI plays many games against every other AI, swapping first player and second player (for details, see <a href="tournament.html">Hold an AI Tournament</a>).</p>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/tournament-result.webp" width="1200" height="791" loading="lazy" alt="The tournament results. 1 The ranking table. 2 The win-rate table.">
+            <figcaption>① The ranking table and ② the win-rate table.</figcaption>
+        </figure>
+        <ul>
+            <li>The <b>win-rate table</b> shows which opponents your AI beats and which ones it struggles against.</li>
+            <li>If the <b>score rate</b> (win = 1, draw = 0.5) is 0.5, the two sides are evenly matched.</li>
+            <li>After you change your AI, measure again with the same settings and check that <b>it went up from before</b>.</li>
+        </ul>
+
+        <h2><span class="no">3</span>Measure step by step with the Missions</h2>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/missions.webp" width="912" height="575" loading="lazy" alt="The Missions area. 1 The mission heading. 2 The Try with the current code button. 3 The result of 40 games.">
+            <figcaption>Press ② to play 40 games, and the score rate appears in ③.</figcaption>
+        </figure>
+        <p>In <b class="ui">Missions</b> on the main page, you can aim to beat the sample AIs one by one, from Lv.1 Greedy up to Lv.5 Lookahead. Press <b class="ui">Try with the current code</b> to play 40 games and see your score rate.</p>
+
+        <h2><span class="no">4</span>Be careful: don't tune for just one opponent</h2>
+        <div class="howto-warn">
+            <p>If you only aim to "beat Corner Fan" and keep adjusting your numbers, you may end up with an AI that is <b>strong only against Corner Fan</b> (this is called overfitting).</p>
+        </div>
+        <p>Check your AI against opponents other than the one you tuned it with. In the <a href="../lab.html">Lab</a>, you can let the machine tune a score table and watch how the strength changes against both a "training opponent" and a "checking opponent".</p>
+
+        <div class="howto-pager">
+            <a href="ai-thinking.html">← Check the AI's Thinking</a>
+            <a href="complex.html">Next: Build a More Complex AI →</a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

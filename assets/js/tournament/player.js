@@ -1,6 +1,8 @@
 // 大会の参加者を、Worker につなぐ部品。1人に1つの Worker（ほかの参加者とは、変数も共有しない）。
 // 審判（referee.js）が使う player の形：{ id, chooseMove({ board, turn, seed }) }
 import { AIRunner } from "../ai-runner.js";
+import { sizeOfBoard } from "../engine/engine.js";
+import { t, withLang } from "../i18n.js";
 
 // 手 [x, y] を、マス番号にする。範囲の外（x*6+y が別のマスに化ける値を含む）は -1。
 export function moveToIdx(move, size = 6) {
@@ -13,13 +15,13 @@ export function moveToIdx(move, size = 6) {
 // 大会の終わりや中止のときに、Worker を本当に終了させるための Runner（cancel() は、待機中の Worker を残すので）
 export class DisposableRunner extends AIRunner {
   dispose() {
-    this._failAll({ ok: false, kind: "cancelled", message: "中止しました" });
+    this._failAll({ ok: false, kind: "cancelled", message: t("中止しました") });
     this._kill();
   }
 }
 
 // 機械学習のAI（MCTS・ネットワーク）を動かす Worker（生徒のコードを動かす ai-worker.js とは別）
-export const ML_WORKER_URL = new URL("../ml/ml-worker.js", import.meta.url);
+export const ML_WORKER_URL = new URL(withLang(new URL("../ml/ml-worker.js", import.meta.url)));
 // ネットワーク（NN…）・辺のモデル（EG…、PS…）のときは、データを、Worker の準備のときに読み込ませる（?model=…）
 export function mlWorkerUrl(name) {
   const u = new URL(ML_WORKER_URL.href);
@@ -58,12 +60,12 @@ export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner } = {})
         return { ok: false, kind: res.kind === "timeout" ? "timeout" : "error", message: res.message };
       }
       if (!res.move) {
-        player.lastMessage = "手が返ってきませんでした（chooseMove の最後で、手を return していますか？）";
+        player.lastMessage = t("手が返ってきませんでした（chooseMove の最後で、手を return していますか？）");
         return { ok: false, kind: "error", message: player.lastMessage };
       }
-      const idx = moveToIdx(res.move);
+      const idx = moveToIdx(res.move, sizeOfBoard(board)); // 盤の大きさは、盤の長さから（6×6 でも 8×8 でも）
       if (idx < 0) {
-        player.lastMessage = `手の座標が盤の外です（x=${res.move[0]}, y=${res.move[1]}）`;
+        player.lastMessage = t("手の座標が盤の外です（x={x}, y={y}）", { x: res.move[0], y: res.move[1] });
         return { ok: false, kind: "illegal", message: player.lastMessage };
       }
       return { ok: true, idx };

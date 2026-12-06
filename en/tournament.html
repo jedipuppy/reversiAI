@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>AI Tournament - Build a Reversi AI</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261207b" />
+    <link rel="stylesheet" href="../assets/css/tournament.css?v=1" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+  </head>
+  <body class="bg-black">
+    <header>
+      <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+        <a class="navbar-brand" href="./">Build a Reversi AI</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Menu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarCollapse">
+          <ul class="navbar-nav mr-auto">
+            <li class="nav-item"><a class="nav-link" href="./">Build AI</a></li>
+            <li class="nav-item active"><a class="nav-link" href="tournament.html">Tournament</a></li>
+            <li class="nav-item"><a class="nav-link" href="lab.html">Lab</a></li>
+            <li class="nav-item"><a class="nav-link" href="instruction/">Guide</a></li>
+            <li class="nav-item"><a class="nav-link" href="../example/">Examples (Japanese)</a></li>
+          </ul>
+        </div>
+      </nav>
+    </header>
+
+    <main role="main" class="tn-main">
+      <h1 class="tn-title">AI Tournament</h1>
+      <p class="tn-lead">
+        Everyone's AIs play each other in a round robin, and you get a win-rate table and a ranking. It uses no server and runs entirely on this page.
+        You can see which opponents your AI beats and which ones beat it.
+      </p>
+
+      <section class="tn-card" aria-labelledby="h-entries">
+        <h2 id="h-entries" class="tn-h">1. AIs to enter <span id="entry-count" class="tn-count"></span></h2>
+        <div class="tn-row">
+          <fieldset class="tn-fieldset">
+            <legend>Sample AIs</legend>
+            <div id="sample-list" class="tn-checks"></div>
+          </fieldset>
+          <fieldset class="tn-fieldset">
+            <legend>Machine learning AIs (experimental)</legend>
+            <div id="ml-list" class="tn-checks"></div>
+            <div class="tn-note">MCTS = plays random games to the end, again and again, and picks the move that did best. NN = a small neural network trained by self-play. Edge learning = a model that learned a score for each pattern of the 6 squares along an edge, through self-play (2-ply). <a href="lab.html">See how they work in the Lab</a><br />On a slow device, MCTS (1600 playouts) can take about 1 second per move (keep the time limit at 3 seconds).</div>
+          </fieldset>
+          <fieldset class="tn-fieldset">
+            <legend>My AI in this browser</legend>
+            <label class="tn-check"><input type="checkbox" id="use-mine" /> Add to tournament</label>
+            <input type="text" id="mine-name" class="tn-input" value="My AI" maxlength="24" aria-label="Name of my AI" />
+            <div id="mine-note" class="tn-note"></div>
+          </fieldset>
+        </div>
+
+        <fieldset class="tn-fieldset">
+          <legend>Friends' AIs (paste share links)</legend>
+          <textarea id="links" class="tn-input tn-textarea" rows="5" placeholder="One per line, in the form &quot;name share-link&quot;.&#10;Example: Taro https://…/index.html#ai=1z.…"></textarea>
+          <div class="tn-actions">
+            <button type="button" id="add-links" class="btn btn-secondary btn-sm">Load link</button>
+            <label class="btn btn-secondary btn-sm tn-file">Choose .js files<input type="file" id="add-files" accept=".js,.txt,text/javascript,text/plain" multiple hidden /></label>
+            <span id="add-msg" class="tn-msg" role="status"></span>
+          </div>
+          <p class="tn-note">Code from a share link <b>does not run until you press "Start tournament"</b>. Each AI runs in its own Worker (it shares no variables with anyone else's AI).</p>
+        </fieldset>
+
+        <div id="entry-list" class="tn-entries" aria-live="polite"></div>
+        <div class="tn-actions">
+          <button type="button" id="export-entries" class="btn btn-secondary btn-sm">Save entries (file)</button>
+          <label class="btn btn-secondary btn-sm tn-file">Load entries<input type="file" id="import-entries" accept=".json,application/json" hidden /></label>
+          <button type="button" id="clear-entries" class="btn btn-secondary btn-sm">Remove all pasted AIs</button>
+        </div>
+      </section>
+
+      <section class="tn-card" aria-labelledby="h-settings">
+        <h2 id="h-settings" class="tn-h">2. Settings</h2>
+        <div class="tn-grid">
+          <label>Rounds
+            <input type="number" id="s-rounds" class="tn-input" min="1" max="200" value="10" />
+            <span class="tn-hint">In one round, every AI plays every other AI twice, swapping first and second player.</span>
+          </label>
+          <label>Random moves at the start
+            <input type="number" id="s-opening" class="tn-input" min="0" max="12" value="4" />
+            <span class="tn-hint">Even an AI that always plays the same moves gets different games. The two games of a pair start from the same opening.</span>
+          </label>
+          <label>Time limit per move
+            <select id="s-limit" class="tn-input">
+              <option value="300">0.3 s</option>
+              <option value="1000">1 s</option>
+              <option value="3000" selected>3 s</option>
+            </select>
+            <span class="tn-hint">Going over means a timeout. 3 seconds, the same as the Build AI page, is a good choice (on slow class devices, even the sample AIs may not finish in 1 second).</span>
+          </label>
+          <label>What to do after a failure
+            <select id="s-policy" class="tn-input">
+              <option value="random" selected>Play a random move and continue</option>
+              <option value="forfeit">Lose that game</option>
+            </select>
+            <span class="tn-hint">A failure is a timeout, an error, or a move on a square where you can't play.</span>
+          </label>
+          <label>Timeouts before disqualified
+            <input type="number" id="s-timeouts" class="tn-input" min="1" max="1000" value="8" />
+            <span class="tn-hint">This stops an AI stuck in an infinite loop from keeping the tournament from ever finishing.</span>
+          </label>
+          <label>Failures before disqualified (total)
+            <input type="number" id="s-failures" class="tn-input" min="1" max="10000" value="30" />
+          </label>
+          <label>Games to run at the same time
+            <input type="number" id="s-concurrent" class="tn-input" min="1" max="32" value="2" />
+            <span class="tn-hint" id="concurrent-hint"></span>
+          </label>
+          <label>Random seed
+            <input type="number" id="s-seed" class="tn-input" min="0" max="4294967295" value="1" />
+            <span class="tn-hint">The same seed gives the same pairings and openings. But if a timeout happens, or an AI keeps state other than its random numbers, the results may differ.</span>
+          </label>
+        </div>
+        <div class="tn-actions">
+          <button type="button" id="start" class="btn btn-primary">Start tournament</button>
+          <button type="button" id="stop" class="btn btn-secondary" disabled>Stop</button>
+          <span id="plan-msg" class="tn-msg"></span>
+        </div>
+        <div class="tn-progress" id="progress-wrap" hidden>
+          <div class="progress"><div id="progress-bar" class="progress-bar" role="progressbar" style="width: 0%"></div></div>
+          <div id="progress-text" class="tn-note" role="status"></div>
+        </div>
+        <div id="run-warn" class="tn-warn" hidden role="alert"></div>
+      </section>
+
+      <section class="tn-card" id="results" aria-labelledby="h-results" hidden>
+        <h2 id="h-results" class="tn-h">3. Results</h2>
+        <p id="results-note" class="tn-note"></p>
+        <div class="tn-scroll"><table id="standings" class="tn-table"></table></div>
+        <p class="tn-note">Rank is decided by <b>points</b> (win = 1, draw = 0.5). The rating column is just for reference: a strength estimate calculated from all the games together (1000 is average; a 400-point gap means 10 times the chance of winning).</p>
+
+        <h3 class="tn-h3">Win-rate table (each row's record against each column, as "W-D-L")</h3>
+        <div class="tn-scroll"><table id="matrix" class="tn-table tn-matrix"></table></div>
+        <div id="upsets"></div>
+
+        <details class="tn-details">
+          <summary>List of games and their moves (paste into "Load moves" on the Build AI page to review a game)</summary>
+          <div class="tn-scroll"><table id="games" class="tn-table"></table></div>
+        </details>
+        <div class="tn-actions">
+          <button type="button" id="copy-table" class="btn btn-secondary btn-sm">Copy ranking</button>
+          <span id="copy-msg" class="tn-msg" role="status"></span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="../assets/js/tournament/page.js"></script>
+  <script src="../assets/js/lang-switch.js"></script>
+</body>
+</html>

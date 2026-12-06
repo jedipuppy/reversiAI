@@ -10,7 +10,7 @@
     <script src="../assets/vendor/jquery.slim.min.js"></script>
     <script src="../assets/vendor/popper.min.js"></script>
     <script src="../assets/vendor/bootstrap.min.js"></script>
-    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261207b" />
 
 </head>
 
@@ -73,6 +73,9 @@
                 <tr><td>たくさん返せる</td><td>返せる石が多い手は、強そう？　でも、序盤に返しすぎると、あとで困ることもあります。</td><td><span class="chip chip-flips">返す石の数×係数</span></td></tr>
                 <tr><td>相手の打てる場所が少ない</td><td>相手が打てる手を減らせると、有利です。裏返した石のまわりに、空きマスが多いと、相手に、打つ場所をあげてしまいます（その空きマスの数を、開放度と呼びます）。相手が打てる場所の数そのものを、数えることもできます。</td><td><span class="chip chip-open">開放度×係数</span>　<span class="chip chip-mob">相手の手の数×係数</span></td></tr>
                 <tr><td>もう取られない石がある</td><td>角や、角から続く辺の石は、もう裏返されません。そういう石（確定石）が多いと、有利です。</td><td><span class="chip chip-stable">確定石×係数</span></td></tr>
+                <tr><td>角を取られそう</td><td>相手に角を取られると、その角は、もう返せません。相手が打てる角を、へらしたいところです。</td><td><span class="chip chip-corner">相手が取れる角×係数</span></td></tr>
+                <tr><td>最後の1手は、だれが打つ？</td><td>空きのかたまりが奇数だと、先に打った人が、そのかたまりの最後を打てます。終盤では、効きます。</td><td><span class="chip chip-parity">奇数の空き×係数</span></td></tr>
+                <tr><td>石が、外側に出すぎている</td><td>空きマスに面した石が多いと、相手に、打つ場所をあげてしまいます。</td><td><span class="chip chip-frontier">外側の石×係数</span></td></tr>
                 <tr><td>終盤の読み</td><td>空きが少なくなったら、「最後に何個差で勝つか」を、数えられます。</td><td>読み切り（<a href="complex.html">より複雑なAI</a>）</td></tr>
             </tbody>
         </table>
@@ -103,6 +106,7 @@
             <a href="ai-thinking.html">つぎ：AIの思考を確認する →</a>
         </div>
     </main>
+<script src="assets/js/lang-switch.js"></script>
 </body>
 
 </html>

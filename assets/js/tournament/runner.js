@@ -7,6 +7,7 @@
 //   maxConcurrent: 同時に進める対局の数の上限（同じ人は、同時に2局には出ない）
 import { buildRounds, pickRunnable } from "./schedule.js";
 import { playGame } from "./referee.js";
+import { t } from "../i18n.js";
 
 export const DEFAULT_OPTIONS = {
   rounds: 10,
@@ -47,8 +48,8 @@ export async function runTournament({ entries, options = {}, makePlayer, onProgr
     counts[id].failures++;
     if (kind === "timeout") counts[id].timeouts++;
     if (!disqualified[id]) {
-      if (counts[id].timeouts >= o.maxTimeouts) disqualified[id] = `時間切れが${counts[id].timeouts}回になったため、失格`;
-      else if (counts[id].failures >= o.maxFailures) disqualified[id] = `失敗が${counts[id].failures}回になったため、失格`;
+      if (counts[id].timeouts >= o.maxTimeouts) disqualified[id] = t("時間切れが{n}回になったため、失格", { n: counts[id].timeouts });
+      else if (counts[id].failures >= o.maxFailures) disqualified[id] = t("失敗が{n}回になったため、失格", { n: counts[id].failures });
     }
     return !!disqualified[id];
   };

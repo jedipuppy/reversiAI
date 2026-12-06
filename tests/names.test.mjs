@@ -46,6 +46,7 @@ test("画面・教材に、古い呼び名（AIサンプル＋数字、サンプ
 test("教材に書いた「Lv.N 名前」は、いまの呼び名と一致する", () => {
   let found = 0;
   for (const f of served) {
+    if (f.endsWith("i18n-en.js")) continue; // 英語の辞書は、tests/i18n.test.mjs で確かめる
     const text = readFileSync(join(root, f), "utf8");
     for (const m of text.matchAll(/Lv\.([1-6]) ([^\s」）、。（）「<]+)/g)) {
       found++;

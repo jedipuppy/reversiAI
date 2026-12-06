@@ -10,7 +10,7 @@
     <script src="../assets/vendor/jquery.slim.min.js"></script>
     <script src="../assets/vendor/popper.min.js"></script>
     <script src="../assets/vendor/bootstrap.min.js"></script>
-    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261207b" />
 
 </head>
 
@@ -86,7 +86,7 @@
             <img src="../assets/img/howto/missions.webp" width="912" height="498" loading="lazy" alt="ミッションの欄。1 ミッションの見出し。2 いまのコードで、挑戦するボタン。3 40局の結果と、クリアの表示。">
             <figcaption>② を押すと、40局戦って、③ に結果が出ます。得点の割合が、決まった数字（ミッション1は 65%）以上で、クリアです。</figcaption>
         </figure>
-        <p>主ページの <b class="ui">ミッション</b> で、サンプルAIの Lv.1 ガブリ から順に、倒していきましょう。ミッションは7つあります。評価表（1）、開放度（2）、相手の手の数（3）、確定石（4）、終盤の読み切り（5）、先読み（6）、枝刈り（7）の順で、新しい部品を、ひとつずつ学べます。ひな形のコードには、まだ、相手の手の数や確定石は入っていません。ミッション3・4で、自分で足します。</p>
+        <p>主ページの <b class="ui">ミッション</b> で、サンプルAIの Lv.1 ガブリ から順に、倒していきましょう。ミッションは7つあります。評価表（1）、開放度（2）、相手の手の数（3）、確定石（4）、終盤の読み切り（5）、先読み（6）、枝刈り（7）の順で、新しい部品を、ひとつずつ学べます。ひな形のコードには、まだ、相手の手の数や確定石は入っていません。ミッション3・4で、自分で足します（8×8 のミッション4は、確定石のかわりに、「相手に角を取らせない」です。8×8 では、確定石を足しても、強さがほとんど変わらなかったためです）。</p>
 
         <h3>サンプルAIのコードを、まねする</h3>
         <figure class="howto-fig mid">
@@ -106,12 +106,16 @@
                 <tr><td><code>move.openness</code></td><td>開放度（裏返した石のまわりの空きマスの数）</td></tr>
                 <tr><td><code>move.theirMoves</code></td><td>その手を打ったあと、相手が打てる手の数（少ないほど、相手は困る）</td></tr>
                 <tr><td><code>move.stable</code></td><td>その手を打ったあとの、自分の確定石（もう裏返されない石）の数</td></tr>
+                <tr><td><code>move.theirCorners</code></td><td>その手を打ったあと、相手が打てる角の数（角を取らせたくないときに）</td></tr>
+                <tr><td><code>move.frontier</code></td><td>その手を打ったあとの、自分の外側の石（まわり8マスに空きマスがある石）の数</td></tr>
+                <tr><td><code>move.region</code>、<code>move.oddRegion</code></td><td>打つ場所を含む、空きマスのかたまりの大きさ。かたまりが奇数なら <code>oddRegion</code> は 1、偶数なら 0</td></tr>
                 <tr><td><code>move.score</code></td><td>自分でつける、その手の点数</td></tr>
                 <tr><td><code>bestMove(game.moves)</code></td><td>点数がいちばん高い手（同点なら、ランダム）</td></tr>
                 <tr><td><code>game.empties</code></td><td>空きマスの数</td></tr>
                 <tr><td><code>game.board[row][col]</code></td><td>盤の石。自分の石 = 1、相手の石 = -1、空き = 0（いつも、いま打つ自分から見る）</td></tr>
                 <tr><td><code>game.theirMoveCount</code></td><td>相手が（いま相手の番だったら）打てる手の数。「自分が打てる手 − 相手が打てる手」は、盤の評価に役立つ</td></tr>
                 <tr><td><code>game.myStable</code>、<code>game.theirStable</code></td><td>いまの、自分の確定石の数、相手の確定石の数</td></tr>
+                <tr><td><code>game.myFrontier</code>、<code>game.theirFrontier</code></td><td>いまの、自分の外側の石の数、相手の外側の石の数</td></tr>
                 <tr><td><code>game.score</code></td><td>いまの石の差（自分 − 相手）</td></tr>
                 <tr><td><code>game.after(move)</code></td><td>その手を打ったあとの局面（相手の番。相手から見た局面）</td></tr>
                 <tr><td><code>game.pass()</code></td><td>打てる手がないときの、パス</td></tr>
@@ -126,6 +130,7 @@
             <a href="tournament.html">つぎ：AI大会を開く →</a>
         </div>
     </main>
+<script src="assets/js/lang-switch.js"></script>
 </body>
 
 </html>

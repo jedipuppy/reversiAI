@@ -4,6 +4,7 @@
 //   返す     { id, ok: true, move: [row, col], scores: null } か、{ id, ok: false, kind, message }
 // ネットワークのデータ（約520KB）・辺のモデルのデータ（約40KB）は、その名前が来たときに、はじめて読み込む。
 import { mlChoose } from "./ml-players.js";
+import { t } from "../i18n.js";
 
 
 const models = {}; // { checkpoints（自己対戦のネットワーク）, distilled・distilled8（強いAIの対局から学んだネットワーク。6×6・8×8）, edge（辺のモデル）}
@@ -27,7 +28,7 @@ self.onmessage = async (e) => {
 
     const idx = mlChoose(name, flat, req.turn, req.seed, m);
     if (idx < 0) {
-      self.postMessage({ id, ok: false, kind: "exception", message: "そのAIは使えません: " + name });
+      self.postMessage({ id, ok: false, kind: "exception", message: t("そのAIは使えません: {name}", { name }) });
       return;
     }
     const size = flat.length === 64 ? 8 : 6;

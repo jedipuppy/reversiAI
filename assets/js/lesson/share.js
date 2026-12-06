@@ -8,6 +8,7 @@
 //   ひな形のままのときは、保存しない（消す）。localStorage が使えなくても、何も起きない。
 
 // 改行コードをそろえる（CRLF・CR → LF）。CodeMirror は LF で返すので、ひな形が CRLF のサーバーでも「ひな形のまま」を見分けられる。
+import { t } from "../i18n.js";
 export const normalizeNewlines = (s) => String(s).replace(/\r\n?/g, "\n");
 
 export const MAX_CODE_CHARS = 20000;
@@ -68,20 +69,20 @@ export async function encodeShare(code, { compress = canCompress() } = {}) {
 export async function decodeShare(payload) {
   const bad = (reason, message) => ({ ok: false, reason, message });
   const m = /^1([zp])\.([A-Za-z0-9_-]*)$/.exec(String(payload || ""));
-  if (!m) return bad("format", "リンクの形が正しくありません");
-  if (m[2].length > MAX_CODE_CHARS * 4) return bad("too-big", "リンクが長すぎます");
+  if (!m) return bad("format", t("リンクの形が正しくありません"));
+  if (m[2].length > MAX_CODE_CHARS * 4) return bad("too-big", t("リンクが長すぎます"));
   try {
     let bytes = fromBase64Url(m[2]);
     if (m[1] === "z") {
-      if (!canCompress()) return bad("unsupported", "このブラウザは、圧縮されたリンクを開けません");
+      if (!canCompress()) return bad("unsupported", t("このブラウザは、圧縮されたリンクを開けません"));
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
       bytes = await streamBytes(stream, MAX_CODE_CHARS * 4);
     }
     const code = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (code.length > MAX_CODE_CHARS) return bad("too-big", "コードが長すぎます");
+    if (code.length > MAX_CODE_CHARS) return bad("too-big", t("コードが長すぎます"));
     return { ok: true, code };
   } catch (e) {
-    return bad(e && e.message === "too-big" ? "too-big" : "broken", e && e.message === "too-big" ? "リンクを展開すると大きすぎます" : "リンクが壊れています");
+    return bad(e && e.message === "too-big" ? "too-big" : "broken", e && e.message === "too-big" ? t("リンクを展開すると大きすぎます") : t("リンクが壊れています"));
   }
 }
 

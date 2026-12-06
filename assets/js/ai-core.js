@@ -10,6 +10,7 @@ import { engineFor, sizeOfBoard } from "./engine/engine.js";
 import { sampleCode } from "./engine/samples.js";
 import { mulberry32 } from "./engine/prng.js";
 import { findFullWidth, isOldStyle, OLD_STYLE_MESSAGE } from "./lesson/code-parse.js";
+import { t, SP } from "./i18n.js";
 
 const factories = new Map();
 
@@ -31,22 +32,22 @@ export function describeError(err, code) {
   const name = err && err.name ? err.name : "Error";
   const raw = err && err.message ? String(err.message) : String(err);
   let hint = "";
-  let tail = `（${name}: ${raw}）`;
+  let tail = t("（{name}: {raw}）", { name, raw });
   if (name === "StudentError") {
     hint = raw;
     tail = "";
   } else if (name === "SyntaxError") {
-    hint = "文法のまちがいがあります（カンマ・かっこ・引用符の閉じ忘れ、全角の文字や数字が入っていないか確認してください）。";
+    hint = t("文法のまちがいがあります（カンマ・かっこ・引用符の閉じ忘れ、全角の文字や数字が入っていないか確認してください）。");
     // 全角の文字（数字・記号）が原因のことが多いので、見つかったら、その行を教える
     const fw = typeof code === "string" ? findFullWidth(code) : null;
-    if (fw) hint = `${fw.line}行目に、全角の「${fw.char}」があります。半角に直してください。` + hint;
+    if (fw) hint = t("{line}行目に、全角の「{char}」があります。半角に直してください。", { line: fw.line, char: fw.char }) + SP + hint;
   } else if (name === "ReferenceError") {
     const m = /^(\S+) is not defined/.exec(raw);
-    hint = m ? `「${m[1]}」という名前の変数や関数が見つかりません（つづりのまちがいや、const / let の付け忘れがないか確認してください）。` : "存在しない名前を使っています。";
+    hint = m ? t("「{name}」という名前の変数や関数が見つかりません（つづりのまちがいや、const / let の付け忘れがないか確認してください）。", { name: m[1] }) : t("存在しない名前を使っています。");
   } else if (name === "TypeError") {
-    hint = "値の使い方がまちがっています（存在しないものを使っていないか、配列の番号が範囲の外になっていないか確認してください）。";
+    hint = t("値の使い方がまちがっています（存在しないものを使っていないか、配列の番号が範囲の外になっていないか確認してください）。");
   } else if (name === "RangeError") {
-    hint = "数や再帰の深さが大きすぎます。";
+    hint = t("数や再帰の深さが大きすぎます。");
   }
   // 行番号（Chrome 系は "<anonymous>:行:列"。関数の頭に2行付くので引く）
   let line = null;
@@ -70,11 +71,11 @@ export function runAI(req) {
   let code = req.code;
   if (req.kind === "sample") {
     code = sampleCode(req.name, sizeOfBoard(req.board));
-    if (!code) throw new Error("そのサンプルAIは、この大きさの盤にはありません: " + req.name);
+    if (!code) throw new Error(t("そのサンプルAIは、この大きさの盤にはありません: {name}", { name: req.name }));
   }
   const chooseMove = factoryFor(code)(bestMove);
   if (typeof chooseMove !== "function") {
-    throw new StudentError("chooseMove という関数が、見つかりません（function chooseMove(game) { ... } を書きましたか？）。");
+    throw new StudentError(t("chooseMove という関数が、見つかりません（function chooseMove(game) { ... } を書きましたか？）。"));
   }
   const { idx, scores } = playChooseMove(chooseMove, req.board, req.turn);
   const size = sizeOfBoard(req.board);

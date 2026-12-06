@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Make Your AI Stronger | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">Build your own AI</span>
+            <h1>Make Your AI Stronger</h1>
+            <p>Build an AI that beats you</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>At first, "My AI" just picks the move that flips the most discs, so it isn't very strong. <b>Change how it gives out scores</b> and make it stronger step by step.</p>
+        </div>
+
+        <h2><span class="no">1</span>How the AI works</h2>
+        <p>The AI's code is in the <b class="ui">My AI code</b> box on the main page.</p>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/mycode.webp" width="924" height="806" loading="lazy" alt="The My AI code box. 1: the Copy share link button. 2: the Reset to template button. 3: the editor where you write the code.">
+            <figcaption>① Copy share link　② Reset to template　③ The code (the inside of your AI is written here)</figcaption>
+        </figure>
+        <ul>
+            <li><code>boardScore</code>: a 6×6 table with a score for each square (the <b>score table</b>). The bigger the number, the more the AI wants to play there.</li>
+            <li><code>flipFactor</code>: how much the AI cares about the number of discs it flips (the <b>factor</b>).</li>
+            <li><code>chooseMove(game)</code>: the function that picks a move. It gives every possible move (<code>game.moves</code>) a score (<code>move.score</code>), then <code>bestMove</code> returns the move with the highest score.</li>
+        </ul>
+        <p>To see what a score is made of, look at the diagram in <a href="ai-mechanism.html">How the AI Works</a>.</p>
+
+        <h2><span class="no">2</span>Change the numbers</h2>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/editor.webp" width="912" height="733" loading="lazy" alt="The score board editor. 1: the checkbox that keeps the board symmetric. 2: the table of scores for each square.">
+            <figcaption>① Keep symmetric　② The table of square scores</figcaption>
+        </figure>
+        <ol class="howto-steps">
+            <li>In the <b class="ui">Score board editor (change square scores in a table)</b>, rewrite the square scores. The numbers in the code change at the same time.</li>
+            <li>Try making the scores of the four corners (A1, F1, A6, F6) bigger.</li>
+            <li>In <b class="ui">Settings</b>, make "My AI" play against a sample AI to check whether it got stronger (<a href="strength.html">Measure Your AI's Strength</a>).</li>
+        </ol>
+        <div class="howto-warn">
+            <p>Your AI is saved automatically in this computer's browser. On a shared computer, press <b class="ui">Reset to template</b> when you are finished.</p>
+        </div>
+
+        <h2><span class="no">3</span>Make it even stronger</h2>
+        <h3>Beat the missions one by one</h3>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/missions.webp" width="912" height="575" loading="lazy" alt="The Missions box. 1: the mission heading. 2: the Try with the current code button. 3: the result of the 40 games and the clear mark.">
+            <figcaption>Press ② and your AI plays 40 games, and the result shows up in ③. You clear the mission when your score rate reaches the target (65% for Mission 1) or more.</figcaption>
+        </figure>
+        <p>In <b class="ui">Missions</b> on the main page, beat the sample AIs in order, starting with Lv.1 Greedy. There are 7 missions. You learn one new building block at a time, in this order: score table (1), openness (2), opponent's mobility (3), stable discs (4), solving the endgame to the end (5), lookahead (6), and pruning (7). The template code does not include the opponent's mobility or stable discs yet. You add them yourself in Missions 3 and 4. (In the 8×8 version, Mission 4 is "don't let the opponent take corners" instead of stable discs. On 8×8, adding stable discs hardly changed the strength.)</p>
+
+        <h3>Copy a sample AI's code</h3>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/samples.webp" width="912" height="612" loading="lazy" alt="The Sample AI code box. 1: the menu for choosing an AI. 2: the button that puts this code into your editor. 3: the code of that AI.">
+            <figcaption>When you choose an AI in ①, its code appears in ③. Press ② to copy it into your own editor (your current code will be erased).</figcaption>
+        </figure>
+        <p>In the <b class="ui">Sample AI code</b> box, you can read the sample AIs' code and copy their ideas. For new ideas, see <a href="complex.html">Build a More Complex AI</a>.</p>
+
+        <h2>Cheat sheet: what you can write</h2>
+        <div class="howto-scroll">
+        <table class="howto-table">
+            <thead><tr><th>What to write</th><th>Meaning</th></tr></thead>
+            <tbody>
+                <tr><td><code>game.moves</code></td><td>The list of moves you can play</td></tr>
+                <tr><td><code>move.row</code>, <code>move.col</code></td><td>Where the move is (row and column, 0 to 5; the top left is A1)</td></tr>
+                <tr><td><code>move.flips</code></td><td>The number of discs this move flips</td></tr>
+                <tr><td><code>move.openness</code></td><td>Openness (the number of empty squares around the discs you flip)</td></tr>
+                <tr><td><code>move.theirMoves</code></td><td>The number of moves the opponent can play after this move (the fewer, the worse for the opponent)</td></tr>
+                <tr><td><code>move.stable</code></td><td>The number of your stable discs (discs that can never be flipped again) after this move</td></tr>
+                <tr><td><code>move.theirCorners</code></td><td>The number of corners the opponent can play after this move (use it when you don't want to give up a corner)</td></tr>
+                <tr><td><code>move.frontier</code></td><td>The number of your frontier discs (discs with an empty square among their 8 neighbors) after this move</td></tr>
+                <tr><td><code>move.region</code>, <code>move.oddRegion</code></td><td>The size of the empty region that contains the square you play. <code>oddRegion</code> is 1 if the region is odd, 0 if it is even</td></tr>
+                <tr><td><code>move.score</code></td><td>The score you give to the move yourself</td></tr>
+                <tr><td><code>bestMove(game.moves)</code></td><td>The move with the highest score (if there is a tie, a random one)</td></tr>
+                <tr><td><code>game.empties</code></td><td>The number of empty squares</td></tr>
+                <tr><td><code>game.board[row][col]</code></td><td>A disc on the board. Your disc = 1, the opponent's disc = -1, empty = 0 (always seen from the player who is about to move, which is you)</td></tr>
+                <tr><td><code>game.theirMoveCount</code></td><td>The number of moves the opponent could play (if it were the opponent's turn now). "Your moves - the opponent's moves" is a useful way to judge a position</td></tr>
+                <tr><td><code>game.myStable</code>, <code>game.theirStable</code></td><td>Your number of stable discs and the opponent's number of stable discs right now</td></tr>
+                <tr><td><code>game.myFrontier</code>, <code>game.theirFrontier</code></td><td>Your number of frontier discs and the opponent's number of frontier discs right now</td></tr>
+                <tr><td><code>game.score</code></td><td>The current disc difference (yours - the opponent's)</td></tr>
+                <tr><td><code>game.after(move)</code></td><td>The position after that move (it is the opponent's turn, seen from the opponent's side)</td></tr>
+                <tr><td><code>game.pass()</code></td><td>Pass, for when you have no move to play</td></tr>
+                <tr><td><code>game.over</code></td><td>Whether the game is over</td></tr>
+                <tr><td><code>game.solve()</code></td><td>The final disc difference, worked out to the very end (only when there are 13 or fewer empty squares)</td></tr>
+            </tbody>
+        </table>
+        </div>
+
+        <div class="howto-pager">
+            <a href="evaluation.html">← Check the Scores</a>
+            <a href="tournament.html">Next: Hold an AI Tournament →</a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

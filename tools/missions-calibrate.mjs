@@ -3,6 +3,7 @@
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { runAI } from "../assets/js/ai-core.js";
+import { sizeOfBoard } from "../assets/js/engine/engine.js";
 import { runTournament } from "../assets/js/tournament/runner.js";
 import { samplePlayer } from "../assets/js/ml/ml-players.js";
 import { SAMPLE_NAMES } from "../assets/js/engine/samples.js";
@@ -16,7 +17,7 @@ export function codePlayer(code, id = "me") {
       const orig = Math.random;
       try {
         const r = runAI({ kind: "code", code, board, turn, seed });
-        return { ok: true, idx: r.move[0] * 6 + r.move[1] };
+        return { ok: true, idx: r.move[0] * sizeOfBoard(board) + r.move[1] };
       } catch (e) {
         return { ok: false, kind: "error", message: String(e && e.message ? e.message : e) };
       } finally {

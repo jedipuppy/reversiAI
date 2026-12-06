@@ -2,6 +2,7 @@
 // どのパネルも、失敗しても対局の邪魔にならないように作る（作れなかったら、何も出さない）。
 import { engine } from "../game.js";
 import { dominantHint } from "./breakdown.js";
+import { t, pick } from "../i18n.js";
 
 function el(tag, className, text) {
   const e = document.createElement(tag);
@@ -10,15 +11,15 @@ function el(tag, className, text) {
   return e;
 }
 
-const KEY_CLASS = { board: "bd-board", flips: "bd-flips", openness: "bd-open", theirMoves: "bd-mob", stable: "bd-stable" };
+const KEY_CLASS = { board: "bd-board", flips: "bd-flips", openness: "bd-open", theirMoves: "bd-mob", stable: "bd-stable", theirCorners: "bd-corner", oddRegion: "bd-parity", frontier: "bd-frontier" };
 
 // 点数の内訳のパネル。anchor の直後に差し込む。
 export function createBreakdownPanel(anchor) {
   const root = el("section", "lesson-panel");
   root.id = "breakdown";
   root.hidden = true;
-  root.setAttribute("aria-label", "点数の内訳");
-  const title = el("div", "lesson-title", "点数の内訳");
+  root.setAttribute("aria-label", t("点数の内訳"));
+  const title = el("div", "lesson-title", t("点数の内訳"));
   const hint = el("div", "bd-hint");
   const rows = el("div", "bd-rows");
   const legend = el("div", "bd-legend");
@@ -43,7 +44,7 @@ export function createBreakdownPanel(anchor) {
     }
     const h = dominantHint(result);
     hint.className = "bd-hint";
-    hint.textContent = h || "候補の手ごとに、評価値が何からできているかを見られます。";
+    hint.textContent = h || t("候補の手ごとに、評価値が何からできているかを見られます。");
     // 棒の長さの基準：右（プラス）・左（マイナス）に積んだ長さの最大
     let scale = 0;
     for (const r of result.rows) {
@@ -77,8 +78,8 @@ export function createBreakdownPanel(anchor) {
       const total = el("span", "bd-total", String(Math.round(r.total * 10) / 10));
       row.setAttribute(
         "aria-label",
-        `${engine.moveToString(r.idx)}：合計 ${Math.round(r.total * 10) / 10}（` +
-          r.parts.map((p) => `${p.label} ${Math.round(p.value * 100) / 100}`).join("、") + "）"
+        t("{move}：合計 {total}（", { move: engine.moveToString(r.idx), total: Math.round(r.total * 10) / 10 }) +
+          r.parts.map((p) => `${p.label} ${Math.round(p.value * 100) / 100}`).join(pick("、", ", ")) + t("）")
       );
       row.append(label, bar, total);
       rows.appendChild(row);
@@ -99,7 +100,7 @@ function svg(tag, attrs = {}) {
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
   return e;
 }
-const who = (mover) => (mover === 1 ? "黒" : "白");
+const who = (mover) => (mover === 1 ? t("黒") : t("白"));
 const signed = (v) => (v > 0 ? "+" + v : String(v));
 
 // 対局の振り返りのパネル（最善の石数差のグラフ）。anchor の直後に差し込む。
@@ -107,17 +108,17 @@ const signed = (v) => (v > 0 ? "+" + v : String(v));
 export function createReviewPanel({ anchor, onStart, maxEmpties }) {
   const root = el("details", "lesson-panel rv-panel");
   root.id = "review";
-  root.append(el("summary", "lesson-title", "対局の振り返り（最善の石数差のグラフ）"));
+  root.append(el("summary", "lesson-title", t("対局の振り返り（最善の石数差のグラフ）")));
   const body = el("div", "rv-body");
   body.append(
     el(
       "p",
       "rv-desc",
-      `空きマスが${maxEmpties}個以下の局面を、最後まで読み切って、「最善に打ち合ったときの石数差」を求めます。グラフが下がった手が、勝負の分かれ目の候補です（それより前の局面は、読み切れないので出ません）。`
+      t("空きマスが{n}個以下の局面を、最後まで読み切って、「最善に打ち合ったときの石数差」を求めます。グラフが下がった手が、勝負の分かれ目の候補です（それより前の局面は、読み切れないので出ません）。", { n: maxEmpties })
     )
   );
   const bar = el("div", "lesson-bar-row");
-  const start = el("button", "btn btn-secondary btn-sm", "この対局を振り返る");
+  const start = el("button", "btn btn-secondary btn-sm", t("この対局を振り返る"));
   start.type = "button";
   const status = el("span", "lesson-bar-msg");
   status.setAttribute("role", "status");
@@ -143,10 +144,10 @@ export function createReviewPanel({ anchor, onStart, maxEmpties }) {
   function begin(total) {
     clearResult();
     start.disabled = true;
-    status.textContent = `読み切っています… 0 / ${total}`;
+    status.textContent = t("読み切っています… {done} / {total}", { done: 0, total });
   }
   function progress(done, total) {
-    status.textContent = `読み切っています… ${done} / ${total}`;
+    status.textContent = t("読み切っています… {done} / {total}", { done, total });
   }
   function message(text) {
     clearResult();
@@ -158,11 +159,11 @@ export function createReviewPanel({ anchor, onStart, maxEmpties }) {
   function show(data) {
     clearResult();
     start.disabled = false;
-    status.textContent = data.note || `読み切りにかかった時間：${data.seconds.toFixed(1)}秒`;
+    status.textContent = data.note || t("読み切りにかかった時間：{sec}秒", { sec: data.seconds.toFixed(1) });
     const { positions, values, losses } = data;
     const ks = values.map((v, k) => (v == null ? -1 : k)).filter((k) => k >= 0);
     if (ks.length === 0) {
-      status.textContent = data.note || "読み切れた局面がありませんでした。";
+      status.textContent = data.note || t("読み切れた局面がありませんでした。");
       return;
     }
     const s = ks[0];
@@ -180,16 +181,16 @@ export function createReviewPanel({ anchor, onStart, maxEmpties }) {
     const y = (v) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB);
 
     const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "rv-svg", role: "img" });
-    g.setAttribute("aria-label", `${s}手目から${n}手目までの、最善の石数差（黒−白）のグラフ`);
+    g.setAttribute("aria-label", t("{from}手目から{to}手目までの、最善の石数差（黒−白）のグラフ", { from: s, to: n }));
     g.append(svg("line", { x1: padL, x2: W - padR, y1: y(0), y2: y(0), class: "rv-zero" }));
     const t1 = svg("text", { x: 2, y: padT + 3, class: "rv-axis" });
-    t1.textContent = "黒が有利";
+    t1.textContent = t("黒が有利");
     const t2 = svg("text", { x: 2, y: H - padB + 3, class: "rv-axis" });
-    t2.textContent = "白が有利";
+    t2.textContent = t("白が有利");
     const t3 = svg("text", { x: padL, y: H - 6, class: "rv-axis" });
-    t3.textContent = `${s}手目`;
+    t3.textContent = t("{n}手目", { n: s });
     const t4 = svg("text", { x: W - padR, y: H - 6, class: "rv-axis", "text-anchor": "end" });
-    t4.textContent = `${n}手目`;
+    t4.textContent = t("{n}手目", { n });
     g.append(t1, t2, t3, t4);
     g.append(svg("polyline", { class: "rv-line", points: ks.map((k) => `${x(k).toFixed(1)},${y(values[k]).toFixed(1)}`).join(" ") }));
     for (const k of ks) {
@@ -203,9 +204,9 @@ export function createReviewPanel({ anchor, onStart, maxEmpties }) {
       const tip = svg("title");
       tip.textContent =
         k === s
-          ? `${k}手目の局面：最善の石数差 ${signed(values[k])}`
-          : `${k}手目（${who(positions[k].mover)} ${engine.moveToString(positions[k].move)}）：最善の石数差 ${signed(values[k])}` +
-            (loss ? `、最善より ${loss} 石の損` : "、最善の手");
+          ? t("{k}手目の局面：最善の石数差 {v}", { k, v: signed(values[k]) })
+          : t("{k}手目（{who} {move}）：最善の石数差 {v}", { k, who: who(positions[k].mover), move: engine.moveToString(positions[k].move), v: signed(values[k]) }) +
+            (loss ? t("、最善より {loss} 石の損", { loss }) : t("、最善の手"));
       c.appendChild(tip);
       g.appendChild(c);
     }
@@ -213,13 +214,13 @@ export function createReviewPanel({ anchor, onStart, maxEmpties }) {
 
     const v0 = values[s];
     summary.textContent =
-      `${s}手目の局面から、両者が最善を尽くすと、` + (v0 > 0 ? `黒が ${v0} 石差で勝ちます。` : v0 < 0 ? `白が ${-v0} 石差で勝ちます。` : "引き分けです。");
+      t("{s}手目の局面から、両者が最善を尽くすと、", { s }) + pick("", " ") + (v0 > 0 ? t("黒が {n} 石差で勝ちます。", { n: v0 }) : v0 < 0 ? t("白が {n} 石差で勝ちます。", { n: -v0 }) : t("引き分けです。"));
     const top = data.losers;
     if (top.length === 0) {
-      list.appendChild(el("li", "rv-none", "読み切れた範囲では、最善から外れた手はありませんでした。"));
+      list.appendChild(el("li", "rv-none", t("読み切れた範囲では、最善から外れた手はありませんでした。")));
     } else {
       for (const r of top) {
-        list.appendChild(el("li", "", `${r.ply}手目 ${who(r.mover)} ${engine.moveToString(r.move)}：最善より ${r.loss} 石の損`));
+        list.appendChild(el("li", "", t("{ply}手目 {who} {move}：最善より {loss} 石の損", { ply: r.ply, who: who(r.mover), move: engine.moveToString(r.move), loss: r.loss })));
       }
     }
   }
@@ -231,18 +232,18 @@ export function createReviewPanel({ anchor, onStart, maxEmpties }) {
 //   getShareUrl: () => Promise<string>、onReset: ひな形に戻す処理（確認は、ここで行う）
 export function createShareBar({ mountBefore, getShareUrl, onReset }) {
   const root = el("div", "lesson-bar");
-  const copy = el("button", "btn btn-secondary btn-sm", "共有リンクをコピー");
+  const copy = el("button", "btn btn-secondary btn-sm", t("共有リンクをコピー"));
   copy.type = "button";
-  const reset = el("button", "btn btn-secondary btn-sm", "ひな形に戻す");
+  const reset = el("button", "btn btn-secondary btn-sm", t("ひな形に戻す"));
   reset.type = "button";
   const url = el("input", "lesson-url");
   url.type = "text";
   url.readOnly = true;
   url.hidden = true;
-  url.setAttribute("aria-label", "共有リンク");
+  url.setAttribute("aria-label", t("共有リンク"));
   const msg = el("span", "lesson-bar-msg");
   msg.setAttribute("role", "status");
-  const note = el("div", "lesson-bar-note", "自分のAIは、このパソコンのブラウザに自動で保存されます。共有のパソコンでは、使い終わったら「ひな形に戻す」を押してください。");
+  const note = el("div", "lesson-bar-note", t("自分のAIは、このパソコンのブラウザに自動で保存されます。共有のパソコンでは、使い終わったら「ひな形に戻す」を押してください。"));
   const row = el("div", "lesson-bar-row");
   row.append(copy, reset, msg);
   root.append(row, url, note);
@@ -271,13 +272,13 @@ export function createShareBar({ mountBefore, getShareUrl, onReset }) {
         url.focus();
         url.select();
       }
-      say(copied ? "リンクをコピーしました。" : "下の欄のリンクを、コピーしてください。");
+      say(copied ? t("リンクをコピーしました。") : t("下の欄のリンクを、コピーしてください。"));
     } catch (e) {
-      say("リンクを作れませんでした。");
+      say(t("リンクを作れませんでした。"));
     }
   });
   reset.addEventListener("click", () => {
-    if (onReset()) say("ひな形に戻しました。");
+    if (onReset()) say(t("ひな形に戻しました。"));
   });
   return { root, say };
 }

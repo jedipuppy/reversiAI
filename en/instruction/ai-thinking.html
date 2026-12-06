@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Check the AI's Thinking | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">Compare yourself with the AI</span>
+            <h1>Check the AI's Thinking</h1>
+            <p>Compare your thinking with the AI's thinking</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>Is your AI really thinking the way you meant it to? Show on the screen which moves the AI thinks are worth how many points, and <b>compare that with your own ideas</b>.</p>
+        </div>
+
+        <h2><span class="no">1</span>Show the scores on the board</h2>
+        <ol class="howto-steps">
+            <li>Use <b class="ui">＜</b> <b class="ui">＞</b> to go back or forward to the position you want to look at.</li>
+            <li>In the menu next to it, choose <b class="ui">My AI</b> (or a sample AI), then press <b class="ui">Analyze</b>.</li>
+            <li>The AI's scores appear on the places where you can play. The AI plays the move with the biggest number.</li>
+        </ol>
+        <figure class="howto-fig narrow">
+            <img src="../../assets/img/howto/en/analysis.webp" width="770" height="770" loading="lazy" alt="An analyzed board. 1: the corner A1 has 96 points. 2: B5, the square diagonally next to a corner, has minus 53 points.">
+            <figcaption>First decide <b>where you would play</b>, and then press the button. Is it the same as the AI's move (the highest score)?</figcaption>
+        </figure>
+
+        <h2><span class="no">2</span>Look at the score breakdown</h2>
+        <p>After you press <b class="ui">Analyze</b>, the <b class="ui">Score breakdown</b> box shows a bar graph of what each move's score is made of.</p>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/breakdown.webp" width="906" height="513" loading="lazy" alt="The bar graph in the Score breakdown box. A1 has 96 points, and most of it is the board score. B5 has minus 53 points.">
+            <figcaption>The ★ marks the move the AI chose. <span class="chip chip-board">Board score</span> and <span class="chip chip-open">Openness × factor</span> are stacked up in different colors.</figcaption>
+        </figure>
+        <ul>
+            <li><span class="chip chip-board">Board score</span>: the score of that square in the score table</li>
+            <li><span class="chip chip-flips">Flips × factor</span>: the number of flipped discs multiplied by the factor</li>
+            <li><span class="chip chip-open">Openness × factor</span>: for an AI that uses openness (if the code has that term)</li>
+            <li><span class="chip chip-mob">Opponent's mobility × factor</span>: for an AI that uses the number of moves the opponent can play (if <code>mobilityFactor</code> is in the code)</li>
+            <li><span class="chip chip-stable">Stable discs × factor</span>: for an AI that uses stable discs (if <code>stableFactor</code> is in the code)</li>
+            <li><span class="chip chip-corner">Corners the opponent can take × factor</span>: if <code>cornerRiskFactor</code> is in the code</li>
+            <li><span class="chip chip-parity">Odd region × factor</span>: if <code>parityFactor</code> is in the code</li>
+            <li><span class="chip chip-frontier">Frontier discs × factor</span>: if <code>frontierFactor</code> is in the code</li>
+        </ul>
+        <p>What matters is that <b>you can see the reasons</b>, like "this move scores high because it's a corner" or "this move scores low because it's diagonally next to a corner" (for a detailed explanation of each building block, see <a href="ai-mechanism.html">How the AI Works</a>).</p>
+        <div class="howto-warn">
+            <p>If an AI's score does not have this form (board score + factor × flips + ...), such as an AI that solves the endgame to the end, no breakdown is shown.</p>
+        </div>
+
+        <h2><span class="no">3</span>When the AI and you disagree</h2>
+        <ol class="howto-steps">
+            <li>If the move you wanted has a low score: raise the score of that square (<b class="ui">Score board editor (change square scores in a table)</b>).</li>
+            <li>If the move the AI chose has too high a score: lower that score. Or change a factor.</li>
+            <li>After the fix, press <b class="ui">Analyze</b> again in the same position and check whether the move changed.</li>
+        </ol>
+
+        <h2><span class="no">4</span>Look back after a game</h2>
+        <p>When a game is over, open <b class="ui">Game review (graph of the best disc difference)</b> and press <b class="ui">Review this game</b>.</p>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/review.webp" width="912" height="992" loading="lazy" alt="The game review. 1: the Review this game button. 2: a graph of the disc difference if both sides had played the best moves. The moves with big circles are the ones that lost the most.">
+            <figcaption>② The size of a circle shows how much was lost. The bigger the circle, the more that move lost compared with the best move. Below the graph, the moves are listed from the biggest loss down.</figcaption>
+        </figure>
+        <p>For positions with 14 or fewer empty squares, the review solves the game to the very end and draws a graph of "the disc difference if both sides had played the best moves". The moves where the graph goes down are candidates for the turning point of the game (positions before that are too hard to solve, so they are not shown).</p>
+
+        <div class="howto-pager">
+            <a href="thinking.html">← Make Your Own Thinking Clear</a>
+            <a href="strength.html">Next: Measure Your AI's Strength →</a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

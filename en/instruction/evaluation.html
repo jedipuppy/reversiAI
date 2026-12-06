@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Check the Scores | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples (Japanese)</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">Look inside the AI's head</span>
+            <h1>Check the Scores</h1>
+            <p>Which moves are good and which are bad? See how the AI thinks</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>The AI gives a <b>score</b> to each move it can make, then picks the move with the highest score. Let's <b>show the scores on the board</b> and see which move the AI likes, and by how much.</p>
+        </div>
+
+        <h2><span class="no">1</span>How to do it: 3 controls</h2>
+        <figure class="howto-fig">
+            <img src="../../assets/img/howto/en/controls.webp" width="970" height="273" loading="lazy" alt="The controls under the board. 1 the back button, 2 the forward button, 3 the AI menu, 4 the Analyze button.">
+            <figcaption>The controls under the board.</figcaption>
+        </figure>
+        <ol class="howto-steps">
+            <li>In the menu ③, choose the AI you want to look at (<b class="ui">My AI</b> or a sample AI).</li>
+            <li>Press <b class="ui">Analyze</b> (④).</li>
+            <li>Use <b class="ui">＜</b> (①) and <b class="ui">＞</b> (②) to move to a different position, then press <b class="ui">Analyze</b> again to see the scores for that position.</li>
+        </ol>
+
+        <h2><span class="no">2</span>How to read the scores</h2>
+        <div class="howto-cols">
+            <figure class="howto-fig" style="margin:0">
+                <img src="../../assets/img/howto/en/analysis.webp" width="770" height="770" loading="lazy" alt="The board after analysis. Scores appear on the squares where a move is possible. 1 The corner, A1, has 96 points, the highest. 2 B5 has minus 53 points.">
+                <figcaption>The result of pressing <b class="ui">Analyze</b> with Lv.3 Careful.</figcaption>
+            </figure>
+            <div>
+                <ol class="howto-steps">
+                    <li>The <b>scores the AI gave</b> appear as numbers on the squares where you can play. The AI plays <b>the move with the biggest number</b>.</li>
+                    <li>A negative score means "a move I don't want to play". In this picture, <b>B5 (diagonally next to a corner)</b> is −53 points.</li>
+                </ol>
+                <div class="howto-tip">
+                    <p>First, decide <b>where you would play</b>, and then press the button. Was it the same as the AI's choice?</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>Next</h2>
+        <div class="howto-cards">
+            <a href="ai-thinking.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/breakdown.webp" width="906" height="513" loading="lazy" alt=""></div>
+                <div class="body"><b>Check the AI's Thinking</b><span>Look at the "breakdown" of a score to find the reason</span></div>
+            </a>
+            <a href="ai-mechanism.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/openness.svg" width="940" height="440" loading="lazy" alt=""></div>
+                <div class="body"><b>How the AI Works</b><span>What is a score made of?</span></div>
+            </a>
+        </div>
+
+        <div class="howto-pager">
+            <a href="ai-mechanism.html">← How the AI Works</a>
+            <a href="improveAI.html">Next: Make Your AI Stronger →</a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

@@ -3,6 +3,7 @@
 // 盤は Int8Array（1次元）。マス番号 idx = 行 * size + 列。値は 空き=0、黒=1、白=-1。
 // （6×6 = 36マスは、JavaScript のビット演算（32bit）に収まらないのでビットボードにはしていません。）
 // 行は、昔のコードの board[x][y] の x、列は y に当たります。
+import { t } from "../i18n.js";
 export const EMPTY = 0;
 export const BLACK = 1;
 export const WHITE = -1;
@@ -330,13 +331,67 @@ export function createEngine(size = 6) {
   const lineFull = new Uint8Array(lineCells.length);
   const stableMark = new Uint8Array(n);
 
+  // 辺（盤のふち）の、確定石の表。辺の石は、その辺の線の上でしか、裏返されない（ほかの3本の筋では、辺の石は、線の端だから）。
+  //   そこで、辺1本（size マス）の「黒・白・空」の組み合わせ（3の size 乗通り）ごとに、「この先、どんな順番で、辺に石が置かれても、
+  //   一度も裏返されない石」を、あらかじめ調べておく。置ける場所・置ける色は、ぜんぶ許す（本当に置けるかは調べない）ので、
+  //   「たしかに裏返されない」ことだけが言える（数え漏れはあっても、数えすぎはない）。
+  const edgeLines = [
+    Array.from({ length: size }, (_, i) => i),
+    Array.from({ length: size }, (_, i) => (size - 1) * size + i),
+    Array.from({ length: size }, (_, i) => i * size),
+    Array.from({ length: size }, (_, i) => i * size + size - 1),
+  ];
+  let edgeStable = null; // edgeStable[組み合わせ] = 裏返されない石のビット（ビット i = 辺の i 番目のマス）
+  function buildEdgeTable() {
+    const L = size;
+    const total = 3 ** L;
+    const pow = Array.from({ length: L }, (_, i) => 3 ** i);
+    const flippedEver = new Int32Array(total).fill(-1);
+    const digits = (code) => Array.from({ length: L }, (_, i) => Math.floor(code / pow[i]) % 3); // 0 空、1 黒、2 白
+    const ever = (code) => {
+      if (flippedEver[code] >= 0) return flippedEver[code];
+      const d = digits(code);
+      let res = 0;
+      for (let i = 0; i < L; i++) {
+        if (d[i] !== 0) continue;
+        for (let k = 1; k <= 2; k++) {
+          const nd = d.slice();
+          nd[i] = k;
+          let fm = 0;
+          for (const step of [-1, 1]) {
+            let j = i + step;
+            let run = 0;
+            while (j >= 0 && j < L && d[j] === 3 - k) { run |= 1 << j; j += step; }
+            if (run && j >= 0 && j < L && d[j] === k) { fm |= run; for (let t = 0; t < L; t++) if (run >> t & 1) nd[t] = k; }
+          }
+          let nc = 0;
+          for (let t = 0; t < L; t++) nc += nd[t] * pow[t];
+          res |= fm | ever(nc);
+        }
+      }
+      flippedEver[code] = res;
+      return res;
+    };
+    const table = new Int32Array(total);
+    for (let code = 0; code < total; code++) {
+      const d = digits(code);
+      let occ = 0;
+      for (let i = 0; i < L; i++) if (d[i] !== 0) occ |= 1 << i;
+      table[code] = occ & ~ever(code);
+    }
+    return table;
+  }
+
   // 確定石の数を数える。[黒の確定石, 白の確定石]。盤は変えない。
-  //   確定石＝もう裏返されない石。ここでは、次のきまりで「たしかに裏返されない石」だけを数える（数え漏れは、あってもよい）：
-  //   4本の筋（横・縦・ななめ2本）の、どれについても、つぎのどれかが成り立つ石。
+  //   確定石＝もう裏返されない石。ここでは、「たしかに裏返されない石」だけを数える（数え漏れは、あってもよい）。
+  //   はじめに、辺の石のうち、辺の表（上）で「裏返されない」と分かる石に、印をつける（角の石は、いつも印がつく）。
+  //   そのあと、つぎの石にも、印をつけていく。4本の筋（横・縦・ななめ2本）の、どれについても、つぎのどれかが成り立つ石：
   //     ・その筋の線が、すべて埋まっている　・その筋の片どなりが、盤の外　・その筋の片どなりが、同じ色の確定石
+  //     ・その筋の両どなりが、どちらも確定石（色は問わない。間にはさまれた石は、裏返す場所がない）
   //   空の状態から、確定石を増やしていくので、「確定石だから確定石」という、ぐるぐる回りの判定にはならない。
   //   例：角の石、角から同じ色が続く辺の石、盤が埋まったときの全部の石。
   function stableCounts(board) {
+    if (edgeStable === null) edgeStable = buildEdgeTable();
     for (let li = 0; li < lineCells.length; li++) {
       const cells = lineCells[li];
       let full = 1;
@@ -344,6 +399,18 @@ export function createEngine(size = 6) {
       lineFull[li] = full;
     }
     stableMark.fill(0);
+    for (let e = 0; e < 4; e++) {
+      const cells = edgeLines[e];
+      let code = 0;
+      let mul = 1;
+      for (let i = 0; i < size; i++) {
+        const v = board[cells[i]];
+        code += (v === EMPTY ? 0 : v === BLACK ? 1 : 2) * mul;
+        mul *= 3;
+      }
+      const bits = edgeStable[code];
+      if (bits) for (let i = 0; i < size; i++) if (bits >> i & 1) stableMark[cells[i]] = 1;
+    }
     let changed = true;
     while (changed) {
       changed = false;
@@ -357,6 +424,7 @@ export function createEngine(size = 6) {
           const q = axNb[idx * 8 + a * 2 + 1];
           if (p < 0 || q < 0) continue;
           if ((stableMark[p] && board[p] === col) || (stableMark[q] && board[q] === col)) continue;
+          if (stableMark[p] && stableMark[q]) continue;
           ok = false;
         }
         if (ok) { stableMark[idx] = 1; changed = true; }
@@ -370,6 +438,55 @@ export function createEngine(size = 6) {
   function stableCells(board) {
     stableCounts(board);
     return Uint8Array.from(stableMark);
+  }
+
+  // 8方向のとなり（盤の外は -1）。外側の石と、空きのかたまりの計算に使う。
+  const nb8 = new Int16Array(n * 8).fill(-1);
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      let k = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const rr = r + dr, cc = c + dc;
+          if (rr >= 0 && rr < size && cc >= 0 && cc < size) nb8[(r * size + c) * 8 + k] = rr * size + cc;
+          k++;
+        }
+      }
+    }
+  }
+  // 外側の石の数。[黒, 白]。「外側の石」＝ まわり8マスのどこかに、空きマスがある石。
+  //   外側の石が多いと、相手に打てる場所を、たくさんあげることになる。
+  function frontierCounts(board) {
+    let b = 0, w = 0;
+    for (let idx = 0; idx < n; idx++) {
+      const col = board[idx];
+      if (col === EMPTY) continue;
+      for (let k = 0; k < 8; k++) {
+        const q = nb8[idx * 8 + k];
+        if (q >= 0 && board[q] === EMPTY) { if (col === BLACK) b++; else w++; break; }
+      }
+    }
+    return [b, w];
+  }
+  // idx（空きマス）を含む、空きマスのかたまり（ななめにもつながっている空きマスの集まり）の大きさ。idx が空きでなければ 0。
+  const regionSeen = new Uint8Array(n);
+  const regionStack = new Int16Array(n);
+  function emptyRegionSize(board, idx) {
+    if (board[idx] !== EMPTY) return 0;
+    regionSeen.fill(0);
+    let top = 0, count = 0;
+    regionStack[top++] = idx;
+    regionSeen[idx] = 1;
+    while (top > 0) {
+      const cur = regionStack[--top];
+      count++;
+      for (let k = 0; k < 8; k++) {
+        const q = nb8[cur * 8 + k];
+        if (q >= 0 && !regionSeen[q] && board[q] === EMPTY) { regionSeen[q] = 1; regionStack[top++] = q; }
+      }
+    }
+    return count;
   }
 
   // マス番号 <-> "A1" 形式（列が英字、行が数字）
@@ -387,7 +504,7 @@ export function createEngine(size = 6) {
 
   return {
     size, n, initialBoard, flipsAt, flipsAndOpenness, applyMove, hasMove, legalMoves, moveList,
-    count, diff, solve, nextTurn, moveToString, parseMove, canMove, stableCounts, stableCells,
+    count, diff, solve, nextTurn, moveToString, parseMove, canMove, stableCounts, stableCells, frontierCounts, emptyRegionSize,
   };
 }
 
@@ -397,7 +514,7 @@ const engines = new Map();
 export function engineFor(size) {
   let e = engines.get(size);
   if (!e) {
-    if (!BOARD_SIZES.includes(size)) throw new Error(`盤の大きさは 6 か 8 です（${size} は使えません）。`);
+    if (!BOARD_SIZES.includes(size)) throw new Error(t("盤の大きさは 6 か 8 です（{size} は使えません）。", { size }));
     e = createEngine(size);
     engines.set(size, e);
   }
@@ -406,6 +523,6 @@ export function engineFor(size) {
 // 1次元の盤の長さ（36 か 64）から、盤の大きさ（6 か 8）を求める。合わなければ、エラー。
 export function sizeOfBoard(board) {
   const size = Math.round(Math.sqrt(board.length));
-  if (size * size !== board.length || !BOARD_SIZES.includes(size)) throw new Error(`盤の長さが正しくありません（${board.length}。36 か 64 です）。`);
+  if (size * size !== board.length || !BOARD_SIZES.includes(size)) throw new Error(t("盤の長さが正しくありません（{len}。36 か 64 です）。", { len: board.length }));
   return size;
 }

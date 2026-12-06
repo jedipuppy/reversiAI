@@ -4,6 +4,7 @@
 //   A1(角)=0、B1=1、C1=2、B2=3、C2=4、C3=5 の6つ + 返す石の数の係数 = 7つの数字を、機械が調整する。
 // 書き出すコードは、授業のひな形と同じ形（boardScore と flipFactor の数字だけが違う）。
 import { engine } from "../game.js";
+import { t } from "../i18n.js";
 import { pickBestIndex } from "../engine/student-api.js";
 import { findEvalBoard, findNumberVar, applyChanges } from "../lesson/code-parse.js";
 
@@ -55,7 +56,7 @@ export function exportCode(templateCode, theta) {
   const table = expandTable(p);
   const tb = findEvalBoard(templateCode);
   const f = findNumberVar(templateCode, "flipFactor");
-  if (!tb.ok || !f.ok) throw new Error("ひな形から、評価表と係数を読み取れません");
+  if (!tb.ok || !f.ok) throw new Error(t("ひな形から、評価表と係数を読み取れません"));
   const changes = tb.cells.map((c, i) => ({ from: c.from, to: c.to, value: table[i] }));
   changes.push({ from: f.from, to: f.to, value: p[6] });
   return applyChanges(templateCode, changes);

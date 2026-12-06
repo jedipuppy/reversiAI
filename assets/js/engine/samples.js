@@ -9,14 +9,15 @@
 import LV6 from "./lv6-weights.js";
 import LV6_8 from "./lv6-weights-8.js";
 import { LV6_CONFIG } from "./lv6-config.js";
+import { t } from "../i18n.js";
 
 export const SAMPLE_INFO = {
-  AI1: { level: 1, name: "ガブリ", idea: "返せる石が、多い手を選ぶ（ひな形と同じ）" },
-  AI2: { level: 2, name: "すみっこ", idea: "評価表だけ（角と辺を、大事にする）" },
-  AI3: { level: 3, name: "ようじん", idea: "評価表 ＋ 開放度（相手に、打つ場所をあげない）" },
-  AI4: { level: 4, name: "ラストスパート", idea: "ようじん ＋ 終盤（空き11以下）は、最後まで読み切る" },
-  AI5: { level: 5, name: "さきよみ", idea: "4手先まで読む ＋ 終盤（空き10以下）は、読み切る" },
-  AI6: { level: 6, name: "めいじん", idea: "機械学習で求めた評価 ＋ 深く読む（6〜8手先） ＋ 空き14以下は、読み切る" },
+  AI1: { level: 1, name: t("ガブリ"), idea: t("返せる石が、多い手を選ぶ（ひな形と同じ）") },
+  AI2: { level: 2, name: t("すみっこ"), idea: t("評価表だけ（角と辺を、大事にする）") },
+  AI3: { level: 3, name: t("ようじん"), idea: t("評価表 ＋ 開放度（相手に、打つ場所をあげない）") },
+  AI4: { level: 4, name: t("ラストスパート"), idea: t("ようじん ＋ 終盤（空き11以下）は、最後まで読み切る") },
+  AI5: { level: 5, name: t("さきよみ"), idea: t("4手先まで読む ＋ 終盤（空き10以下）は、読み切る") },
+  AI6: { level: 6, name: t("めいじん"), idea: t("機械学習で求めた評価 ＋ 深く読む（6〜8手先） ＋ 空き14以下は、読み切る") },
 };
 export const SAMPLE_NAMES = Object.keys(SAMPLE_INFO);
 
@@ -83,24 +84,24 @@ export const SAMPLE_PARAMS = {
 
 // AI1〜AI5 のコードを作る（盤の大きさごとに、表と、読み切り・先読みの深さが違う）。6×6 の文字列は、昔と1文字も変えない（tests/size8.test.mjs が確かめる）。
 // P：{ N（盤の1辺）, T1〜T3（評価表）, E4・E5（読み切る空きマスの数）, P5（読む手数）}
-const AI1 = (P) => `// ${sampleLabel("AI1")}：返せる石の数が、多い手を選ぶ（ひな形と同じ）
+const AI1 = (P) => `// ${t("{label}：返せる石の数が、多い手を選ぶ（ひな形と同じ）", { label: sampleLabel("AI1") })}
 
-// 盤のそれぞれの場所の点数（大きいほど、優先して打つ）
+// ${t("盤のそれぞれの場所の点数（大きいほど、優先して打つ）")}
 const boardScore = ${fmt(P.T1)};
-// 返せる石の数を、どれぐらい大事にするか
+// ${t("返せる石の数を、どれぐらい大事にするか")}
 const flipFactor = 1;
 
 function chooseMove(game) {
-    // 打てる手のそれぞれに、点数（score）をつける
+    // ${t("打てる手のそれぞれに、点数（score）をつける")}
     for (const move of game.moves) {
         move.score = boardScore[move.row][move.col] + flipFactor * move.flips;
     }
-    // いちばん点数の高い手を返す（同じ点数なら、ランダム）
+    // ${t("いちばん点数の高い手を返す（同じ点数なら、ランダム）")}
     return bestMove(game.moves);
 }
 `;
 
-const AI2 = (P) => `// ${sampleLabel("AI2")}：評価表だけで選ぶ（角と辺を、大事にする）
+const AI2 = (P) => `// ${t("{label}：評価表だけで選ぶ（角と辺を、大事にする）", { label: sampleLabel("AI2") })}
 
 const boardScore = ${fmt(P.T2)};
 
@@ -112,10 +113,10 @@ function chooseMove(game) {
 }
 `;
 
-const AI3 = (P) => `// ${sampleLabel("AI3")}：評価表 ＋ 開放度（相手に、打つ場所をあげない）
+const AI3 = (P) => `// ${t("{label}：評価表 ＋ 開放度（相手に、打つ場所をあげない）", { label: sampleLabel("AI3") })}
 
 const boardScore = ${fmt(P.T3)};
-// 開放度：裏返した石のまわりの、空きマスの数。マイナスにすると、開放度が小さい手を好む
+// ${t("開放度：裏返した石のまわりの、空きマスの数。マイナスにすると、開放度が小さい手を好む")}
 const opennessFactor = -1;
 
 function chooseMove(game) {
@@ -126,7 +127,7 @@ function chooseMove(game) {
 }
 `;
 
-const AI4 = (P) => `// ${sampleLabel("AI4")}：${sampleName("AI3")} ＋ 終盤は、最後まで読み切る
+const AI4 = (P) => `// ${t("{label}：{name} ＋ 終盤は、最後まで読み切る", { label: sampleLabel("AI4"), name: sampleName("AI3") })}
 
 const boardScore = ${fmt(P.T3)};
 const opennessFactor = -1;
@@ -134,8 +135,8 @@ const opennessFactor = -1;
 function chooseMove(game) {
     for (const move of game.moves) {
         if (game.empties <= ${P.E4}) {
-            // 終盤：その手を打ったあと、最後まで読み切って、最終的な石の差（自分 − 相手）を点数にする。
-            // game.after(move) は「相手の番」の局面なので、solve の答えは、相手から見た石の差。マイナスをつけて、自分から見た点数にする
+            // ${t("終盤：その手を打ったあと、最後まで読み切って、最終的な石の差（自分 − 相手）を点数にする。")}
+            // ${t("game.after(move) は「相手の番」の局面なので、solve の答えは、相手から見た石の差。マイナスをつけて、自分から見た点数にする")}
             move.score = -game.after(move).solve();
         } else {
             move.score = boardScore[move.row][move.col] + opennessFactor * move.openness;
@@ -145,11 +146,11 @@ function chooseMove(game) {
 }
 `;
 
-const AI5 = (P) => `// ${sampleLabel("AI5")}：${P.P5}手先まで読む ＋ 終盤は、最後まで読み切る
+const AI5 = (P) => `// ${t("{label}：{P5}手先まで読む ＋ 終盤は、最後まで読み切る", { label: sampleLabel("AI5"), P5: P.P5 })}
 
 const boardScore = ${fmt(P.T3)};
 
-// 局面を、いま打つ人から見て、評価する（盤の点数の合計 ＋ 打てる手の数）
+// ${t("局面を、いま打つ人から見て、評価する（盤の点数の合計 ＋ 打てる手の数）")}
 function evaluate(game) {
     let total = 0;
     for (let row = 0; row < ${P.N}; row++) {
@@ -160,14 +161,14 @@ function evaluate(game) {
     return total + 3 * game.moves.length;
 }
 
-// depth 手先まで読んだ、局面の点数（いま打つ人から見た点数）
+// ${t("depth 手先まで読んだ、局面の点数（いま打つ人から見た点数）")}
 function search(game, depth) {
-    if (game.over) return game.score * 100;                          // 終局：石の差で決まる
-    if (game.moves.length == 0) return -search(game.pass(), depth);   // 打てる手がない：パス
+    if (game.over) return game.score * 100;                          // ${t("終局：石の差で決まる")}
+    if (game.moves.length == 0) return -search(game.pass(), depth);   // ${t("打てる手がない：パス")}
     if (depth == 0) return evaluate(game);
     let best = -Infinity;
     for (const move of game.moves) {
-        // 相手の番の局面の点数は、相手から見た点数なので、マイナスをつける
+        // ${t("相手の番の局面の点数は、相手から見た点数なので、マイナスをつける")}
         best = Math.max(best, -search(game.after(move), depth - 1));
     }
     return best;
@@ -177,9 +178,9 @@ function chooseMove(game) {
     for (const move of game.moves) {
         const next = game.after(move);
         if (game.empties <= ${P.E5}) {
-            move.score = -next.solve();       // 終盤：最後まで読み切る
+            move.score = -next.solve();       // ${t("終盤：最後まで読み切る")}
         } else {
-            move.score = -search(next, ${P.P5 - 1});    // 序盤・中盤：${P.P5}手先まで読む
+            move.score = -search(next, ${P.P5 - 1});    // ${t("序盤・中盤：{P5}手先まで読む", { P5: P.P5 })}
         }
     }
     return bestMove(game.moves);
@@ -219,29 +220,31 @@ const buildAI6 = (size, W) => {
   const pair = (key) => `[${ph.map((p) => p[key]).join(", ")}]`;
   const last = mins.length - 1;
   const phaseNames = mins
-    .map((m, i) => (i === 0 ? `序盤（空き${m}以上）` : i === last ? `${last === 1 ? "中盤" : "終盤"}（空き${mins[i - 1] - 1}以下）` : `中盤（空き${m}〜${mins[i - 1] - 1}）`))
+    .map((m, i) =>
+      i === 0 ? t("序盤（空き{n}以上）", { n: m }) : i === last ? t("{phase}（空き{n}以下）", { phase: last === 1 ? t("中盤") : t("終盤"), n: mins[i - 1] - 1 }) : t("中盤（空き{a}〜{b}）", { a: m, b: mins[i - 1] - 1 })
+    )
     .join(", ");
   const phaseExpr = mins.slice(0, last).map((m, i) => `game.empties >= ${m} ? ${i} : `).join("") + String(last);
-  return `// ${sampleLabel("AI6")}：機械学習で求めた評価 ＋ 深く読む（空きが少ないほど深く） ＋ 空き${EXACT}以下は、最後まで読み切る
+  return `// ${t("{label}：機械学習で求めた評価 ＋ 深く読む（空きが少ないほど深く） ＋ 空き{EXACT}以下は、最後まで読み切る", { label: sampleLabel("AI6"), EXACT })}
 //
-// 評価の数字は、${W.meta.positions.toLocaleString("en-US")}個の局面（自己対戦の記録）から、機械が求めた（最小2乗法。tools/lv6/ に作り方がある）。
-// どの数字も、[${phaseNames}] の${mins.length}つ。いまの評価は、「最後の石の差が、何個になりそうか」の予想。
+// ${t("評価の数字は、{US}個の局面（自己対戦の記録）から、機械が求めた（最小2乗法。tools/lv6/ に作り方がある）。", { US: W.meta.positions.toLocaleString("en-US") })}
+// ${t("どの数字も、[{phaseNames}] の{length}つ。いまの評価は、「最後の石の差が、何個になりそうか」の予想。", { phaseNames, length: mins.length })}
 
-// 場所ごとの点数（石があるマスの点数 × （自分の石 = 1、相手の石 = -1））
+// ${t("場所ごとの点数（石があるマスの点数 × （自分の石 = 1、相手の石 = -1））")}
 const boardScore = [
     ${ph.map((p) => fmt1(placeTable(p.cells, N))).join(",\n    ")}
 ];
-const mobilityWeight = ${pair("mobility")};    // 自分が打てる手の数 − 相手が打てる手の数
-const frontierWeight = ${pair("frontier")};    // 空きマスにとなり合っている石の数（自分 − 相手）。少ないほうが、よい
-const xWeight = ${pair("xsquare")};            // 角が空いているときの、角のななめとなり（B2 など）の石（自分 − 相手）
-const cWeight = ${pair("csquare")};            // 角が空いているときの、角のたてよことなり（B1、A2 など）の石（自分 − 相手）
-const edgeWeight = ${pair("edge")};            // 辺で、角からつながっている石の数（自分 − 相手）
+const mobilityWeight = ${pair("mobility")};    // ${t("自分が打てる手の数 − 相手が打てる手の数")}
+const frontierWeight = ${pair("frontier")};    // ${t("空きマスにとなり合っている石の数（自分 − 相手）。少ないほうが、よい")}
+const xWeight = ${pair("xsquare")};            // ${t("角が空いているときの、角のななめとなり（B2 など）の石（自分 − 相手）")}
+const cWeight = ${pair("csquare")};            // ${t("角が空いているときの、角のたてよことなり（B1、A2 など）の石（自分 − 相手）")}
+const edgeWeight = ${pair("edge")};            // ${t("辺で、角からつながっている石の数（自分 − 相手）")}
 const bias = ${pair("bias")};
 
-// 4つの角：[角の行, 角の列, 内側に向かう、行の向き, 列の向き]
+// ${t("4つの角：[角の行, 角の列, 内側に向かう、行の向き, 列の向き]")}
 const corners = [[0, 0, 1, 1], [0, ${N - 1}, 1, -1], [${N - 1}, 0, -1, 1], [${N - 1}, ${N - 1}, -1, -1]];
 
-// 空きマスに、となり合っている石か
+// ${t("空きマスに、となり合っている石か")}
 function touchesEmpty(board, row, col) {
     for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
@@ -253,7 +256,7 @@ function touchesEmpty(board, row, col) {
     return false;
 }
 
-// 辺（${N}マス。端から端）のうち、角からつながっている同じ色の石の数（自分の石はプラス、相手の石はマイナス）
+// ${t("辺（{N}マス。端から端）のうち、角からつながっている同じ色の石の数（自分の石はプラス、相手の石はマイナス）", { N })}
 function edgeRun(line) {
     const first = line[0];
     const last = line[${N - 1}];
@@ -265,7 +268,7 @@ function edgeRun(line) {
     return first * left + last * right;
 }
 
-// 局面を、いま打つ人から見て、評価する（最後の石の差の予想）
+// ${t("局面を、いま打つ人から見て、評価する（最後の石の差の予想）")}
 function evaluate(game) {
     const phase = ${phaseExpr};
     const board = game.board;
@@ -292,13 +295,13 @@ function evaluate(game) {
     return total;
 }
 
-// 点数の高そうな手から順に調べる（枝刈りが、よく効くようになる）
+// ${t("点数の高そうな手から順に調べる（枝刈りが、よく効くようになる）")}
 function orderedMoves(game) {
     return [...game.moves].sort((a, b) => boardScore[0][b.row][b.col] - boardScore[0][a.row][a.col]);
 }
 
-// 枝刈り（アルファ・ベータ法）つきの先読み。
-//   alpha：いまの自分が、すでに確保できている点数。beta：相手が、これ以上は許さない点数。
+// ${t("枝刈り（アルファ・ベータ法）つきの先読み。")}
+//   ${t("alpha：いまの自分が、すでに確保できている点数。beta：相手が、これ以上は許さない点数。")}
 function search(game, depth, alpha, beta) {
     if (game.over) return game.score;
     if (game.moves.length == 0) return -search(game.pass(), depth, -beta, -alpha);
@@ -307,26 +310,26 @@ function search(game, depth, alpha, beta) {
     for (const move of orderedMoves(game)) {
         best = Math.max(best, -search(game.after(move), depth - 1, -beta, -alpha));
         alpha = Math.max(alpha, best);
-        if (alpha >= beta) break;   // これ以上調べても、結果は変わらない
+        if (alpha >= beta) break;   // ${t("これ以上調べても、結果は変わらない")}
     }
     return best;
 }
 
-// 空きマスの数から、読む手数を決める
+// ${t("空きマスの数から、読む手数を決める")}
 function depthFor(empties) {
 ${DEPTH.map(([e, d], i) => `    ${i === DEPTH.length - 1 ? "return" : `if (empties >= ${e}) return`} ${d};`).join("\n")}
 }
 
 function chooseMove(game) {
     if (game.empties <= ${EXACT}) {
-        // 終盤：どの手も、最後まで読み切って、最後の石の差を点数にする
+        // ${t("終盤：どの手も、最後まで読み切って、最後の石の差を点数にする")}
         for (const move of game.moves) move.score = -game.after(move).solve();
         return bestMove(game.moves);
     }
     const depth = depthFor(game.empties);
-    let alpha = -Infinity;   // ここまでの手の、いちばんよい点数
+    let alpha = -Infinity;   // ${t("ここまでの手の、いちばんよい点数")}
     for (const move of orderedMoves(game)) {
-        // alpha より悪い手は、点数が正確でなくてよい（同じ点数の手を数えるため、alpha を少しだけ下げて調べる）
+        // ${t("alpha より悪い手は、点数が正確でなくてよい（同じ点数の手を数えるため、alpha を少しだけ下げて調べる）")}
         move.score = -search(game.after(move), depth - 1, -Infinity, -alpha + 0.01);
         alpha = Math.max(alpha, move.score);
     }
@@ -346,6 +349,6 @@ export const sampleNamesFor = (size = 6) => Object.keys(codeBySize[size] || SAMP
 export const sampleIdea = (id, size = 6) => {
   if (id !== "AI6") return SAMPLE_INFO[id].idea;
   const { depth, exact } = LV6_CONFIG[size] || LV6_CONFIG[6];
-  return `機械学習で求めた評価 ＋ 深く読む（${depth[0][1]}〜${depth[depth.length - 1][1]}手先） ＋ 空き${exact}以下は、読み切る`;
+  return t("機械学習で求めた評価 ＋ 深く読む（{a}〜{b}手先） ＋ 空き{n}以下は、読み切る", { a: depth[0][1], b: depth[depth.length - 1][1], n: exact });
 };
 export const sampleCode = (name, size = 6) => (codeBySize[size] || SAMPLE_CODE)[name];

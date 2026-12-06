@@ -455,6 +455,9 @@ canvas {
 .bd-open { background: var(--butter); }
 .bd-mob { background: #7C9CC8; }
 .bd-stable { background: #A58CC4; }
+.bd-corner { background: #E39B6B; }
+.bd-parity { background: #6FB3A8; }
+.bd-frontier { background: #A9A56A; }
 .bd-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1015,6 +1018,9 @@ canvas {
 .howto-formula .t-open { background: var(--butter-pale); border-color: var(--butter); }
 .howto-formula .t-mob { background: #E4ECF6; border-color: #7C9CC8; }
 .howto-formula .t-stable { background: #EEE8F5; border-color: #A58CC4; }
+.howto-formula .t-corner { background: #FBEBDD; border-color: #E39B6B; }
+.howto-formula .t-parity { background: #E1F1EE; border-color: #6FB3A8; }
+.howto-formula .t-frontier { background: #F1F0DE; border-color: #A9A56A; }
 .howto-formula .t-sum {
   background: var(--ink);
   color: #fff;
@@ -1036,6 +1042,9 @@ canvas {
 .chip-open { background: var(--butter-pale); border-color: var(--butter); }
 .chip-mob { background: #E4ECF6; border-color: #7C9CC8; }
 .chip-stable { background: #EEE8F5; border-color: #A58CC4; }
+.chip-corner { background: #FBEBDD; border-color: #E39B6B; }
+.chip-parity { background: #E1F1EE; border-color: #6FB3A8; }
+.chip-frontier { background: #F1F0DE; border-color: #A9A56A; }
 
 /* 表（ガブリ〜めいじん、書き方の一覧） */
 .howto-table {
@@ -1192,3 +1201,9 @@ a.howto-card .body { min-height: 4.2em; }
   .howto-table.stack tr:last-child { border-bottom: 0; }
   .howto-table.stack td { padding: 2px 0; border: 0; white-space: normal; }
 }
+
+/* 言語の切り替えボタン（国旗）。assets/js/lang-switch.js が、ナビに差し込む */
+.nav-lang { display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; padding: .35rem .6rem !important; transition: background .25s ease, transform .25s ease; }
+.nav-lang:hover { background: rgba(255, 255, 255, .14); transform: translateY(-1px); }
+.nav-lang:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.nav-lang .flag { width: 26px; height: 17px; border-radius: 3px; display: block; box-shadow: 0 0 0 1px rgba(110, 90, 80, .38); }

@@ -4,6 +4,7 @@ import { cellColor } from "../lesson/heatmap.js";
 import { buildShareUrl, normalizeNewlines } from "../lesson/share.js";
 import { SAMPLE_NAMES, sampleLabel, sampleName } from "../engine/samples.js";
 import { rankedPatterns, modelFromJSON as edgeFromJSON } from "./edge-model.js";
+import { t, pick, SP, isEnglish, LOCALE, withLang } from "../i18n.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, className, text) {
@@ -20,7 +21,7 @@ function svg(tag, attrs = {}) {
 }
 
 const SAMPLES = SAMPLE_NAMES;
-const labelOf = (n) => (n === "random" ? "ランダム" : sampleLabel(n));
+const labelOf = (n) => (n === "random" ? t("ランダム") : sampleLabel(n));
 // 読みの深いサンプル（訓練の相手にすると、1世代に時間がかかる。開発PCで、AI4・AI5 は 10秒ほど、AI6 は 1分ほど）
 const SLOW = ["AI4", "AI5", "AI6"];
 const DEFAULT_TRAIN = ["AI1", "AI2"];
@@ -57,12 +58,12 @@ function validate() {
   const he = checkedNames("held-list");
   const overlap = tr.filter((n) => he.includes(n));
   let msg = "";
-  if (!tr.length) msg = "訓練の相手を、1人以上、選んでください。";
-  else if (overlap.length) msg = `${overlap.map(labelOf).join("・")} が、訓練と確認の両方に入っています。確認の相手は、訓練の相手とは、別の人にしてください。`;
+  if (!tr.length) msg = t("訓練の相手を、1人以上、選んでください。");
+  else if (overlap.length) msg = t("{names} が、訓練と確認の両方に入っています。確認の相手は、訓練の相手とは、別の人にしてください。", { names: overlap.map(labelOf).join(pick("・", ", ")) });
   const warn = $("lab-warn");
   const slow = tr.some((n) => SLOW.includes(n));
   warn.hidden = !msg && !slow;
-  warn.textContent = msg || `${SLOW.map(sampleName).join("・")}が訓練の相手にいると、1世代に時間がかかります（開発用のパソコンで、${sampleName("AI4")}・${sampleName("AI5")}は10秒ほど、${sampleName("AI6")}は1分ほど）。${sampleName("AI6")}は、強すぎて、評価表では1局も勝てないので、学習が進みません。世代の数や、1世代の対局数を、減らすのがおすすめです。`;
+  warn.textContent = msg || t("{slow}が訓練の相手にいると、1世代に時間がかかります（開発用のパソコンで、{n4}・{n5}は10秒ほど、{n6}は1分ほど）。{n6}は、強すぎて、評価表では1局も勝てないので、学習が進みません。世代の数や、1世代の対局数を、減らすのがおすすめです。", { slow: SLOW.map(sampleName).join(pick("・", ", ")), n4: sampleName("AI4"), n5: sampleName("AI5"), n6: sampleName("AI6") });
   $("lab-start").disabled = running || !!msg;
   $("lab-warn").classList.toggle("tn-warn-soft", !msg && slow);
   return !msg;
@@ -78,7 +79,7 @@ function drawChart() {
   const B = 28;
   const box = $("lab-chart");
   box.textContent = "";
-  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "世代ごとの強さのグラフ" });
+  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("世代ごとの強さのグラフ") });
   const x = (g) => L + ((W - L - R) * g) / Math.max(1, totalGens);
   const y = (v) => T + (H - T - B) * (1 - v);
   for (const v of [0, 0.25, 0.5, 0.75, 1]) {
@@ -94,7 +95,7 @@ function drawChart() {
     s.appendChild(t);
   }
   const lab = svg("text", { x: (L + W - R) / 2, y: H - 3, "text-anchor": "middle" });
-  lab.textContent = "世代";
+  lab.textContent = t("世代");
   s.appendChild(lab);
   const pts = (key) => history.filter((h) => h[key] !== undefined).map((h) => `${x(h.gen).toFixed(1)},${y(h[key]).toFixed(1)}`).join(" ");
   if (history.length) {
@@ -119,10 +120,10 @@ function showGeneration(i) {
     c.style.background = cellColor(table[k], maxAbs);
     heat.appendChild(c);
   }
-  $("lab-factor").textContent = `返す石の数の係数：${h.theta[6]}`;
-  const parts = [`訓練の相手に対する得点の割合：${h.train.toFixed(2)}`];
-  if (h.heldOut !== undefined) parts.push(`確認の相手：${h.heldOut.toFixed(2)}`);
-  $("lab-scores").textContent = parts.join(" ／ ");
+  $("lab-factor").textContent = t("返す石の数の係数：{v}", { v: h.theta[6] });
+  const parts = [t("訓練の相手に対する得点の割合：{v}", { v: h.train.toFixed(2) })];
+  if (h.heldOut !== undefined) parts.push(t("確認の相手：{v}", { v: h.heldOut.toFixed(2) }));
+  $("lab-scores").textContent = parts.join(t(" ／ "));
   drawChart();
 }
 
@@ -170,7 +171,7 @@ function start() {
   $("lab-progress").hidden = false;
   $("lab-progress").max = gens;
   $("lab-progress").value = 0;
-  $("lab-status").textContent = "動かしています…";
+  $("lab-status").textContent = t("動かしています…");
   drawChart();
   matchSeed = seedValue();
   $("lab-seed").value = String(matchSeed);
@@ -185,11 +186,11 @@ function start() {
 // Worker を作り直す（古いものは終了させる）。「止める」は、Worker を終了させる（1世代が長くても、すぐ止まるように）。
 function freshWorker() {
   if (worker) worker.terminate();
-  worker = new Worker(new URL("./lab-worker.js", import.meta.url), { type: "module" });
+  worker = new Worker(withLang(new URL("./lab-worker.js", import.meta.url)), { type: "module" });
   worker.onmessage = (e) => onWorker(e.data);
   worker.onerror = (e) => {
     if (e.preventDefault) e.preventDefault();
-    $("lab-status").textContent = "研究室の部品（Worker）を読み込めませんでした。サーバー経由（http://）で開いてください。";
+    $("lab-status").textContent = t("研究室の部品（Worker）を読み込めませんでした。サーバー経由（http://）で開いてください。");
     $("lab-progress").hidden = true;
     setRunning(false);
   };
@@ -203,7 +204,7 @@ function stop() {
   // 最後に報告された世代の数字を、できたAIとして使う
   const last = history[history.length - 1];
   finalTheta = last ? last.theta : null;
-  $("lab-status").textContent = last ? `止めました。世代 ${last.gen} までの結果を使えます。` : "止めました。";
+  $("lab-status").textContent = last ? t("止めました。世代 {gen} までの結果を使えます。", { gen: last.gen }) : t("止めました。");
   if (finalTheta) setOpenLink(finalTheta);
   setRunning(false);
 }
@@ -215,20 +216,20 @@ function onWorker(m) {
     slider.max = String(history.length - 1);
     if (following) slider.value = String(history.length - 1);
     $("lab-progress").value = m.entry.gen;
-    $("lab-status").textContent = `世代 ${m.entry.gen} / ${totalGens}`;
+    $("lab-status").textContent = t("世代 {gen} / {total}", { gen: m.entry.gen, total: totalGens });
     showGeneration(Number(slider.value));
   } else if (m.type === "done") {
     $("lab-progress").hidden = true;
     finalTheta = m.theta;
-    $("lab-status").textContent = m.cancelled ? "止めました。" : "できました。";
+    $("lab-status").textContent = m.cancelled ? t("止めました。") : t("できました。");
     // 最後の世代（親）ではなく、最後まで選ばれた数字（m.theta）をAIとして使う。
     setOpenLink(finalTheta);
     setRunning(false);
   } else if (m.type === "match") {
     $("lab-match").disabled = false;
-    $("lab-match-msg").textContent = `${labelOf(m.opponent)} との${m.games}局：得点の割合 ${m.rate.toFixed(2)}（勝ち1、引き分け0.5）`;
+    $("lab-match-msg").textContent = t("{opp} との{n}局：得点の割合 {rate}（勝ち1、引き分け0.5）", { opp: labelOf(m.opponent), n: m.games, rate: m.rate.toFixed(2) });
   } else if (m.type === "error") {
-    $("lab-status").textContent = "エラー：" + m.message;
+    $("lab-status").textContent = t("エラー：") + SP + m.message;
     $("lab-progress").hidden = true;
     setRunning(false);
   }
@@ -237,13 +238,13 @@ function onWorker(m) {
 // ---------------------------------------------------------------- 成績表（ネットワーク・MCTS・辺のモデル）
 const rowLabel = (n) => {
   let m = /^NNL(\d)$/.exec(n);
-  if (m) return `NN（Lv.6の対局から学習）${m[1]}手読み`;
+  if (m) return t("NN（Lv.6の対局から学習）{n}手読み", { n: m[1] });
   m = /^NN(\d+)d(\d)$/.exec(n);
-  if (m) return m[1] === "0" ? `NN 学習前（d${m[2]}）` : `NN 学習${m[1]}回（d${m[2]}）`;
+  if (m) return m[1] === "0" ? t("NN 学習前（d{d}）", { d: m[2] }) : t("NN 学習{n}回（d{d}）", { n: m[1], d: m[2] });
   m = /^MCTS(\d+)$/.exec(n);
-  if (m) return `MCTS ${m[1]}回`;
+  if (m) return t("MCTS {n}回", { n: m[1] });
   m = /^(EG|PS)(\d+)d(\d)$/.exec(n);
-  if (m) return `${m[1] === "EG" ? "辺あり" : "辺なし"} 学習${m[2]}回（d${m[3]}）`;
+  if (m) return t("{kind} 学習{n}回（d{d}）", { kind: m[1] === "EG" ? t("辺あり") : t("辺なし"), n: m[2], d: m[3] });
   return n;
 };
 
@@ -278,28 +279,28 @@ function renderReport(report) {
   renderTable("nn-table", nnNames, report);
   $("nn-games").textContent = String(report.games);
   const nnMeta = report.meta.nn || report.meta;
-  $("nn-note").textContent = `学習：自己対戦 ${nnMeta.games.toLocaleString("ja-JP")}局、種 ${nnMeta.seed}、ネットワークは、入力152個（盤面・打てる場所・進み具合）→ 中間層 ${nnMeta.hidden}個${nnMeta.hidden2 ? ` → ${nnMeta.hidden2}個` : ""}。NN は、終盤（空き14マス以下）を完全読みで打ちます。（枠は、その相手に一番高い得点）`;
+  $("nn-note").textContent = t("学習：自己対戦 {games}局、種 {seed}、ネットワークは、入力152個（盤面・打てる場所・進み具合）→ 中間層 {hidden}個{hidden2}。NN は、終盤（空き14マス以下）を完全読みで打ちます。（枠は、その相手に一番高い得点）", { games: nnMeta.games.toLocaleString(LOCALE), seed: nnMeta.seed, hidden: nnMeta.hidden, hidden2: nnMeta.hidden2 ? t(" → {n}個", { n: nnMeta.hidden2 }) : "" });
   // いちばん強いネットワークの、読みの深いサンプルへの成績（数字は、報告から作る）
   const nets = nnNames.filter((n) => n.startsWith("NN"));
   const deep = ["AI4", "AI5", "AI6"].filter((o) => report.opponents.includes(o));
   if (nets.length && deep.length) {
     const score = (n) => deep.reduce((acc, o) => acc + report.results[n][o], 0) / deep.length;
     const top = nets.reduce((x, y) => (score(y) > score(x) ? y : x));
-    $("nn-summary").textContent = `いちばん強いもの（${rowLabel(top)}）の得点の割合は、` + deep.map((o) => `${labelOf(o)}に ${report.results[top][o].toFixed(2)}`).join("、") + "です。";
+    $("nn-summary").textContent = t("いちばん強いもの（{name}）の得点の割合は、{list}です。", { name: rowLabel(top), list: deep.map((o) => t("{opp}に {v}", { opp: labelOf(o), v: report.results[top][o].toFixed(2) })).join(pick("、", ", ")) });
   }
   // Lv.6の対局から学んだネットワークの成績（数字は、報告から作る）
   const nnl = report.results.NNL6;
   if (nnl && $("nnl-summary")) {
-    const rel = (o) => (report.opponents.includes(o) ? `${labelOf(o)}に ${nnl[o].toFixed(2)}` : "");
-    $("nnl-summary").textContent = `6手読みの成績：${["AI4", "AI5", "AI6"].map(rel).filter(Boolean).join("、")}。` + (nnl.AI6 > 0.5 ? `${sampleName("AI6")}に、勝ち越しています。` : "");
+    const rel = (o) => (report.opponents.includes(o) ? t("{opp}に {v}", { opp: labelOf(o), v: nnl[o].toFixed(2) }) : "");
+    $("nnl-summary").textContent = t("6手読みの成績：{list}。", { list: ["AI4", "AI5", "AI6"].map(rel).filter(Boolean).join(pick("、", ", ")) }) + (nnl.AI6 > 0.5 ? SP + t("{name}に、勝ち越しています。", { name: sampleName("AI6") }) : "");
   }
   if (edgeNames.length) {
     renderTable("edge-table", edgeNames, report);
     const em = report.meta.edge;
-    if (em) $("edge-note").textContent = `学習：自己対戦、辺あり・辺なしそれぞれ ${(em.games / 2).toLocaleString("ja-JP")}局、種 ${em.seed}。数字は「得点の割合」（先手・後手を入れ替えて ${report.games}局ずつ）。`;
+    if (em) $("edge-note").textContent = t("学習：自己対戦、辺あり・辺なしそれぞれ {games}局、種 {seed}。数字は「得点の割合」（先手・後手を入れ替えて {n}局ずつ）。", { games: (em.games / 2).toLocaleString(LOCALE), seed: em.seed, n: report.games });
     const e = report.results.EG300d2;
     const p = report.results.PS300d2;
-    if (e && p) $("edge-comment").textContent = `例：学習300回・2手読みで、${labelOf("AI3")}に対する得点の割合は、辺あり ${e.AI3.toFixed(2)}、辺なし ${p.AI3.toFixed(2)}。${labelOf("AI4")}に対しては、辺あり ${e.AI4.toFixed(2)}、辺なし ${p.AI4.toFixed(2)}。辺のパターンを覚えたことが、効いています。`;
+    if (e && p) $("edge-comment").textContent = t("例：学習300回・2手読みで、{a}に対する得点の割合は、辺あり {ea}、辺なし {pa}。{b}に対しては、辺あり {eb}、辺なし {pb}。辺のパターンを覚えたことが、効いています。", { a: labelOf("AI3"), ea: e.AI3.toFixed(2), pa: p.AI3.toFixed(2), b: labelOf("AI4"), eb: e.AI4.toFixed(2), pb: p.AI4.toFixed(2) });
   }
 }
 
@@ -312,7 +313,7 @@ function stripEl(cells) {
   const d = el("div", "eg-strip");
   for (const c of cells) d.appendChild(el("div", "eg-cell" + (c === 1 ? " mine" : c === 2 ? " theirs" : "")));
   d.setAttribute("role", "img");
-  d.setAttribute("aria-label", cells.map((c) => (c === 1 ? "自分" : c === 2 ? "相手" : "空き")).join("・"));
+  d.setAttribute("aria-label", cells.map((c) => (c === 1 ? t("自分") : c === 2 ? t("相手") : t("空き"))).join(pick("・", ", ")));
   return d;
 }
 
@@ -323,13 +324,13 @@ function renderEdgeLists(modelJson) {
     const box = $(boxId);
     box.textContent = "";
     if (!list.length) {
-      box.appendChild(el("div", "tn-note", "まだ、覚えた並びが、ありません。"));
+      box.appendChild(el("div", "tn-note", t("まだ、覚えた並びが、ありません。")));
       return;
     }
     for (const r of list) {
       const row = el("div", "eg-row");
       const v = r.value * 36;
-      row.append(stripEl(r.cells), el("span", "eg-value", (v > 0 ? "+" : "") + v.toFixed(1)), el("span", "eg-count", `${r.count.toLocaleString("ja-JP")}回`));
+      row.append(stripEl(r.cells), el("span", "eg-value", (v > 0 ? "+" : "") + v.toFixed(1)), el("span", "eg-count", t("{n}回", { n: r.count.toLocaleString(LOCALE) })));
       box.appendChild(row);
     }
   };
@@ -340,7 +341,7 @@ function renderEdgeLists(modelJson) {
 function showEdgeCheckpoint(i) {
   const cps = edgeData.edge.checkpoints;
   const cp = cps[i];
-  $("eg-label").textContent = cp.iter === 0 ? "学習前" : `学習${cp.iter}回（自己対戦 ${cp.games.toLocaleString("ja-JP")}局）`;
+  $("eg-label").textContent = cp.iter === 0 ? t("学習前") : t("学習{n}回（自己対戦 {games}局）", { n: cp.iter, games: cp.games.toLocaleString(LOCALE) });
   renderEdgeLists(cp.model);
 }
 
@@ -355,26 +356,26 @@ function startEdgeTraining() {
   if (edgeLive) return;
   const iterations = 60;
   if (edgeWorker) edgeWorker.terminate();
-  edgeWorker = new Worker(new URL("./lab-worker.js", import.meta.url), { type: "module" });
+  edgeWorker = new Worker(withLang(new URL("./lab-worker.js", import.meta.url)), { type: "module" });
   edgeWorker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "edge-iter") {
-      $("eg-status").textContent = `学習中… ${m.iter} / ${iterations}回（自己対戦 ${m.games.toLocaleString("ja-JP")}局）`;
+      $("eg-status").textContent = t("学習中… {iter} / {total}回（自己対戦 {games}局）", { iter: m.iter, total: iterations, games: m.games.toLocaleString(LOCALE) });
     } else if (m.type === "edge-model") {
-      $("eg-label").textContent = `あなたのブラウザで、学習中（${m.iter}回）`;
+      $("eg-label").textContent = t("あなたのブラウザで、学習中（{n}回）", { n: m.iter });
       renderEdgeLists(m.model);
     } else if (m.type === "edge-done") {
-      $("eg-status").textContent = "できました。スライダーで、同梱の学習結果と、見くらべられます。";
+      $("eg-status").textContent = t("できました。スライダーで、同梱の学習結果と、見くらべられます。");
       setEdgeBusy(false);
     }
   };
   edgeWorker.onerror = (e) => {
     if (e.preventDefault) e.preventDefault();
-    $("eg-status").textContent = "研究室の部品（Worker）を読み込めませんでした。サーバー経由（http://）で開いてください。";
+    $("eg-status").textContent = t("研究室の部品（Worker）を読み込めませんでした。サーバー経由（http://）で開いてください。");
     setEdgeBusy(false);
   };
   setEdgeBusy(true);
-  $("eg-status").textContent = "学習を始めています…";
+  $("eg-status").textContent = t("学習を始めています…");
   edgeWorker.postMessage({ type: "edge-train", iterations, seed: seedValue(), kind: "edge" });
 }
 
@@ -382,7 +383,7 @@ function stopEdgeTraining() {
   if (!edgeLive) return;
   if (edgeWorker) edgeWorker.terminate();
   edgeWorker = null;
-  $("eg-status").textContent = "止めました。いま出ているのは、止めるまでに覚えた並びです。";
+  $("eg-status").textContent = t("止めました。いま出ているのは、止めるまでに覚えた並びです。");
   setEdgeBusy(false);
 }
 
@@ -410,13 +411,13 @@ async function init() {
   $("lab-show-code").addEventListener("click", () => {
     const box = $("lab-code");
     box.hidden = !box.hidden;
-    $("lab-show-code").textContent = box.hidden ? "コードを表示" : "コードを隠す";
+    $("lab-show-code").textContent = box.hidden ? t("コードを表示") : t("コードを隠す");
   });
   $("lab-match").addEventListener("click", () => {
     if (running || !finalTheta) return;
     if (!worker) freshWorker();
     $("lab-match").disabled = true;
-    $("lab-match-msg").textContent = "対戦中…";
+    $("lab-match-msg").textContent = t("対戦中…");
     worker.postMessage({ type: "match", theta: roundParams(finalTheta), opponent: $("lab-opp").value, games: 20, seed: matchSeed });
   });
   // 辺のパターン：同梱の学習結果
@@ -430,19 +431,19 @@ async function init() {
     $("eg-stop").addEventListener("click", stopEdgeTraining);
     showEdgeCheckpoint(Number(slider.value));
   } catch (e) {
-    $("eg-label").textContent = "辺のモデルを読み込めませんでした。";
+    $("eg-label").textContent = t("辺のモデルを読み込めませんでした。");
   }
   try {
-    template = normalizeNewlines(await (await fetch(new URL("../othello-AI.js", import.meta.url))).text());
+    template = normalizeNewlines(await (await fetch(new URL(isEnglish ? "../othello-AI.en.js" : "../othello-AI.js", import.meta.url))).text());
   } catch (e) {
-    $("lab-status").textContent = "AIのひな形を読み込めませんでした。";
+    $("lab-status").textContent = t("AIのひな形を読み込めませんでした。");
   }
   try {
     const res = await fetch(new URL("../../models/ml-report.json", import.meta.url));
     if (!res.ok) throw new Error(String(res.status));
     renderReport(await res.json());
   } catch (e) {
-    $("nn-table").textContent = "成績表を読み込めませんでした。";
+    $("nn-table").textContent = t("成績表を読み込めませんでした。");
   }
 }
 init();

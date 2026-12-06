@@ -4,6 +4,7 @@
 //   書き換えるときは、数字の部分だけを置き換える（コメント・空白・並び方はそのまま）。
 //   「何回書かれているか」を数えるときは、コメントと文字列の中は数えない。
 
+import { t } from "../i18n.js";
 const FULLWIDTH = /[０-９－，．＋；（）［］｛｝＝]/;
 const NUM = /-?\d+(?:\.\d+)?/y;
 
@@ -189,4 +190,4 @@ const OLD_STYLE = /\breturn_arr\b|\bMovelistFunc\b|\bputStone\b|\bCountStone(All
 export function isOldStyle(code) {
   return OLD_STYLE.test(maskCode(code)) && !/function\s+chooseMove\b/.test(code);
 }
-export const OLD_STYLE_MESSAGE = "古い書き方のコードです（return_arr や MovelistFunc などを使っています）。新しい書き方に変わりました。「ひな形に戻す」を押して、新しいひな形から、書き直してください。";
+export const OLD_STYLE_MESSAGE = t("古い書き方のコードです（return_arr や MovelistFunc などを使っています）。新しい書き方に変わりました。「ひな形に戻す」を押して、新しいひな形から、書き直してください。");

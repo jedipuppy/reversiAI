@@ -13,6 +13,9 @@ const ONLY = process.argv[4] ? process.argv[4].split(",") : null;
 mkdirSync(OUT, { recursive: true });
 const want = (name) => !ONLY || ONLY.includes(name);
 const log = (...a) => console.log(...a);
+// 英語版の画面を撮る：HOWTO_LANG=en node tools/capture/howto.mjs … 出力先は capture-out/howto-en にして、WebP は assets/img/howto/en へ。
+const EN = process.env.HOWTO_LANG === "en";
+const LANGDIR = EN ? "en/" : "";
 
 // 画面に描き込む部品：枠（rose-2）と、番号の丸。要素 か {x,y,w,h}（ページ上の位置）を渡す。
 const HELP = `(()=>{
@@ -67,7 +70,7 @@ const page = async (path, keep = false) => {
     await b.goto(`${BASE}/index.html`);
     await b.js("localStorage.clear(); true"); // 前の撮影で保存された「自分のAI」を、消す
   }
-  await b.goto(`${BASE}/${path}`);
+  await b.goto(`${BASE}/${LANGDIR}${path}`);
   await b.sleep(900);
   await b.js(HELP);
   await b.js("document.querySelector('header').style.display='none'; document.body.style.paddingTop='24px'; true");
@@ -110,7 +113,7 @@ try {
   for (const [name, white] of [["settings", "AI3"], ["settings-pvp", "0"]]) if (want(name)) {
     await page("index.html");
     await b.js(`(()=>{ const f=document.forms.Preference; f.black_role.value='0'; f.white_role.value='${white}'; true })()`);
-    await b.js(`(()=>{ const h=window.__h; const f=document.forms.Preference; const btn=[...f.querySelectorAll('button')].find(x=>/設定/.test(x.textContent));
+    await b.js(`(()=>{ const h=window.__h; const f=document.forms.Preference; const btn=[...f.querySelectorAll('button')].find(x=>/設定|Settings/.test(x.textContent));
       h.mark(f.black_role, 1); h.mark(f.white_role, 2); h.mark(f.game_speed, 3); h.mark(btn, 4, {at:'tl'}); return true })()`);
     await shot(name, await rectOf("document.forms.Preference"), 16);
   }
@@ -177,10 +180,10 @@ try {
     await page("index.html");
     await b.js("document.getElementById('heatmap').open=false; true");
     await b.js(`(()=>{ const h=window.__h; const bs=[...document.querySelectorAll('button')];
-      const share=bs.find(x=>/共有リンクをコピー/.test(x.textContent)); const reset=bs.find(x=>/ひな形に戻す/.test(x.textContent));
+      const share=bs.find(x=>/共有リンクをコピー|Copy share link/.test(x.textContent)); const reset=bs.find(x=>/ひな形に戻す|Reset to template/.test(x.textContent));
       h.mark(share, 1); h.mark(reset, 2); h.mark(document.querySelector('.CodeMirror'), 3, {pad:2, radius:8});
       return true })()`);
-    const share = await rectOf(`(${byText("button", "/共有リンクをコピー/")}).parentElement`);
+    const share = await rectOf(`(${byText("button", "/共有リンクをコピー|Copy share link/")}).parentElement`);
     const cm = await rectOf("document.querySelector('.CodeMirror')");
     await shot("mycode", { x: share.x - 6, y: share.y - 40, w: Math.max(share.w, cm.w) + 12, h: cm.y - share.y + 40 + 330 }, 12);
   }
@@ -193,13 +196,13 @@ try {
       const sleep=ms=>new Promise(r=>setTimeout(r,ms));
       const root=document.getElementById('missions'); root.open=true;
       const card=root.querySelectorAll('.ms-card')[0];
-      [...card.querySelectorAll('button')].find(x=>/挑戦/.test(x.textContent)).click();
-      for(let i=0;i<300 && !/局）/.test(card.querySelector('.ms-result').textContent);i++) await sleep(200);
+      [...card.querySelectorAll('button')].find(x=>/挑戦|Try with/.test(x.textContent)).click();
+      for(let i=0;i<300 && !/局）|games\\)/.test(card.querySelector('.ms-result').textContent);i++) await sleep(200);
       card.querySelector('.ms-hints').open=false;
       return card.querySelector('.ms-result').textContent })()`);
     log("mission:", res);
     await b.js(`(()=>{ const h=window.__h; const root=document.getElementById('missions'); const card=root.querySelectorAll('.ms-card')[0];
-      h.mark(root.querySelector('summary'), 1); h.mark([...card.querySelectorAll('button')].find(x=>/挑戦/.test(x.textContent)), 2); h.mark(card.querySelector('.ms-result'), 3);
+      h.mark(root.querySelector('summary'), 1); h.mark([...card.querySelectorAll('button')].find(x=>/挑戦|Try with/.test(x.textContent)), 2); h.mark(card.querySelector('.ms-result'), 3);
       return true })()`);
     const r = await rectOf("document.getElementById('missions')");
     const first = await rectOf("document.querySelectorAll('#missions .ms-card')[0]");
@@ -212,7 +215,7 @@ try {
     await b.js(`(()=>{ const r=document.getElementById('samples'); r.open=true; const s=r.querySelector('select'); s.value='AI3'; s.dispatchEvent(new Event('change')); return true })()`);
     await b.sleep(500);
     await b.js(`(()=>{ const h=window.__h; const r=document.getElementById('samples');
-      h.mark(r.querySelector('select'), 1); h.mark([...r.querySelectorAll('button')].find(x=>/エディタに入れる/.test(x.textContent)), 2);
+      h.mark(r.querySelector('select'), 1); h.mark([...r.querySelectorAll('button')].find(x=>/エディタに入れる|Put this code/.test(x.textContent)), 2);
       h.mark(r.querySelector('pre, .CodeMirror, code') , 3, {pad:2, radius:8}); return true })()`);
     await shot("samples", await rectOf("document.getElementById('samples')"), 14, 1000);
   }
@@ -228,9 +231,9 @@ try {
       return rec })()`);
     log("record:", rec);
     await load(rec);
-    await b.js(`(async()=>{ const r=document.getElementById('review'); r.open=true; const btn=[...r.querySelectorAll('button')].find(x=>/振り返る/.test(x.textContent)); btn.click(); await new Promise(r=>setTimeout(r,2500)); return true })()`);
+    await b.js(`(async()=>{ const r=document.getElementById('review'); r.open=true; const btn=[...r.querySelectorAll('button')].find(x=>/振り返る|Review this/.test(x.textContent)); btn.click(); await new Promise(r=>setTimeout(r,2500)); return true })()`);
     await b.js(`(()=>{ const h=window.__h; const r=document.getElementById('review');
-      h.mark([...r.querySelectorAll('button')].find(x=>/振り返る/.test(x.textContent)), 1); const c=r.querySelector('canvas, svg'); if (c) h.mark(c, 2, {pad:2, radius:6});
+      h.mark([...r.querySelectorAll('button')].find(x=>/振り返る|Review this/.test(x.textContent)), 1); const c=r.querySelector('canvas, svg'); if (c) h.mark(c, 2, {pad:2, radius:6});
       return true })()`);
     await shot("review", await rectOf("document.getElementById('review')"), 14, 1000);
   }
@@ -257,7 +260,7 @@ try {
       const sleep=ms=>new Promise(r=>setTimeout(r,ms));
       const set=(id,v)=>{const e=document.getElementById(id); if(!e) return; if(e.type==='checkbox'){ if(e.checked!==v) e.click(); } else { e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); } };
       set('sample-AI6', false); set('sample-AI5', false); set('sample-AI4', false);
-      set('use-mine', true); set('mine-name', '1班のAI'); set('s-rounds', '5');
+      set('use-mine', true); set('mine-name', '${EN ? "Team 1 AI" : "1班のAI"}'); set('s-rounds', '5');
       await sleep(400); return true })()`);
     if (want("tournament-entries")) {
       await b.js(`(()=>{ const h=window.__h; const q=s=>document.querySelector(s);
@@ -281,7 +284,7 @@ try {
       const done = await b.js(`(async()=>{
         const sleep=ms=>new Promise(r=>setTimeout(r,ms));
         document.getElementById('start').click();
-        for(let i=0;i<900;i++){ await sleep(300); if(document.getElementById('stop').disabled && /順位/.test(document.body.innerText)) break; }
+        for(let i=0;i<900;i++){ await sleep(300); if(document.getElementById('stop').disabled && /順位|Rank/.test(document.body.innerText)) break; }
         return 'done' })()`);
       log("tournament:", done);
       await b.js(`(()=>{ const h=window.__h; const q=s=>document.querySelector(s); h.mark(q('#standings'), 1); h.mark(q('#matrix'), 2); return true })()`);
@@ -294,7 +297,7 @@ try {
   if (want("winbar") || want("winbar-plain")) {
     await page("index.html");
     await b.js(`(async()=>{ const f=document.forms.Preference; f.black_role.value='AI3'; f.white_role.value='AI2'; f.game_speed.value='2';
-      [...f.querySelectorAll('button')].find(x=>/設定/.test(x.textContent)).click(); await new Promise(r=>setTimeout(r,14000)); return true })()`);
+      [...f.querySelectorAll('button')].find(x=>/設定|Settings/.test(x.textContent)).click(); await new Promise(r=>setTimeout(r,14000)); return true })()`);
     await b.js(`(()=>{ const h=window.__h; const f=document.forms.Preference; const q=s=>document.querySelector(s);
       h.mark(f.black_role, 1); h.mark(f.white_role, 2); h.mark(f.game_speed, 3); h.mark(q('#black_wins').parentElement, 4); return true })()`);
     const f = await rectOf("document.forms.Preference");

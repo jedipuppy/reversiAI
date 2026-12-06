@@ -7,6 +7,7 @@ import { parseEntryLines, codeFromPayload, codeFromFile, sanitizeName, uniqueNam
 import { createAutosave, getLocalStorage, MAX_CODE_CHARS } from "../lesson/share.js";
 import { cellColor } from "../lesson/heatmap.js";
 import { SAMPLE_NAMES, sampleLabel } from "../engine/samples.js";
+import { t, pick, SP as SPX } from "../i18n.js";
 
 const $ = (id) => document.getElementById(id);
 function el(tag, className, text) {
@@ -17,13 +18,13 @@ function el(tag, className, text) {
 }
 // 機械学習のAI（実験）。初めは、選ばれていない。名前（mlName）は、ml-worker.js が読む。
 const ML_ENTRIES = [
-  { mlName: "MCTS100", label: "MCTS（100回）" },
-  { mlName: "MCTS400", label: "MCTS（400回）" },
-  { mlName: "MCTS1600", label: "MCTS（1600回）" },
-  { mlName: "NN100d2", label: "NN（学習100回）" },
-  { mlName: "NN600d2", label: "NN（学習600回）" },
-  { mlName: "NNL6", label: "NN（Lv.6の対局から学習・6手読み）" },
-  { mlName: "EG300d2", label: "辺の学習（学習300回）" },
+  { mlName: "MCTS100", label: t("MCTS（100回）") },
+  { mlName: "MCTS400", label: t("MCTS（400回）") },
+  { mlName: "MCTS1600", label: t("MCTS（1600回）") },
+  { mlName: "NN100d2", label: t("NN（学習100回）") },
+  { mlName: "NN600d2", label: t("NN（学習600回）") },
+  { mlName: "NNL6", label: t("NN（Lv.6の対局から学習・6手読み）") },
+  { mlName: "EG300d2", label: t("辺の学習（学習300回）") },
 ];
 const ENTRIES_KEY = "kaduo.reversiAI.v2.tournamentEntries";
 const MAX_FILE_BYTES = 200000;
@@ -49,7 +50,7 @@ function currentEntries() {
   for (const n of SAMPLE_NAMES) if ($("sample-" + n).checked) list.push({ name: sampleLabel(n), kind: "sample", sampleName: n });
   for (const m of ML_ENTRIES) if ($("ml-" + m.mlName).checked) list.push({ name: m.label, kind: "ml", mlName: m.mlName });
   const mine = mineCode();
-  if ($("use-mine").checked && mine) list.push({ name: sanitizeName($("mine-name").value, "自分のAI"), kind: "code", code: mine });
+  if ($("use-mine").checked && mine) list.push({ name: sanitizeName($("mine-name").value, t("自分のAI")), kind: "code", code: mine });
   pasted.forEach((p, i) => list.push({ name: p.name, kind: "code", code: p.code, pasted: true, pastedIndex: i }));
   const names = uniqueNames(list.map((e) => e.name));
   return list.map((e, i) => ({ ...e, id: "e" + i, name: names[i] }));
@@ -69,7 +70,7 @@ function loadPasted() {
       pasted = raw
         .filter((x) => x && typeof x.code === "string" && x.code.length <= MAX_CODE_CHARS)
         .slice(0, MAX_ENTRIES)
-        .map((x, i) => ({ name: sanitizeName(x.name, `参加者${i + 1}`), code: x.code }));
+        .map((x, i) => ({ name: sanitizeName(x.name, t("参加者{n}", { n: i + 1 })), code: x.code }));
     }
   } catch (e) {
     pasted = [];
@@ -82,16 +83,16 @@ function setMsg(id, text) {
 
 function renderEntries() {
   const entries = currentEntries();
-  $("entry-count").textContent = `（${entries.length}人 / 最大${MAX_ENTRIES}人）`;
+  $("entry-count").textContent = t("（{n}人 / 最大{max}人）", { n: entries.length, max: MAX_ENTRIES });
   const box = $("entry-list");
   box.textContent = "";
   for (const e of entries) {
     const row = el("div", "tn-entry");
-    row.append(el("span", "tn-entry-name", e.name), el("span", "tn-entry-meta", e.kind === "sample" ? "サンプル" : e.kind === "ml" ? "機械学習" : `${e.code.length}文字`));
+    row.append(el("span", "tn-entry-name", e.name), el("span", "tn-entry-meta", e.kind === "sample" ? t("サンプル") : e.kind === "ml" ? t("機械学習") : t("{n}文字", { n: e.code.length })));
     if (e.pasted) {
       const del = el("button", "", "×");
       del.type = "button";
-      del.setAttribute("aria-label", `${e.name} を外す`);
+      del.setAttribute("aria-label", t("{name} を外す", { name: e.name }));
       del.addEventListener("click", () => {
         if (running) return;
         pasted.splice(e.pastedIndex, 1); // 名前が (2) で終わる人でも、別の人が消えないように、貼り付けの番号で消す
@@ -106,35 +107,35 @@ function renderEntries() {
   const mine = mineCode();
   $("use-mine").disabled = !mine;
   if (!mine) $("use-mine").checked = false;
-  $("mine-note").textContent = mine ? `保存されているコード：${mine.length}文字` : "このブラウザには、保存された自分のAIがありません。主ページでAIを書くと、自動で保存されます。";
+  $("mine-note").textContent = mine ? t("保存されているコード：{n}文字", { n: mine.length }) : t("このブラウザには、保存された自分のAIがありません。主ページでAIを書くと、自動で保存されます。");
 }
 
 function updatePlan(n) {
   const cores = navigator.hardwareConcurrency || 4;
   const auto = Math.max(1, Math.min(cores - 1, Math.floor(n / 2)));
   if (!concurrentTouched) $("s-concurrent").value = String(auto);
-  $("concurrent-hint").textContent = `自動：コア数（${cores}）−1 と、参加者数÷2 の小さいほう → ${auto}`;
+  $("concurrent-hint").textContent = t("自動：コア数（{cores}）−1 と、参加者数÷2 の小さいほう → {auto}", { cores, auto });
   const pairs = (n * (n - 1)) / 2;
   const rounds = readInt("s-rounds", 1, 200, DEFAULT_OPTIONS.rounds);
-  setMsg("plan-msg", n < 2 ? "2人以上が必要です。" : `${n}人 → 1ラウンド${pairs * 2}局、全部で${pairs * 2 * rounds}局`);
+  setMsg("plan-msg", n < 2 ? t("2人以上が必要です。") : t("{n}人 → 1ラウンド{per}局、全部で{total}局", { n, per: pairs * 2, total: pairs * 2 * rounds }));
 }
 
 async function addLinks() {
   const { entries, problems } = parseEntryLines($("links").value, { maxEntries: Math.max(0, MAX_ENTRIES - currentEntries().length) });
   let added = 0;
-  const bad = [...problems.map((p) => `${p.line}行目：${p.reason}`)];
+  const bad = [...problems.map((p) => t("{line}行目：{reason}", { line: p.line, reason: p.reason }))];
   for (const e of entries) {
     const c = await codeFromPayload(e.payload);
     if (c.ok) {
       pasted.push({ name: e.name, code: c.code });
       added++;
     } else {
-      bad.push(`「${e.name}」：${c.reason}`);
+      bad.push(t("「{name}」：{reason}", { name: e.name, reason: c.reason }));
     }
   }
   savePasted();
   renderEntries();
-  setMsg("add-msg", `${added}人を追加しました。` + (bad.length ? `読み込めなかったもの：${bad.slice(0, 3).join("／")}${bad.length > 3 ? ` ほか${bad.length - 3}件` : ""}` : ""));
+  setMsg("add-msg", t("{n}人を追加しました。", { n: added }) + (bad.length ? SPX + t("読み込めなかったもの：{list}", { list: bad.slice(0, 3).join(pick("／", " / ")) }) + (bad.length > 3 ? t(" ほか{n}件", { n: bad.length - 3 }) : "") : ""));
   if (added > 0) $("links").value = "";
 }
 
@@ -143,24 +144,24 @@ async function addFiles(files) {
   const bad = [];
   for (const f of Array.from(files)) {
     if (currentEntries().length >= MAX_ENTRIES) {
-      bad.push(`「${f.name}」：参加者は最大${MAX_ENTRIES}人までです`);
+      bad.push(t("「{name}」：参加者は最大{max}人までです", { name: f.name, max: MAX_ENTRIES }));
       continue;
     }
     if (f.size > MAX_FILE_BYTES) {
-      bad.push(`「${f.name}」：ファイルが大きすぎます`);
+      bad.push(t("「{name}」：ファイルが大きすぎます", { name: f.name }));
       continue;
     }
     const c = codeFromFile(await f.text());
     if (!c.ok) {
-      bad.push(`「${f.name}」：${c.reason}`);
+      bad.push(t("「{name}」：{reason}", { name: f.name, reason: c.reason }));
       continue;
     }
-    pasted.push({ name: sanitizeName(f.name.replace(/\.[^.]*$/, ""), `参加者${pasted.length + 1}`), code: c.code });
+    pasted.push({ name: sanitizeName(f.name.replace(/\.[^.]*$/, ""), t("参加者{n}", { n: pasted.length + 1 })), code: c.code });
     added++;
   }
   savePasted();
   renderEntries();
-  setMsg("add-msg", `${added}人を追加しました。` + (bad.length ? `読み込めなかったもの：${bad.slice(0, 3).join("／")}` : ""));
+  setMsg("add-msg", t("{n}人を追加しました。", { n: added }) + (bad.length ? SPX + t("読み込めなかったもの：{list}", { list: bad.slice(0, 3).join(pick("／", " / ")) }) : ""));
 }
 
 function download(name, text, type) {
@@ -182,9 +183,9 @@ function readInt(id, min, max, fallback) {
 
 // ---------------------------------------------------------------- 結果の表示
 const fmtTime = (ms) => {
-  if (ms === null || !Number.isFinite(ms)) return "計算中";
+  if (ms === null || !Number.isFinite(ms)) return t("計算中");
   const s = Math.round(ms / 1000);
-  return s < 60 ? `${s}秒` : `${Math.floor(s / 60)}分${String(s % 60).padStart(2, "0")}秒`;
+  return s < 60 ? t("{s}秒", { s }) : t("{m}分{s}秒", { m: Math.floor(s / 60), s: String(s % 60).padStart(2, "0") });
 };
 const signed = (v) => (v > 0 ? "+" + v : String(v));
 
@@ -210,21 +211,21 @@ function renderResults() {
   const used = done > 0 ? run.results.filter((r) => r.round < done) : run.results;
   $("results-note").textContent =
     done > 0
-      ? `集計：${done}ラウンド（${used.length}局）。` + (run.finished ? "" : "途中の結果です。終わったラウンドだけで集計しています。") + (done < run.totalRounds && run.finished ? `（止めたので、予定の${run.totalRounds}ラウンドのうち${done}ラウンドまで）` : "")
-      : `最初のラウンドが終わる前の結果です（${used.length}局）。先手・後手が釣り合っていないので、参考程度に見てください。`;
+      ? t("集計：{done}ラウンド（{n}局）。", { done, n: used.length }) + (run.finished ? "" : SPX + t("途中の結果です。終わったラウンドだけで集計しています。")) + (done < run.totalRounds && run.finished ? SPX + t("（止めたので、予定の{total}ラウンドのうち{done}ラウンドまで）", { total: run.totalRounds, done }) : "")
+      : t("最初のラウンドが終わる前の結果です（{n}局）。先手・後手が釣り合っていないので、参考程度に見てください。", { n: used.length });
   const { stats, cells } = summarize(used, ids);
   const ratings = fitRatings(cells, ids);
   const ordered = rank(stats, ratings);
 
   // 順位表
-  const t = $("standings");
-  t.textContent = "";
+  const tbl = $("standings");
+  tbl.textContent = "";
   const head = el("tr");
   for (const [h, left] of [["順位", false], ["名前", true], ["得点", false], ["勝-分-負", false], ["勝率", false], ["レーティング", false], ["平均石差", false], ["時間切れ", false], ["エラー", false], ["打てない手", false], ["備考", true]]) {
-    const th = el("th", left ? "tn-left" : "", h);
+    const th = el("th", left ? "tn-left" : "", t(h));
     head.appendChild(th);
   }
-  t.appendChild(head);
+  tbl.appendChild(head);
   let prevPoints = null;
   let prevRank = 0;
   ordered.forEach((s, i) => {
@@ -246,11 +247,11 @@ function renderResults() {
     // 備考：失格の理由、反則負けの数、そして、直近の失敗の説明（文法エラーなどの理由が、講師にも分かるように）
     const why = [];
     if (run.disqualified[s.id]) why.push(run.disqualified[s.id]);
-    else if (s.forfeits) why.push(`${s.forfeits}局が反則負け`);
+    else if (s.forfeits) why.push(t("{n}局が反則負け", { n: s.forfeits }));
     const msg = run.messages && run.messages[s.id];
-    if (msg && s.timeout + s.error + s.illegal > 0) why.push(`最後の失敗：${String(msg).slice(0, 80)}`);
+    if (msg && s.timeout + s.error + s.illegal > 0) why.push(t("最後の失敗：{msg}", { msg: String(msg).slice(0, 80) }));
     cell(why.join("　"), "tn-left");
-    t.appendChild(tr);
+    tbl.appendChild(tr);
   });
 
   // 勝率の表（順位の順）
@@ -273,7 +274,7 @@ function renderResults() {
       const td = el("td", "", n ? `${c.w}-${c.d}-${c.l}` : "");
       if (n) {
         td.style.background = cellColor((c.w + 0.5 * c.d) / n - 0.5, 0.5);
-        td.title = `${nameOf[a.id]} から見た ${nameOf[b.id]} との成績：${n}局`;
+        td.title = t("{a} から見た {b} との成績：{n}局", { a: nameOf[a.id], b: nameOf[b.id], n });
       }
       tr.appendChild(td);
     }
@@ -286,11 +287,11 @@ function renderResults() {
   const ups = findUpsets(cells, ordered.map((s) => s.id), { minGames: 20, minShare: 0.6, minZ: 3 });
   if (ups.length > 0) {
     const wrap = el("div", "tn-upsets");
-    wrap.appendChild(el("h3", "", "順位が下なのに、勝ち越している組"));
+    wrap.appendChild(el("h3", "", t("順位が下なのに、勝ち越している組")));
     const ul = el("ul");
-    for (const u of ups.slice(0, 8)) ul.appendChild(el("li", "", `${nameOf[u.winner]} は、順位が上の ${nameOf[u.loser]} に、${u.w}勝${u.d}分${u.l}敗（${u.n}局）`));
+    for (const u of ups.slice(0, 8)) ul.appendChild(el("li", "", t("{winner} は、順位が上の {loser} に、{w}勝{d}分{l}敗（{n}局）", { winner: nameOf[u.winner], loser: nameOf[u.loser], w: u.w, d: u.d, l: u.l, n: u.n })));
     wrap.appendChild(ul);
-    wrap.appendChild(el("p", "tn-note", "参加者が多いと、偶然で出る組もあります。局数を増やして、同じ組が出るかを確かめてみてください。"));
+    wrap.appendChild(el("p", "tn-note", t("参加者が多いと、偶然で出る組もあります。局数を増やして、同じ組が出るかを確かめてみてください。")));
     box.appendChild(wrap);
   }
 
@@ -298,7 +299,7 @@ function renderResults() {
   const g = $("games");
   g.textContent = "";
   const gh = el("tr");
-  for (const h of ["ラウンド", "先手（黒）", "後手（白）", "結果", "棋譜"]) gh.appendChild(el("th", "", h));
+  for (const h of ["ラウンド", "先手（黒）", "後手（白）", "結果", "棋譜"]) gh.appendChild(el("th", "", t(h)));
   g.appendChild(gh);
   const recent = [...run.results].sort((x, y) => (x.round - y.round) || (x.id < y.id ? -1 : 1)).slice(-300).reverse();
   for (const r of recent) {
@@ -306,21 +307,21 @@ function renderResults() {
     tr.appendChild(el("td", "", String(r.round + 1)));
     tr.appendChild(el("td", "", nameOf[r.black]));
     tr.appendChild(el("td", "", nameOf[r.white]));
-    tr.appendChild(el("td", "", r.walkover ? "不戦（失格）" : r.forfeit ? `${nameOf[r.forfeit === 1 ? r.black : r.white]} の反則負け` : r.diff > 0 ? `黒の勝ち（+${r.diff}）` : r.diff < 0 ? `白の勝ち（+${-r.diff}）` : "引き分け"));
+    tr.appendChild(el("td", "", r.walkover ? t("不戦（失格）") : r.forfeit ? t("{name} の反則負け", { name: nameOf[r.forfeit === 1 ? r.black : r.white] }) : r.diff > 0 ? t("黒の勝ち（+{n}）", { n: r.diff }) : r.diff < 0 ? t("白の勝ち（+{n}）", { n: -r.diff }) : t("引き分け")));
     const td = el("td");
     if (r.record) {
       const code = el("span", "tn-code", r.record);
       code.title = r.record;
       td.appendChild(code);
-      const copy = el("button", "btn btn-secondary btn-sm", "コピー");
+      const copy = el("button", "btn btn-secondary btn-sm", t("コピー"));
       copy.type = "button";
       copy.style.marginLeft = "0.4rem";
       copy.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(r.record);
-          copy.textContent = "コピーした";
+          copy.textContent = t("コピーした");
         } catch (e) {
-          copy.textContent = "コピーできません";
+          copy.textContent = t("コピーできません");
         }
       });
       td.appendChild(copy);
@@ -354,7 +355,7 @@ async function start() {
   const entries = currentEntries();
   updatePlan(entries.length); // 設定の数字を、あらためて読み直して、予定の局数の表示を新しくする
   if (entries.length < 2) {
-    setMsg("plan-msg", "2人以上が必要です。");
+    setMsg("plan-msg", t("2人以上が必要です。"));
     return;
   }
   const options = {
@@ -371,7 +372,7 @@ async function start() {
   $("run-warn").hidden = true;
   $("progress-wrap").hidden = false;
   $("progress-bar").style.width = "0%";
-  $("progress-text").textContent = "準備しています…";
+  $("progress-text").textContent = t("準備しています…");
   $("results").hidden = true;
   players = entries.map((e) => createWorkerPlayer(e, { timeoutMs }));
   const playerById = Object.fromEntries(players.map((p) => [p.id, p]));
@@ -391,12 +392,12 @@ async function start() {
       onProgress: (p) => {
         lastRun.disqualified = p.disqualified;
         $("progress-bar").style.width = `${Math.round((p.done / p.total) * 100)}%`;
-        $("progress-text").textContent = `完了 ${p.done} / ${p.total}局（${p.round + 1}ラウンド目）　経過 ${fmtTime(p.elapsedMs)}　残り 約 ${fmtTime(p.etaMs)}`;
+        $("progress-text").textContent = t("完了 {done} / {total}局（{round}ラウンド目）　経過 {elapsed}　残り 約 {eta}", { done: p.done, total: p.total, round: p.round + 1, elapsed: fmtTime(p.elapsedMs), eta: fmtTime(p.etaMs) });
         const dq = Object.entries(p.disqualified);
         if (dq.length) {
           const nameOf = Object.fromEntries(entries.map((e) => [e.id, e.name]));
           $("run-warn").hidden = false;
-          $("run-warn").textContent = "失格：" + dq.map(([id, why]) => `${nameOf[id]}（${why}）`).join("、");
+          $("run-warn").textContent = t("失格：") + SPX + dq.map(([id, why]) => t("{name}（{why}）", { name: nameOf[id], why })).join(pick("、", ", "));
         }
       },
       isCancelled: () => stopRequested || !!fatal(),
@@ -404,7 +405,7 @@ async function start() {
   } catch (e) {
     out = null;
     $("run-warn").hidden = false;
-    $("run-warn").textContent = "大会の途中でエラーが起きました：" + (e && e.message ? e.message : e);
+    $("run-warn").textContent = t("大会の途中でエラーが起きました：") + SPX + (e && e.message ? e.message : e);
   }
   // 失敗の説明を残してから、Worker を、すべて終了させる
   lastRun.messages = Object.fromEntries(players.map((p) => [p.id, p.lastMessage]));
@@ -418,9 +419,9 @@ async function start() {
   setRunning(false);
   if (f) {
     $("run-warn").hidden = false;
-    $("run-warn").textContent = "AIを動かす部品（Worker）を読み込めなかったので、大会を止めました。ファイルを直接開いている場合は、サーバー経由（http://）で開いてください。" + (f.loadError ? `（${f.loadError}）` : "");
+    $("run-warn").textContent = t("AIを動かす部品（Worker）を読み込めなかったので、大会を止めました。ファイルを直接開いている場合は、サーバー経由（http://）で開いてください。") + (f.loadError ? SPX + t("（{detail}）", { detail: f.loadError }) : "");
   }
-  $("progress-text").textContent = (out && out.cancelled ? "止めました。" : "終わりました。") + ` 経過 ${fmtTime(out ? out.elapsedMs : 0)}`;
+  $("progress-text").textContent = (out && out.cancelled ? t("止めました。") : t("終わりました。")) + t(" 経過 {elapsed}", { elapsed: fmtTime(out ? out.elapsedMs : 0) });
   if (renderTimer) {
     clearTimeout(renderTimer);
     renderTimer = null;
@@ -433,7 +434,7 @@ function stop() {
   stopRequested = true;
   // 実行中の依頼も取り消す（制限時間いっぱい待たされないように）
   for (const p of players) p.abort();
-  $("progress-text").textContent = "止めています…";
+  $("progress-text").textContent = t("止めています…");
 }
 
 // ---------------------------------------------------------------- 起動
@@ -468,7 +469,7 @@ function init() {
     ev.target.value = "";
   });
   $("clear-entries").addEventListener("click", () => {
-    if (pasted.length && confirm("貼り付けたAI（友だちのAI）を、全部消します。よろしいですか？")) {
+    if (pasted.length && confirm(t("貼り付けたAI（友だちのAI）を、全部消します。よろしいですか？"))) {
       pasted = [];
       savePasted();
       renderEntries();
@@ -488,15 +489,15 @@ function init() {
       for (const x of list) {
         if (currentEntries().length >= MAX_ENTRIES) break;
         if (x && typeof x.code === "string" && x.code.trim() && x.code.length <= MAX_CODE_CHARS) {
-          pasted.push({ name: sanitizeName(x.name, `参加者${pasted.length + 1}`), code: x.code });
+          pasted.push({ name: sanitizeName(x.name, t("参加者{n}", { n: pasted.length + 1 })), code: x.code });
           added++;
         }
       }
       savePasted();
       renderEntries();
-      setMsg("add-msg", `${added}人を読み込みました。`);
+      setMsg("add-msg", t("{n}人を読み込みました。", { n: added }));
     } catch (e) {
-      setMsg("add-msg", "ファイルを読み込めませんでした（保存した参加者のファイルを選んでください）。");
+      setMsg("add-msg", t("ファイルを読み込めませんでした（保存した参加者のファイルを選んでください）。"));
     }
   });
   $("s-concurrent").addEventListener("input", () => {
@@ -510,9 +511,9 @@ function init() {
     const rows = [...$("standings").rows].map((r) => [...r.cells].map((c) => c.textContent).join("\t")).join("\n");
     try {
       await navigator.clipboard.writeText(rows);
-      setMsg("copy-msg", "コピーしました。");
+      setMsg("copy-msg", t("コピーしました。"));
     } catch (e) {
-      setMsg("copy-msg", "コピーできませんでした。表を選んで、コピーしてください。");
+      setMsg("copy-msg", t("コピーできませんでした。表を選んで、コピーしてください。"));
     }
   });
   // 実行中や、結果が出ているあいだにページを離れると、結果が消える：警告する

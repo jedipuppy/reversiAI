@@ -8,6 +8,7 @@
 //   学習：Adam（誤差逆伝播を、ここに手で書いてある）。
 //   盤を回したり裏返したりしても、価値は同じ（8通り）。学習のとき、回した盤も使うと、少ない対局で、よく覚える。
 import { engineFor, sizeOfBoard } from "../engine/engine.js";
+import { t } from "../i18n.js";
 
 // 盤の大きさ（6 か 8）ごとの決まり。入力の数は 4n + 8（n = マスの数）：盤面 2n ＋ 打てる場所 2n ＋ 進み具合 8。
 //   盤の大きさは、盤の長さ（36 か 64）で決まる。ネットの大きさは、ネットの入りの数字の数（w1 の長さ ÷ H1）で決まる。
@@ -54,7 +55,7 @@ function makeSpec(size) {
 const SPECS = { 6: makeSpec(6), 8: makeSpec(8) };
 export function nnSpec(size) {
   const s = SPECS[size];
-  if (!s) throw new Error(`盤の大きさは 6 か 8 です（${size} は使えません）。`);
+  if (!s) throw new Error(t("盤の大きさは 6 か 8 です（{size} は使えません）。", { size }));
   return s;
 }
 const specOfBoard = (board) => nnSpec(sizeOfBoard(board));

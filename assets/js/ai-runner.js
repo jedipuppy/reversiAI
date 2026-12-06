@@ -3,16 +3,18 @@
 //   - 制限時間を計り始めるのは、Worker の読み込みが終わってから。読み込みの失敗と、AIが遅いことは別のエラーにする。
 //   - cancel() は、計算中（または読み込み中）の処理だけを止める。何もしていない Worker は、そのまま残す。
 
+import { t, SP, withLang } from "./i18n.js";
+
 // 1手の制限時間（ミリ秒）。Node（開発用のPC）でのサンプルAIの最悪の1手は約70msだった。
 // 授業で使う端末（Chromebook など）ではまだ測っていないので、余裕を見て 3 秒にしてある。
 export const AI_TIME_LIMIT_MS = 3000;
 // Worker の読み込みを待つ時間。学校のネットワークが遅い場合のために長めにしてある。
 export const WORKER_LOAD_LIMIT_MS = 20000;
 
-const CANCELLED = { ok: false, kind: "cancelled", message: "中止しました" };
+const CANCELLED = { ok: false, kind: "cancelled", message: t("中止しました") };
 
 export class AIRunner {
-  constructor({ timeoutMs = AI_TIME_LIMIT_MS, workerUrl = new URL("./ai-worker.js", import.meta.url) } = {}) {
+  constructor({ timeoutMs = AI_TIME_LIMIT_MS, workerUrl = withLang(new URL("./ai-worker.js", import.meta.url)) } = {}) {
     this.timeoutMs = timeoutMs;
     this.workerUrl = workerUrl;
     this.worker = null;
@@ -30,7 +32,7 @@ export class AIRunner {
     this.ready = new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this._startup = null;
-        reject(new Error("読み込みに時間がかかりすぎています"));
+        reject(new Error(t("読み込みに時間がかかりすぎています")));
       }, WORKER_LOAD_LIMIT_MS);
       this._startup = { reject, timer };
       worker.onmessage = (e) => {
@@ -50,7 +52,7 @@ export class AIRunner {
       };
       worker.onerror = (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        const message = (e && e.message) || "Worker でエラーが起きました";
+        const message = (e && e.message) || t("Worker でエラーが起きました");
         if (!this.isReady) {
           clearTimeout(timer);
           this._startup = null;
@@ -59,7 +61,7 @@ export class AIRunner {
           this._failAll({ ok: false, kind: "crash", message });
         }
       };
-      worker.onmessageerror = () => this._failAll({ ok: false, kind: "crash", message: "結果を受け取れませんでした" });
+      worker.onmessageerror = () => this._failAll({ ok: false, kind: "crash", message: t("結果を受け取れませんでした") });
     });
     // 失敗しても「処理されていない Promise のエラー」にならないように
     this.ready.catch(() => {});
@@ -113,8 +115,9 @@ export class AIRunner {
         ok: false,
         kind: "load",
         message:
-          "AIを動かす部品（Worker）を読み込めませんでした。ファイルを直接開いている場合は、サーバー経由（http://）で開いてください。" +
-          `（${err && err.message ? err.message : err}）`,
+          t("AIを動かす部品（Worker）を読み込めませんでした。ファイルを直接開いている場合は、サーバー経由（http://）で開いてください。") +
+          SP +
+          t("（{detail}）", { detail: err && err.message ? err.message : err }),
       };
     }
     if (this.worker !== worker) return CANCELLED; // 待っている間に、キャンセルされた
@@ -128,7 +131,7 @@ export class AIRunner {
         resolve({
           ok: false,
           kind: "timeout",
-          message: `${this.timeoutMs / 1000} 秒以内に手を決められませんでした（同じところをずっと繰り返していませんか？）。`,
+          message: t("{sec} 秒以内に手を決められませんでした（同じところをずっと繰り返していませんか？）。", { sec: this.timeoutMs / 1000 }),
         });
       }, this.timeoutMs);
       this.pending.set(id, { resolve, timer });

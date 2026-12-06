@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Build a More Complex AI | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">Tip 4 for building a strong AI</span>
+            <h1>Build a More Complex AI</h1>
+            <p>Tell the AI how you think</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>An AI that has only a score table and factors can only think about "which squares are good". Here, you will <b>add new ways of thinking to your AI, one at a time</b>.</p>
+        </div>
+
+        <h2>Paste the code and try it</h2>
+        <figure class="howto-fig mid">
+            <img src="../../assets/img/howto/en/mycode.webp" width="924" height="806" loading="lazy" alt="The My AI code area. 1: the Copy share link button. 2: the Reset to template button. 3: the editor where you write code.">
+            <figcaption>Paste the code below into the editor, number 3.</figcaption>
+        </figure>
+        <p>You can paste code into the <b class="ui">My AI code</b> area on the main page and try it out (you can also copy code from the <b class="ui">Sample AI code</b> area). Don't just paste it as it is: <b>change the numbers and the ideas yourself</b>.</p>
+        <div class="howto-warn">
+            <p>Before you paste, it is safer to save your current code somewhere (you can turn it into a link with <b class="ui">Copy share link</b> and keep that link in a note).</p>
+        </div>
+
+        <h2><span class="no">1</span>Use openness</h2>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/openness.svg" width="940" height="440" loading="lazy" alt="A figure comparing two moves in the same position. Move A flips 1 disc and has openness 4. Move B flips 3 discs and has openness 14.">
+            <figcaption>Openness: the total number of empty squares around the discs you flipped (<a href="ai-mechanism.html">How the AI Works</a>).</figcaption>
+        </figure>
+        <p>Openness is "the number of empty squares around the discs you flipped (added up)". If there are lots of empty squares around the flipped discs, you give the opponent lots of places to play. Add an openness term to the score (<code>move.openness</code> is the openness of that move).</p>
+        <pre class="sample-code ms-code">// Score table + openness
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+// Openness: the number of empty squares around the flipped discs. A negative factor prefers moves with low openness
+const opennessFactor = -0.5;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col] + opennessFactor * move.openness;
+    }
+    return bestMove(game.moves);
+}
+</pre>
+
+        <h2><span class="no">2</span>Use the opponent's mobility and stable discs</h2>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/mobility.svg" width="940" height="424" loading="lazy" alt="A figure comparing two moves in the same position. After move A, the opponent can play on 2 squares (blue circles). After move B, they can play on 6 squares.">
+            <figcaption>Opponent's mobility: the number of squares the opponent can play on after your move. The fewer there are, the more trouble the opponent is in.</figcaption>
+        </figure>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/stable.svg" width="940" height="424" loading="lazy" alt="The board before and after taking a corner. After taking the corner, the 4 black discs in a row from the corner become stable discs (purple frames).">
+            <figcaption>Stable discs: discs that can never be flipped again. When you take a corner, the discs in a row from that corner become stable discs (<a href="ai-mechanism.html">How the AI Works</a>).</figcaption>
+        </figure>
+        <p>Add two terms to the score. <code>move.theirMoves</code> is <b>the number of moves the opponent can play</b> after your move, and <code>move.stable</code> is <b>the number of your stable discs</b> after your move. Change the numbers and use <b class="ui">Analyze</b> to see what kinds of moves the AI picks now. In <b class="ui">Missions</b> 3 and 4 on the main page, you can add these two terms one at a time and take on the sample AIs.</p>
+        <pre class="sample-code ms-code">// Score table + opponent's mobility + stable discs
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+// Opponent's mobility: the number of squares the opponent can play on after your move. A negative factor prefers moves that cut down the opponent's moves
+const mobilityFactor = -3;
+// Stable discs: the number of your stable discs (discs that can't be flipped any more) after your move. A positive factor prefers moves that add stable discs
+const stableFactor = 5;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col]
+            + mobilityFactor * move.theirMoves
+            + stableFactor * move.stable;
+    }
+    return bestMove(game.moves);
+}
+</pre>
+        <div class="howto-tip">
+            <p>If you name the factors <code>mobilityFactor</code> and <code>stableFactor</code>, each one also gets its own row in <b class="ui">Score breakdown</b> (<a href="ai-thinking.html">Check the AI's Thinking</a>). Inside a lookahead you can also use <code>game.myStable - game.theirStable</code> (the difference in stable discs in the current position). However, if you count stable discs at every leaf of the lookahead (the end point of the search), the search gets a little slower on 8×8 (watch out for the 3-second time limit).</p>
+        </div>
+
+        <h2><span class="no">3</span>Solve the endgame to the end</h2>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/endgame.svg" width="940" height="250" loading="lazy" alt="A band showing the flow of a game. In the opening and midgame, moves are chosen by score. In the endgame, with few empty squares, moves are chosen by trying everything to the end.">
+        </figure>
+        <p>When few empty squares are left, you can try every move all the way to the end. <code>game.empties</code> is the number of empty squares. <code>game.after(move).solve()</code> is the disc difference when the game is played out to the end after that move. But it is the <b>disc difference from the opponent's point of view</b>, so put a minus sign in front to make it your own score.</p>
+        <pre class="sample-code ms-code">// Score table + solve the endgame to the end
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+const flipFactor = 0;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        if (game.empties &lt;= 11) {
+            // Endgame: after the move, play it out to the end and use the final disc difference (me - opponent) as the score.
+            // game.after(move) is the position on the opponent's turn, so solve returns the difference from the opponent's side. Add a minus sign
+            move.score = -game.after(move).solve();
+        } else {
+            // Opening and midgame: the score table and the number of flipped discs
+            move.score = boardScore[move.row][move.col] + flipFactor * move.flips;
+        }
+    }
+    return bestMove(game.moves);
+}
+</pre>
+
+        <h2><span class="no">4</span>Look ahead</h2>
+        <figure class="howto-fig svg">
+            <img src="../../assets/img/howto/en/lookahead.svg" width="940" height="430" loading="lazy" alt="A figure showing a 2-ply lookahead. Move A scores 30 one move ahead, but minus 10 after the opponent's reply. Move B scores 15. So the AI plays move B.">
+            <figcaption>Assume the opponent will play the move that is worst for you.</figcaption>
+        </figure>
+        <p>Think a few moves ahead: "I play, then the opponent plays, then I play". You write a function called <code>search</code> yourself. The trick is to use <code>game.after(move)</code> to switch to the opponent's turn, and then put a minus sign in front of that score. A bigger depth makes the AI stronger, but it takes more time (the time limit per move is 3 seconds).</p>
+        <pre class="sample-code ms-code">// Look 4 plies ahead + solve the endgame to the end
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+
+// Score a position from the point of view of the player to move (total of the square scores + number of moves available)
+function evaluate(game) {
+    let total = 0;
+    for (let row = 0; row &lt; 6; row++) {
+        for (let col = 0; col &lt; 6; col++) {
+            total += boardScore[row][col] * game.board[row][col];
+        }
+    }
+    return total + 3 * game.moves.length;
+}
+
+// The score of the position after looking depth plies ahead (from the point of view of the player to move)
+function search(game, depth) {
+    if (game.over) return game.score * 100;                          // Game over: decided by the disc difference
+    if (game.moves.length == 0) return -search(game.pass(), depth);   // No move available: pass
+    if (depth == 0) return evaluate(game);
+    let best = -Infinity;
+    for (const move of game.moves) {
+        // A score for the opponent's turn is from the opponent's point of view, so add a minus sign
+        best = Math.max(best, -search(game.after(move), depth - 1));
+    }
+    return best;
+}
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        const next = game.after(move);
+        if (game.empties &lt;= 11) {
+            move.score = -next.solve();       // Endgame: solve it to the end
+        } else {
+            move.score = -search(next, 3);    // Opening and midgame: look 4 plies ahead
+        }
+    }
+    return bestMove(game.moves);
+}
+</pre>
+
+        <h2>When it doesn't work</h2>
+        <ul>
+            <li>If an error message appears, read the line number and the message. Very often the cause is a full-width number or symbol that slipped in.</li>
+            <li>To check whether your AI really got stronger, use the methods in <a href="strength.html">Measure Your AI's Strength</a>.</li>
+            <li>You can also take on the challenges step by step in <b class="ui">Missions</b> on the main page (opponent's mobility is Mission 3, stable discs is Mission 4).</li>
+        </ul>
+
+        <h2>Let a machine choose the numbers</h2>
+        <p>Instead of choosing the numbers in the score table yourself, you can let a machine try things out and choose them for you. In the <a href="../lab.html">Lab</a>, you can watch a machine tune a score table. There is also an experiment where a machine learns, through self-play, how good each pattern of the 6 squares along an edge of the board is.</p>
+
+        <div class="howto-pager">
+            <a href="strength.html">← Measure Your AI's Strength</a>
+            <a href="./">Back to the Guide →</a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

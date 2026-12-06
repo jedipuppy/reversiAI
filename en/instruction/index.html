@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Guide | Build a Reversi AI</title>
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Guide</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../../example/">Examples (Japanese)</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">New here?</span>
+            <h1>Guide</h1>
+            <p>Build your own Reversi AI, then make it stronger</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>There are only three things to do: <b>① Play a game → ② Look at the AI's "scores" → ③ Change how it gives scores, and make it stronger</b>. That's all you need to start.</p>
+        </div>
+
+        <h2>Your first 3 steps</h2>
+        <div class="howto-go">
+            <div>
+                <h3><span class="n">1</span>Play a game</h3>
+                <p>Play Reversi against a friend or an AI (Lv.1 to 6). You can start with one button.</p>
+                <p><a href="operation.html">How to Play →</a></p>
+            </div>
+            <div>
+                <h3><span class="n">2</span>Look at the AI's scores</h3>
+                <p>The AI gives a "score" to every move it can make, then plays the move with the highest score. Let's show those scores on the board.</p>
+                <p><a href="ai-mechanism.html">How the AI Works →</a></p>
+            </div>
+            <div>
+                <h3><span class="n">3</span>Make your AI stronger</h3>
+                <p>Rewrite the score table to make "My AI" stronger. Then play games to check that it really got stronger.</p>
+                <p><a href="improveAI.html">Make Your AI Stronger →</a></p>
+            </div>
+        </div>
+
+        <h2>Getting to know the screen</h2>
+        <p>The main page (<b class="ui">Build AI</b>) has everything you need in one place. Compare the numbers in the picture with the notes on the right.</p>
+        <div class="howto-split">
+            <figure class="howto-fig" style="margin:0">
+                <img src="../../assets/img/howto/en/overview.webp" width="1200" height="1613" loading="lazy" alt="The whole main page. Seven areas are numbered: 1 Match settings, 2 the board, 3 back / forward / Analyze, 4 Moves, 5 Score board editor, 6 My AI code, 7 Wins / losses.">
+            </figure>
+            <ol class="howto-steps keyed howto-legend">
+                <li><b>Match settings</b><br>Choose who plays (a human or an AI) and the speed, then press <b class="ui">Settings</b>.</li>
+                <li><b>Board</b><br>Click the square where you want to play.</li>
+                <li><b>Back, forward, Analyze</b><br>Use <b class="ui">＜</b> <b class="ui">＞</b> to go back or forward one move at a time. Press <b class="ui">Analyze</b> to show the AI's scores on the board.</li>
+                <li><b>Moves</b><br>A record of the moves played. You can paste it in to replay a game.</li>
+                <li><b>Score board editor</b><br>Change the score of each square in a table.</li>
+                <li><b>My AI code</b><br>The inside of your AI. It is connected to the numbers in the table.</li>
+                <li><b>Wins / losses</b><br>How many times Black won, drew, and White won.</li>
+            </ol>
+        </div>
+
+        <h2>Learn how it works</h2>
+        <div class="howto-cards">
+            <a href="ai-mechanism.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/openness.svg" width="940" height="440" loading="lazy" alt=""></div>
+                <div class="body"><b>How the AI Works</b><span>An AI's strength comes from its "score". See board points, openness, and lookahead in pictures</span></div>
+            </a>
+        </div>
+
+        <h2>Get the most out of it</h2>
+        <div class="howto-cards">
+            <a href="operation.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/board.webp" width="770" height="770" loading="lazy" alt=""></div>
+                <div class="body"><b>How to Play</b><span>Play a friend, or play an AI</span></div>
+            </a>
+            <a href="evaluation.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/analysis.webp" width="770" height="770" loading="lazy" alt=""></div>
+                <div class="body"><b>Check the Scores</b><span>Which moves are good and which are bad? See how the AI thinks</span></div>
+            </a>
+            <a href="improveAI.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/mycode.webp" width="924" height="806" loading="lazy" alt=""></div>
+                <div class="body"><b>Make Your AI Stronger</b><span>Build an AI that is stronger than you</span></div>
+            </a>
+            <a href="tournament.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/tournament-result.webp" width="1200" height="791" loading="lazy" alt=""></div>
+                <div class="body"><b>Hold an AI Tournament</b><span>Play against everyone's AIs</span></div>
+            </a>
+        </div>
+
+        <h2>Tips for building a strong AI</h2>
+        <div class="howto-cards">
+            <a href="thinking.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/editor.webp" width="912" height="733" loading="lazy" alt=""></div>
+                <div class="body"><b>Make Your Own Thinking Clear</b><span>Find the reasons behind a move that "just feels good"</span></div>
+            </a>
+            <a href="ai-thinking.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/breakdown.webp" width="906" height="513" loading="lazy" alt=""></div>
+                <div class="body"><b>Check the AI's Thinking</b><span>Compare your thinking with the AI's thinking</span></div>
+            </a>
+            <a href="strength.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/missions.webp" width="912" height="575" loading="lazy" alt=""></div>
+                <div class="body"><b>Measure Your AI's Strength</b><span>Judge it by its results against other AIs</span></div>
+            </a>
+            <a href="complex.html" class="howto-card">
+                <div class="thumb"><img src="../../assets/img/howto/en/lookahead.svg" width="940" height="430" loading="lazy" alt=""></div>
+                <div class="body"><b>Build a More Complex AI</b><span>Teach your thinking to the AI</span></div>
+            </a>
+        </div>
+
+        <h2>Frequently asked questions</h2>
+        <details class="howto-more">
+            <summary>Where is the AI I wrote saved?</summary>
+            <p>It is saved automatically inside the browser on this computer. On a shared computer, press <b class="ui">Reset to template</b> when you are done. If you want to use your AI on another computer, press <b class="ui">Copy share link</b> to turn it into a link you can take with you.</p>
+        </details>
+        <details class="howto-more">
+            <summary>I got an error</summary>
+            <p>Read the line number and the message in the error. Often the cause is a full-width number or symbol (the wide-looking digits and commas you get from a Japanese keyboard setting) in the code. You can also reset your code with <b class="ui">Reset to template</b>.</p>
+        </details>
+        <details class="howto-more">
+            <summary>I want to play against a friend's AI</summary>
+            <p>Ask your friend to send you their share link, and paste it into the <a href="tournament.html">Hold an AI Tournament</a> page. You can see the round-robin results in a table.</p>
+        </details>
+        <details class="howto-more">
+            <summary>Can I play on an 8×8 board too?</summary>
+            <p>On the main page, next to the <b class="ui">Match settings</b> heading, there is a menu that says "6×6 (for class)". Choose <b class="ui">8×8 (prototype)</b> there. It is still a prototype, but the missions work too (see <a href="operation.html">How to Play</a>). In class, we use 6×6.</p>
+        </details>
+
+        <h2>For teachers</h2>
+        <div class="howto-cards">
+            <a href="../../teacher-guide.html" class="howto-card">
+                <div class="body"><b>Class teaching guide (A4, 12 pages, in Japanese)</b><span>A lesson plan for one class period (50 minutes) in middle or high school. Includes sample things to say, how to run the class, and what to do when students get stuck</span></div>
+            </a>
+            <a href="../../teacher-guide.pdf" class="howto-card">
+                <div class="body"><b>Teaching guide (PDF, in Japanese)</b><span>For printing. You can print it as is on A4</span></div>
+            </a>
+            <a href="../../worksheet.html" class="howto-card">
+                <div class="body"><b>Worksheet (in Japanese)</b><span>To hand out to students. One per student</span></div>
+            </a>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+</body>
+
+</html>

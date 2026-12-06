@@ -10,7 +10,7 @@
     <script src="../assets/vendor/jquery.slim.min.js"></script>
     <script src="../assets/vendor/popper.min.js"></script>
     <script src="../assets/vendor/bootstrap.min.js"></script>
-    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261207b" />
 
 </head>
 
@@ -93,6 +93,9 @@
                 <tr><td><span class="chip chip-open">開放度×係数</span></td><td>返した石のまわりの、空きマスの数（くわしくは、このページの 3）。係数をマイナスにすると、「相手に場所をあげない手」が好きになります。</td><td><code>opennessFactor</code>、<code>move.openness</code></td></tr>
                 <tr><td><span class="chip chip-mob">相手の手の数×係数</span></td><td>おまけの部品（このページの 4）。その手を打ったあと、相手が打てる場所の数。</td><td><code>mobilityFactor</code>、<code>move.theirMoves</code></td></tr>
                 <tr><td><span class="chip chip-stable">確定石×係数</span></td><td>おまけの部品（このページの 4）。その手を打ったあとの、自分の確定石の数。</td><td><code>stableFactor</code>、<code>move.stable</code></td></tr>
+                <tr><td><span class="chip chip-corner">相手が取れる角×係数</span></td><td>おまけの部品（このページの 4）。その手を打ったあと、相手が打てる角の数。</td><td><code>cornerRiskFactor</code>、<code>move.theirCorners</code></td></tr>
+                <tr><td><span class="chip chip-parity">奇数の空き×係数</span></td><td>おまけの部品（このページの 4）。打つ場所の、空きのかたまりが、奇数なら 1。</td><td><code>parityFactor</code>、<code>move.oddRegion</code></td></tr>
+                <tr><td><span class="chip chip-frontier">外側の石×係数</span></td><td>おまけの部品（このページの 4）。その手を打ったあとの、自分の外側の石の数。</td><td><code>frontierFactor</code>、<code>move.frontier</code></td></tr>
             </tbody>
         </table>
         </div>
@@ -116,8 +119,8 @@
         </ul>
         <p>Lv.3 ようじん は、開放度の係数を <b>−1</b> にしています。つまり、<b>開放度が1大きいごとに、1点引く</b>ので、手Bより、手Aを選びやすくなります。</p>
 
-        <h2><span class="no">4</span>ほかの部品：相手の手の数、確定石</h2>
-        <p>評価値には、もっと部品を足せます。つぎの2つは、<b>自分のAIのコードで、そのまま使えます</b>。</p>
+        <h2><span class="no">4</span>ほかの部品：相手の手の数、確定石、角、空き、外側の石</h2>
+        <p>評価値には、もっと部品を足せます。つぎの部品は、<b>自分のAIのコードで、そのまま使えます</b>。</p>
 
         <h3><span class="chip chip-mob">相手の手の数</span>：相手の選べる手を、へらす</h3>
         <p>その手を打ったあとに、<b>相手が打てる場所の数</b>です（コードでは <code>move.theirMoves</code>）。相手が打てる場所が少ないと、相手は選べる手が少なく、<b>困ります</b>。係数を<b>マイナス</b>にすると、「相手の手をへらす手」が好きになります。</p>
@@ -134,12 +137,25 @@
         </figure>
         <ul>
             <li>いま盤の上にある確定石の数は、<code>game.myStable</code>（自分）と <code>game.theirStable</code>（相手）です。先読みの中の、局面の評価にも使えます。</li>
-            <li>数えるのは、「<b>たしかに</b>裏返されない石」だけです。数え漏れがあることもあります（確定石でない石を、数えることはありません）。</li>
+            <li>数えるのは、「<b>たしかに</b>裏返されない石」だけです。辺の並び方も調べるので、辺の石の多くは見つかります。それでも、数え漏れがあることはあります（確定石でない石を、数えることはありません）。</li>
             <li>使い方は、<a href="complex.html">より複雑なAIをつくる</a> に、コードがあります。</li>
         </ul>
 
+        <h3><span class="chip chip-corner">相手が取れる角</span>：角を、取らせない</h3>
+        <p>その手を打ったあとに、<b>相手が打てる角の数</b>です（コードでは <code>move.theirCorners</code>）。角は、あとから裏返されない、いちばん大事な場所です。相手に角を取らせる手は、評価表で「角のとなり」を低くしても、避けきれないことがあります。係数を<b>マイナス</b>にすると、「相手に角をあげる手」を避けるようになります。</p>
+
+        <h3><span class="chip chip-parity">奇数の空き</span>：最後の1手を、自分が打つ</h3>
+        <p>盤の空きマスは、ふつう、いくつかの<b>かたまり</b>（ななめにもつながっている空きマスの集まり）に分かれます。ひとつのかたまりに、交互に打っていくと、<b>かたまりの空きが奇数</b>なら、そのかたまりの最後の1手は、先に打った人が打てます。打つ場所のかたまりが奇数なら <code>move.oddRegion</code> が 1、偶数なら 0 です（かたまりの大きさそのものは <code>move.region</code>）。終盤に近いほど、効きます。係数を<b>プラス</b>にすると、奇数のかたまりに打つのが好きになります。</p>
+
+        <h3><span class="chip chip-frontier">外側の石</span>：相手に、場所をあげない</h3>
+        <p><b>外側の石</b>は、まわり8マスのどこかに空きマスがある石です。外側の石が多いと、相手は、その石のとなりに打てるので、打つ場所をたくさんあげることになります。その手を打ったあとの、自分の外側の石の数が <code>move.frontier</code> です。係数を<b>マイナス</b>にすると、外側の石をふやさない手が好きになります。いまの盤の数は、<code>game.myFrontier</code>（自分）と <code>game.theirFrontier</code>（相手）です。</p>
+        <ul>
+            <li>開放度は、「いま返した石」のまわりだけを数えます。外側の石は、自分の石ぜんぶを数えます。</li>
+            <li>どの部品が、どれだけ効くかは、盤の大きさやAIによって、ちがいます。まず、ひとつ足して、<b class="ui">解析</b> と、対戦で、確かめましょう。</li>
+        </ul>
+
         <h2><span class="no">5</span>点数の内訳を見る</h2>
-        <p><b class="ui">解析</b> のあと、<b class="ui">点数の内訳</b> の欄に、評価値が、何でできているかが出ます。部品ごとの色は、このページの 2 と同じです（「相手の手の数」は青、「確定石」は紫）。</p>
+        <p><b class="ui">解析</b> のあと、<b class="ui">点数の内訳</b> の欄に、評価値が、何でできているかが出ます。部品ごとの色は、このページの 2 と同じです（「相手の手の数」は青、「確定石」は紫、「相手が取れる角」はだいだい、「奇数の空き」は青緑、「外側の石」はオリーブ色）。</p>
         <figure class="howto-fig mid">
             <img src="../assets/img/howto/breakdown.webp" width="906" height="513" loading="lazy" alt="点数の内訳の棒グラフ。A1は96点で、ほとんどが盤面の点。B5はマイナス53点で、ほとんどが盤面の点のマイナス。開放度の分は、どの手も小さい。">
             <figcaption>★は、AIが選んだ手。ピンクが <span class="chip chip-board">盤面の点</span>、黄色が <span class="chip chip-open">開放度×係数</span> です。</figcaption>
@@ -193,6 +209,7 @@
             <a href="evaluation.html">つぎ：評価値を調べる →</a>
         </div>
     </main>
+<script src="assets/js/lang-switch.js"></script>
 </body>
 
 </html>
