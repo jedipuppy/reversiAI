@@ -297,6 +297,81 @@ export function createEngine(size = 6) {
     return { turn: opp, over: true, passed: 0 };
   }
 
+  // 確定石（もう裏返されない石）を数えるための表：4本の筋（横・縦・ななめ2本）ごとに、
+  //   axNb[idx * 8 + a * 2 + (0|1)] = idx の、その筋の両どなりのマス番号（盤の外は -1）、axLine[idx * 4 + a] = その筋の線の番号、
+  //   lineCells[線の番号] = その線のマス番号。
+  const AXES = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  const axNb = new Int16Array(n * 8).fill(-1);
+  const axLine = new Int16Array(n * 4);
+  const lineCells = [];
+  {
+    const key = new Map();
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const idx = r * size + c;
+        AXES.forEach(([dr, dc], a) => {
+          const r0 = r - dr, c0 = c - dc, r1 = r + dr, c1 = c + dc;
+          if (r0 >= 0 && r0 < size && c0 >= 0 && c0 < size) axNb[idx * 8 + a * 2] = r0 * size + c0;
+          if (r1 >= 0 && r1 < size && c1 >= 0 && c1 < size) axNb[idx * 8 + a * 2 + 1] = r1 * size + c1;
+          // 線の名前：筋の向きと、線が通る位置（横なら行、縦なら列、ななめなら r-c か r+c）
+          const k = a + ":" + (a === 0 ? r : a === 1 ? c : a === 2 ? r - c : r + c);
+          let li = key.get(k);
+          if (li === undefined) {
+            li = lineCells.length;
+            key.set(k, li);
+            lineCells.push([]);
+          }
+          lineCells[li].push(idx);
+          axLine[idx * 4 + a] = li;
+        });
+      }
+    }
+  }
+  const lineFull = new Uint8Array(lineCells.length);
+  const stableMark = new Uint8Array(n);
+
+  // 確定石の数を数える。[黒の確定石, 白の確定石]。盤は変えない。
+  //   確定石＝もう裏返されない石。ここでは、次のきまりで「たしかに裏返されない石」だけを数える（数え漏れは、あってもよい）：
+  //   4本の筋（横・縦・ななめ2本）の、どれについても、つぎのどれかが成り立つ石。
+  //     ・その筋の線が、すべて埋まっている　・その筋の片どなりが、盤の外　・その筋の片どなりが、同じ色の確定石
+  //   空の状態から、確定石を増やしていくので、「確定石だから確定石」という、ぐるぐる回りの判定にはならない。
+  //   例：角の石、角から同じ色が続く辺の石、盤が埋まったときの全部の石。
+  function stableCounts(board) {
+    for (let li = 0; li < lineCells.length; li++) {
+      const cells = lineCells[li];
+      let full = 1;
+      for (let j = 0; j < cells.length; j++) if (board[cells[j]] === EMPTY) { full = 0; break; }
+      lineFull[li] = full;
+    }
+    stableMark.fill(0);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let idx = 0; idx < n; idx++) {
+        const col = board[idx];
+        if (col === EMPTY || stableMark[idx]) continue;
+        let ok = true;
+        for (let a = 0; a < 4 && ok; a++) {
+          if (lineFull[axLine[idx * 4 + a]]) continue;
+          const p = axNb[idx * 8 + a * 2];
+          const q = axNb[idx * 8 + a * 2 + 1];
+          if (p < 0 || q < 0) continue;
+          if ((stableMark[p] && board[p] === col) || (stableMark[q] && board[q] === col)) continue;
+          ok = false;
+        }
+        if (ok) { stableMark[idx] = 1; changed = true; }
+      }
+    }
+    let b = 0, w = 0;
+    for (let idx = 0; idx < n; idx++) if (stableMark[idx]) { if (board[idx] === BLACK) b++; else w++; }
+    return [b, w];
+  }
+  // どのマスが確定石か（1 = 確定石）。試験と、図を作るための道具。
+  function stableCells(board) {
+    stableCounts(board);
+    return Uint8Array.from(stableMark);
+  }
+
   // マス番号 <-> "A1" 形式（列が英字、行が数字）
   function moveToString(idx) {
     return String.fromCharCode(65 + (idx % size)) + (Math.floor(idx / size) + 1);
@@ -312,6 +387,25 @@ export function createEngine(size = 6) {
 
   return {
     size, n, initialBoard, flipsAt, flipsAndOpenness, applyMove, hasMove, legalMoves, moveList,
-    count, diff, solve, nextTurn, moveToString, parseMove, canMove,
+    count, diff, solve, nextTurn, moveToString, parseMove, canMove, stableCounts, stableCells,
   };
+}
+
+// 盤の大きさごとのエンジン（1度だけ作って使い回す。Worker の中でも、盤の長さから大きさを決めて、これを使う）。
+export const BOARD_SIZES = [6, 8];
+const engines = new Map();
+export function engineFor(size) {
+  let e = engines.get(size);
+  if (!e) {
+    if (!BOARD_SIZES.includes(size)) throw new Error(`盤の大きさは 6 か 8 です（${size} は使えません）。`);
+    e = createEngine(size);
+    engines.set(size, e);
+  }
+  return e;
+}
+// 1次元の盤の長さ（36 か 64）から、盤の大きさ（6 か 8）を求める。合わなければ、エラー。
+export function sizeOfBoard(board) {
+  const size = Math.round(Math.sqrt(board.length));
+  if (size * size !== board.length || !BOARD_SIZES.includes(size)) throw new Error(`盤の長さが正しくありません（${board.length}。36 か 64 です）。`);
+  return size;
 }

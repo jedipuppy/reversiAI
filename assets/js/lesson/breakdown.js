@@ -1,11 +1,12 @@
 // 解析の「点数の内訳」。
-// AIが返した評価値を、「盤面の点」「返す石の数×係数」「開放度×係数」に分けて見せる。
+// AIが返した評価値を、「盤面の点」「返す石の数×係数」「開放度×係数」「相手の手の数×係数」「確定石×係数」に分けて見せる。
 // AIのコードは変えない。評価表と係数は、コード（または、サンプルAIの仕組み）から読み取って、
 // 計算し直した合計が、AIの返した評価値と合うときだけ内訳を出す（合わないときは、理由を返して出さない）。
 //
 // 評価表や係数が、コードの中で何度も書かれているとき（if で切り替える書き方）は、書かれている数字の
 // 組み合わせを順に試して、いま返ってきた評価値を再現できる組み合わせを使う。
 import { engine } from "../game.js";
+import { createGame } from "../engine/student-api.js";
 import { findEvalBoard, findAllEvalBoards, findNumberVar, findAllNumberVars } from "./code-parse.js";
 
 // 点数には、乱数は足されていない（同点のときだけ、bestMove がランダムに選ぶ）。計算のわずかな誤差だけ許す
@@ -16,16 +17,18 @@ const MAX_COMBINATIONS = 64;
 const TERM_KINDS = {
   flipFactor: { key: "flips", label: "返す石の数×係数" },
   opennessFactor: { key: "openness", label: "開放度×係数" },
+  mobilityFactor: { key: "theirMoves", label: "相手の手の数×係数" }, // move.theirMoves（その手を打ったあと、相手が打てる手の数）
+  stableFactor: { key: "stable", label: "確定石×係数" }, // move.stable（その手を打ったあとの、自分の確定石の数）
 };
 
 const REASONS = {
   none: "評価表（boardScore）が見つからないので、内訳は出せません。",
   multiple: "評価表や係数が、コードの中で何度も書き換えられていて、どの組み合わせか決められないので、内訳は出せません。",
-  shape: "評価表が 6×6 の数字の並びになっていないので、内訳は出せません。",
+  shape: "評価表が、盤と同じ大きさ（6×6 か 8×8）の数字の並びになっていないので、内訳は出せません。",
   fullwidth: "評価表に全角の数字や記号が入っているので、内訳は出せません。",
   unexpected: "評価表や係数に、数字以外（式など）が入っているので、内訳は出せません。",
   unterminated: "評価表のかっこが閉じていないので、内訳は出せません。",
-  mismatch: "このAIの点数は「盤面の点＋係数×返す石の数＋係数×開放度」の形になっていない（先読みや、終盤の読み切りなど）ので、内訳は出せません。",
+  mismatch: "このAIの点数は「盤面の点＋係数×返す石の数＋係数×開放度（＋相手の手の数・確定石）」の形になっていない（先読みや、終盤の読み切りなど）ので、内訳は出せません。",
   noeval: "このAIは、手に score をつけていないので、内訳は出せません。",
 };
 const fail = (reason) => ({ ok: false, reason, message: REASONS[reason] || REASONS.mismatch });
@@ -35,10 +38,10 @@ function modelsFor(source, board) {
   const code = source.code;
   // 評価表：1つなら、それ。複数あれば、すべて候補にする。
   let tables;
-  const one = findEvalBoard(code);
+  const one = findEvalBoard(code, engine.size);
   if (one.ok) tables = [one.matrix];
   else if (one.reason === "multiple") {
-    const all = findAllEvalBoards(code);
+    const all = findAllEvalBoards(code, engine.size);
     if (!all.ok) return fail(all.reason);
     tables = all.tables;
   } else return fail(one.reason);
@@ -64,14 +67,16 @@ function modelsFor(source, board) {
   return { ok: true, models: combos };
 }
 
-function tryModel(model, moves, evals) {
+function tryModel(model, moves, evals, extra) {
   const rows = [];
   for (let i = 0; i < moves.length; i++) {
     const [idx, flips, open] = moves[i];
+    const x2 = extra.get(idx);
+    const valueOf = { flips, openness: open, theirMoves: x2.theirMoves, stable: x2.stable };
     const x = Math.floor(idx / engine.size);
     const y = idx % engine.size;
     const parts = [{ key: "board", label: "盤面の点", value: model.table[x][y] }];
-    for (const t of model.terms) parts.push({ key: t.kind, label: t.label, value: t.factor * (t.kind === "flips" ? flips : open) });
+    for (const t of model.terms) parts.push({ key: t.kind, label: t.label, value: t.factor * valueOf[t.kind] });
     const sum = parts.reduce((a, p) => a + p.value, 0);
     const noise = evals[i] - sum;
     if (!(noise >= -EPS && noise <= NOISE_MAX + EPS)) return null;
@@ -99,8 +104,11 @@ export function deriveBreakdown({ board, turn, evals, source }) {
   if (moves.length !== evals.length) return fail("mismatch");
   const ms = modelsFor(source, board);
   if (!ms.ok) return ms;
+  // 手ごとの「相手の手の数」「確定石」（AIのコードの move.theirMoves、move.stable と同じ値）
+  const extra = new Map();
+  for (const m of createGame(board, turn).moves) extra.set(m.row * engine.size + m.col, { theirMoves: m.theirMoves, stable: m.stable });
   for (const model of ms.models) {
-    const rows = tryModel(model, moves, evals);
+    const rows = tryModel(model, moves, evals, extra);
     if (rows) return { ok: true, rows, spread: spreadOf(rows) };
   }
   // 複数の候補を試して、どれも合わなかった

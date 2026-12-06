@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>使い方 | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">はじめての方へ</span>
+            <h1>使い方</h1>
+            <p>リバーシのAIを、自分でつくって、強くしていく教材です</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>やることは、3つだけ。<b>① 対戦してみる → ② AIの「点数」を見る → ③ 点数のつけ方を変えて、強くする</b>。まずは、これだけで、だいじょうぶです。</p>
+        </div>
+
+        <h2>はじめの3歩</h2>
+        <div class="howto-go">
+            <div>
+                <h3><span class="n">1</span>対戦してみる</h3>
+                <p>友達や、AI（Lv.1〜6）と、リバーシで戦います。ボタン1つで、始められます。</p>
+                <p><a href="operation.html">操作方法 →</a></p>
+            </div>
+            <div>
+                <h3><span class="n">2</span>AIの点数を見る</h3>
+                <p>AIは、打てる手に「点数」をつけて、いちばん高い手を打ちます。その点数を、盤の上に出してみます。</p>
+                <p><a href="ai-mechanism.html">AIのしくみ →</a></p>
+            </div>
+            <div>
+                <h3><span class="n">3</span>自分のAIを強くする</h3>
+                <p>点数の表を書きかえて、「自分のAI」を強くします。強くなったか、対戦で確かめます。</p>
+                <p><a href="improveAI.html">AIを強くする →</a></p>
+            </div>
+        </div>
+
+        <h2>画面のつくり</h2>
+        <p>主ページ（<b class="ui">AI作成</b>）には、使う場所が、ぜんぶ並んでいます。写真の番号と、右の説明を、見くらべてください。</p>
+        <div class="howto-split">
+            <figure class="howto-fig" style="margin:0">
+                <img src="../assets/img/howto/overview.webp" width="1200" height="1585" loading="lazy" alt="主ページの全体。1 対戦設定、2 盤、3 戻る・進む・解析、4 棋譜、5 評価盤エディタ、6 自分のAIのコード、7 勝敗数、の7か所に番号がついている。">
+            </figure>
+            <ol class="howto-steps keyed howto-legend">
+                <li><b>対戦設定</b><br>だれが打つか（人間・AI）、速さを決めて、<b class="ui">設定</b> を押します。</li>
+                <li><b>盤</b><br>打ちたい場所を、クリックします。</li>
+                <li><b>戻る・進む・解析</b><br><b class="ui">＜</b> <b class="ui">＞</b> で、1手ずつ戻る・進む。<b class="ui">解析</b> で、AIの点数を、盤に出します。</li>
+                <li><b>棋譜</b><br>打った手の記録です。貼りつけて、対局を再現できます。</li>
+                <li><b>評価盤エディタ</b><br>マスの点数を、表で書きかえます。</li>
+                <li><b>自分のAIのコード</b><br>自分のAIの中身です。表の数字と、つながっています。</li>
+                <li><b>勝敗数</b><br>黒・引き分け・白の回数です。</li>
+            </ol>
+        </div>
+
+        <h2>しくみを知る</h2>
+        <div class="howto-cards">
+            <a href="ai-mechanism.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/openness.svg" width="940" height="440" loading="lazy" alt=""></div>
+                <div class="body"><b>AIのしくみ</b><span>AIの強さは「評価値」で決まる。盤面の点・開放度・先読みを、図で</span></div>
+            </a>
+        </div>
+
+        <h2>使いこなす</h2>
+        <div class="howto-cards">
+            <a href="operation.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/board.webp" width="770" height="770" loading="lazy" alt=""></div>
+                <div class="body"><b>操作方法</b><span>友達と対戦してみる、AIと対戦してみる</span></div>
+            </a>
+            <a href="evaluation.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/analysis.webp" width="770" height="770" loading="lazy" alt=""></div>
+                <div class="body"><b>評価値を調べる</b><span>どこがいい手でどこが悪い手？AIの思考を知る</span></div>
+            </a>
+            <a href="improveAI.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/mycode.webp" width="924" height="806" loading="lazy" alt=""></div>
+                <div class="body"><b>AIを強くする</b><span>自分より強いAIをつくる</span></div>
+            </a>
+            <a href="tournament.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/tournament-result.webp" width="1200" height="791" loading="lazy" alt=""></div>
+                <div class="body"><b>AI大会を開く</b><span>みんなのAIと対戦する</span></div>
+            </a>
+        </div>
+
+        <h2>強いAIをつくるコツ</h2>
+        <div class="howto-cards">
+            <a href="thinking.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/editor.webp" width="912" height="686" loading="lazy" alt=""></div>
+                <div class="body"><b>自分の思考を明確化する</b><span>”なんとなくいい手”の根拠を</span></div>
+            </a>
+            <a href="ai-thinking.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/breakdown.webp" width="906" height="513" loading="lazy" alt=""></div>
+                <div class="body"><b>AIの思考を確認する</b><span>自分の思考とAIの思考を比べる</span></div>
+            </a>
+            <a href="strength.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/missions.webp" width="912" height="498" loading="lazy" alt=""></div>
+                <div class="body"><b>AIの強さを測る</b><span>他AIとの対戦成績から評価する</span></div>
+            </a>
+            <a href="complex.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/lookahead.svg" width="940" height="430" loading="lazy" alt=""></div>
+                <div class="body"><b>より複雑なAIをつくる</b><span>自分の思考をAIに伝える</span></div>
+            </a>
+        </div>
+
+        <h2>よくある質問</h2>
+        <details class="howto-more">
+            <summary>書いたAIは、どこに保存されますか？</summary>
+            <p>このパソコンの、ブラウザの中に、自動で保存されます。共有のパソコンでは、使い終わったら <b class="ui">ひな形に戻す</b> を押してください。ほかのパソコンで使いたいときは、<b class="ui">共有リンクをコピー</b> で、リンクにして、持っていけます。</p>
+        </details>
+        <details class="howto-more">
+            <summary>エラーが出ました</summary>
+            <p>エラーの表示にある、行番号と、メッセージを、読みます。全角の数字や記号（１、，など）が入っていることが、よくあります。いまのコードを、<b class="ui">ひな形に戻す</b> で、リセットすることもできます。</p>
+        </details>
+        <details class="howto-more">
+            <summary>友達のAIと、戦わせたいです</summary>
+            <p>友達に、共有リンクを送ってもらい、<a href="tournament.html">AI大会</a>のページに貼ります。総当たりの成績が、表で見られます。</p>
+        </details>
+        <details class="howto-more">
+            <summary>8×8 の盤でも、遊べますか？</summary>
+            <p>主ページの <b class="ui">対戦設定</b> の見出しのよこにある、「6×6（授業用）」の選択肢で、<b class="ui">8×8（試作）</b> を選びます。ただし、まだ試作で、ミッションは、6×6 だけです（<a href="operation.html">操作方法</a>）。授業では、6×6 を使います。</p>
+        </details>
+
+        <h2>先生の方へ</h2>
+        <div class="howto-cards">
+            <a href="../teacher-guide.html" class="howto-card">
+                <div class="body"><b>授業の指導ガイド（A4・12ページ）</b><span>中学・高校の1コマ（50分）で使える学習指導案。発話例・進め方・つまずきへの対応つき</span></div>
+            </a>
+            <a href="../teacher-guide.pdf" class="howto-card">
+                <div class="body"><b>指導ガイド（PDF）</b><span>印刷用。A4でそのまま印刷できます</span></div>
+            </a>
+            <a href="../worksheet.html" class="howto-card">
+                <div class="body"><b>ワークシート</b><span>生徒に配る用。1人1枚</span></div>
+            </a>
+        </div>
+    </main>
+</body>
+
+</html>

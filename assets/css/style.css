@@ -453,6 +453,8 @@ canvas {
 .bd-board { background: var(--rose); }
 .bd-flips { background: #6E9A7C; }
 .bd-open { background: var(--butter); }
+.bd-mob { background: #7C9CC8; }
+.bd-stable { background: #A58CC4; }
 .bd-legend {
   display: flex;
   flex-wrap: wrap;
@@ -496,7 +498,7 @@ canvas {
 }
 .hm-grid {
   display: grid;
-  grid-template-columns: 1.6em repeat(6, minmax(0, 1fr));
+  grid-template-columns: 1.6em repeat(var(--hm-cols, 6), minmax(0, 1fr)); /* 列の数は、盤の大きさ（8×8 のとき 8）。heatmap.js が --hm-cols を入れる */
   gap: 3px;
   max-width: 26rem;
 }
@@ -655,7 +657,7 @@ canvas {
     padding: 0.6rem 0.5rem 0.7rem;
   }
   .hm-grid {
-    grid-template-columns: 1.1em repeat(6, minmax(0, 1fr));
+    grid-template-columns: 1.1em repeat(var(--hm-cols, 6), minmax(0, 1fr));
     gap: 2px;
   }
   .hm-cell {
@@ -767,4 +769,426 @@ canvas {
   align-items: center;
   gap: 0.6rem;
   margin-top: 0.4rem;
+}
+
+/* ============================================================
+   「使い方」のページ（instruction/）の部品。ページの本文は <main class="howto"> の中に書く。
+   写真の中の番号は、バラ色（--rose-2）。同じ番号の手順（.howto-steps.keyed）だけ、バラ色の丸にして、「写真の①」と「手順の①」を結びつける。ほかの数字の丸は、墨色。
+   ============================================================ */
+.howto {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 4px 48px;
+  color: var(--ink);
+}
+.howto-head {
+  text-align: center;
+  margin: 8px 0 22px;
+}
+.howto-head .kicker {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--rose-2);
+  background: var(--rose-pale);
+  border-radius: 999px;
+  padding: 1px 12px;
+}
+.howto-head h1 {
+  font-size: 1.9rem;
+  margin: 8px 0 4px;
+}
+.howto-head p {
+  margin: 0;
+  color: var(--ink-3);
+}
+.howto h2 {
+  font-size: 1.35rem;
+  margin: 40px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px dashed var(--shade);
+}
+.howto h2 .no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7em;
+  height: 1.7em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--ink-2);
+  color: #fff;
+  font-family: var(--f-jp);
+  font-size: 0.85em;
+}
+.howto h3 {
+  font-size: 1.08rem;
+  margin: 24px 0 8px;
+}
+.howto p,
+.howto li {
+  line-height: 1.85;
+}
+.howto b.ui {
+  display: inline-block;
+  padding: 0 0.45em;
+  margin: 0 0.1em;
+  font-weight: 700;
+  font-size: 0.93em;
+  line-height: 1.6;
+  background: var(--cream-2);
+  border: 1px solid var(--shade);
+  border-radius: 6px;
+}
+.howto code {
+  color: var(--coral-2);
+  background: var(--coral-pale);
+  border-radius: 4px;
+  padding: 0 0.3em;
+  font-size: 0.9em;
+}
+.howto a {
+  color: var(--rose-2);
+  text-decoration: underline;
+  text-decoration-color: rgba(180, 84, 111, 0.35);
+  text-underline-offset: 3px;
+}
+.howto a.howto-card,
+.howto a.howto-card:hover {
+  text-decoration: none;
+}
+
+/* いちばん上の、ひとことまとめ */
+.howto-lead {
+  background: var(--paper);
+  border: 1px solid var(--shade);
+  border-left: 6px solid var(--rose);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 0 0 18px;
+  font-size: 1.05rem;
+}
+.howto-lead p { margin: 0; }
+
+/* 手順：数字の丸。ふつうの手順は、墨色。写真の番号（バラ色）と、同じ番号の手順だけ、バラ色（.keyed） */
+.howto-steps {
+  list-style: none;
+  counter-reset: step;
+  padding: 0;
+  margin: 12px 0 16px;
+}
+.howto-steps > li {
+  counter-increment: step;
+  position: relative;
+  padding: 2px 0 2px 2.6em;
+  margin: 0 0 10px;
+  min-height: 2em;
+}
+.howto-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.18em;
+  width: 1.9em;
+  height: 1.9em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ink-2);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.92em;
+  box-shadow: 0 0 0 3px var(--cream-2);
+}
+.howto-steps.keyed > li::before {
+  background: var(--rose-2);
+  box-shadow: 0 0 0 3px var(--rose-pale);
+}
+
+/* 写真・図 */
+.howto-fig {
+  margin: 14px 0 22px;
+  text-align: center;
+}
+.howto-fig img {
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--shade);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(42, 39, 48, 0.05), 0 14px 28px -18px rgba(42, 39, 48, 0.3);
+}
+.howto-fig figcaption {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+.howto-fig.narrow img { max-width: min(100%, 480px); }
+.howto-fig.mid img { max-width: min(100%, 640px); }
+
+/* 2列（せまい画面では、1列） */
+.howto-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 12px 0 18px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .howto-cols { grid-template-columns: 1fr; }
+  .howto-head h1 { font-size: 1.55rem; }
+}
+
+/* ヒント・注意 */
+.howto-tip,
+.howto-warn {
+  border-radius: 12px;
+  padding: 10px 16px 10px 44px;
+  margin: 14px 0;
+  position: relative;
+  font-size: 0.97rem;
+}
+.howto-tip { background: var(--sage-pale); border: 1px solid #c6dccc; }
+.howto-warn { background: var(--butter-pale); border: 1px solid #ecd48a; }
+.howto-tip::before,
+.howto-warn::before {
+  position: absolute;
+  left: 13px;
+  top: 8px;
+  font-size: 1.15rem;
+}
+.howto-tip::before { content: "\1F4A1"; }
+.howto-warn::before { content: "\26A0\FE0F"; }
+.howto-tip p, .howto-warn p { margin: 0; }
+.howto-tip p + p, .howto-warn p + p { margin-top: 6px; }
+
+/* 試作（8×8）の囲み */
+.howto-proto {
+  border: 1.5px dashed var(--ink-4);
+  border-radius: 14px;
+  padding: 4px 18px 12px;
+  margin: 30px 0 26px;
+  background: rgba(255, 253, 247, 0.7);
+}
+.howto-proto > .label {
+  display: inline-block;
+  transform: translateY(-0.9em);
+  background: var(--cream);
+  color: var(--ink-2);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  padding: 0 10px;
+}
+
+/* 評価値の式：[盤面の点] ＋ [返す石×係数] ＋ [開放度×係数] ＝ 評価値 */
+.howto-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px 6px;
+  margin: 16px 0 8px;
+}
+.howto-formula .op {
+  align-self: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink-3);
+  padding: 0 2px;
+}
+.howto-formula .term {
+  min-width: 8.2em;
+  padding: 8px 12px 9px;
+  border-radius: 12px;
+  text-align: center;
+  line-height: 1.45;
+  border: 1.5px solid transparent;
+}
+.howto-formula .term b { display: block; font-size: 1.02rem; }
+.howto-formula .term small { display: block; font-size: 0.78rem; color: var(--ink-2); }
+.howto-formula .t-board { background: var(--rose-pale); border-color: var(--rose); }
+.howto-formula .t-flips { background: var(--sage-pale); border-color: #6E9A7C; }
+.howto-formula .t-open { background: var(--butter-pale); border-color: var(--butter); }
+.howto-formula .t-mob { background: #E4ECF6; border-color: #7C9CC8; }
+.howto-formula .t-stable { background: #EEE8F5; border-color: #A58CC4; }
+.howto-formula .t-sum {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.howto-formula .t-sum small { color: #ddd; }
+.chip {
+  display: inline-block;
+  padding: 0 0.6em;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9em;
+  line-height: 1.7;
+  border: 1.5px solid transparent;
+  white-space: nowrap;
+}
+.chip-board { background: var(--rose-pale); border-color: var(--rose); }
+.chip-flips { background: var(--sage-pale); border-color: #6E9A7C; }
+.chip-open { background: var(--butter-pale); border-color: var(--butter); }
+.chip-mob { background: #E4ECF6; border-color: #7C9CC8; }
+.chip-stable { background: #EEE8F5; border-color: #A58CC4; }
+
+/* 表（ガブリ〜めいじん、書き方の一覧） */
+.howto-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 12px 0 20px;
+  font-size: 0.93rem;
+  background: var(--paper);
+  border: 1px solid var(--shade);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.howto-table th {
+  background: var(--cream-2);
+  text-align: left;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--shade);
+  white-space: nowrap;
+}
+.howto-table td {
+  padding: 7px 12px;
+  border-bottom: 1px dashed var(--cream-3);
+  vertical-align: top;
+}
+.howto-table tr:last-child td { border-bottom: 0; }
+.howto-table td:first-child { white-space: nowrap; font-weight: 700; }
+.howto-scroll { overflow-x: auto; }
+
+/* 3ステップの入口（はじめの3歩）と、次のページへのカード */
+.howto-go {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+@media (max-width: 720px) { .howto-go { grid-template-columns: 1fr; } }
+.howto-go > div {
+  background: var(--paper);
+  border: 1px solid var(--shade);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.howto-go .n {
+  display: inline-flex;
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ink-2);
+  color: #fff;
+  font-weight: 700;
+  margin-right: 0.45em;
+}
+.howto-go h3 { margin: 0 0 4px; font-size: 1.02rem; display: flex; align-items: center; }
+.howto-go p { margin: 0; font-size: 0.92rem; line-height: 1.7; }
+
+.howto-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+a.howto-card {
+  display: block;
+  background: var(--paper);
+  border: 1px solid var(--shade);
+  border-radius: 14px;
+  overflow: hidden;
+  color: var(--ink);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s;
+}
+a.howto-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -10px rgba(180, 84, 111, 0.45);
+  color: var(--ink);
+}
+a.howto-card .thumb {
+  height: 96px;
+  overflow: hidden;
+  background: var(--cream-2);
+  border-bottom: 1px solid var(--shade);
+}
+a.howto-card .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  display: block;
+}
+a.howto-card .body { padding: 8px 12px 10px; }
+a.howto-card b { display: block; font-family: var(--f-disp-jp); font-size: 1.02rem; color: var(--ink); }
+a.howto-card span { display: block; font-size: 0.82rem; color: var(--ink-3); line-height: 1.55; margin-top: 2px; }
+.howto-sub {
+  margin: 30px 0 4px;
+  font-family: var(--f-disp-jp);
+  font-weight: 700;
+  font-size: 1.12rem;
+}
+
+/* 前へ・次へ */
+.howto-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--shade);
+  font-size: 0.95rem;
+}
+
+/* コード（ページに載せるサンプル）。.ms-code は、ミッション用の小さい表示なので、ここでは大きくする */
+.howto pre.sample-code {
+  max-height: none;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.howto details.howto-more { margin: 12px 0; }
+.howto details.howto-more > summary { cursor: pointer; font-weight: 700; color: var(--ink-2); }
+
+/* 写真（左）と説明（右）：画面のつくり */
+.howto-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin: 12px 0 8px;
+}
+.howto-split .howto-legend { margin: 0; position: sticky; top: 84px; }
+.howto-legend > li { margin-bottom: 14px; line-height: 1.7; font-size: 0.95rem; }
+@media (max-width: 720px) {
+  .howto-split { grid-template-columns: 1fr; }
+  .howto-split .howto-legend { position: static; }
+}
+
+/* 横に長い図（SVG）は、せまい画面では、横にスクロールして、文字を読めるようにする */
+.howto-fig.svg { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.howto-fig.svg img { min-width: 640px; }
+@media (min-width: 721px) { .howto-fig.svg img { min-width: 0; } }
+.howto-fig.svg figcaption { position: sticky; left: 0; }
+
+/* 写真のないカード（先生向け） */
+a.howto-card .body { min-height: 4.2em; }
+
+/* 3列の表は、せまい画面では、1行ずつの「カード」にして、積む */
+@media (max-width: 720px) {
+  .howto-table.stack, .howto-table.stack tbody, .howto-table.stack tr, .howto-table.stack td { display: block; width: 100%; }
+  .howto-table.stack thead { display: none; }
+  .howto-table.stack tr { padding: 8px 12px; border-bottom: 1px dashed var(--cream-3); }
+  .howto-table.stack tr:last-child { border-bottom: 0; }
+  .howto-table.stack td { padding: 2px 0; border: 0; white-space: normal; }
 }

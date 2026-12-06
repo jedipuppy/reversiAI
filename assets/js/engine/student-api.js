@@ -8,22 +8,29 @@
 //
 // 局面（game）は、いつも「いま打つ人（自分）」から見る：盤の上で、自分の石 = 1、相手の石 = -1、空き = 0。
 // なので、黒か白かで、コードを分ける必要はない。
-//   game.board     6×6 の配列。game.board[row][col]。左上が A1（row=0, col=0）
-//   game.moves     打てる手の一覧。それぞれ { row, col, name, flips（返せる石の数）, openness（開放度）, score }
+//   game.board     6×6（または 8×8）の配列。game.board[row][col]。左上が A1（row=0, col=0）
+//   game.size      盤の1辺のマス数（6 か 8）
+//   game.moves     打てる手の一覧。それぞれ { row, col, name, flips（返せる石の数）, openness（開放度）,
+//                  theirMoves（その手を打ったあと、相手が打てる手の数）, stable（その手を打ったあとの、自分の確定石の数）, score }
+//                  theirMoves は game.after(move).moves.length と、stable は game.after(move).theirStable と、同じ値
 //   game.empties   空きマスの数
 //   game.score     いまの石の差（自分の石 − 相手の石）
 //   game.over      どちらも打てなくなったか（終局）
 //   game.theirMoveCount  相手が（いま相手の番だったら）打てる手の数。「game.moves.length − game.theirMoveCount」は、盤の評価に使える
+//   game.myStable  自分の確定石（もう裏返されない石）の数。game.theirStable は、相手の確定石の数。
+//                  数え漏れはあるが、確定石でない石を、数えることはない（角、角から続く辺の石、盤が埋まったときの全部の石など）
 //   game.after(move)  その手を打ったあとの局面。「相手の番」で、相手から見た局面になる
 //   game.pass()    打てる手がないときの、パス。「相手の番」の局面になる
 //   game.solve()   最後まで読み切ったときの、石の差（自分の石 − 相手の石）。パスも考える。空きが少ないときだけ使える
 //
 // 内部は、1次元の盤（Int8Array）で計算している。game.board（2次元）は、使われたときだけ作る。
-import { createEngine } from "./engine.js";
+import { engineFor, sizeOfBoard } from "./engine.js";
 
-const E = createEngine(6);
-const SIZE = 6;
-export const SOLVE_MAX_EMPTIES = 13; // game.solve() を使える空きマスの数の上限（これより多いと、遅い端末で、1手の制限時間に間に合わない。bench.html の測定が目安）
+// game.solve() を使える空きマスの数の上限（これより多いと、遅い端末で、1手の制限時間に間に合わない。bench.html の測定が目安）。盤の大きさごと。
+// 8×8 は 12：開発用PCで、ランダムな局面 300 個の最悪は、空き 12 で約 0.09 秒、空き 13 で約 0.33 秒（6×6 の空き 13 は約 0.10 秒）。
+// 授業用の端末が 10 倍遅くても、1手の制限時間（3秒）に、6×6 と同じくらいの余裕を残すため。測り直したら、ここを変える。
+export const SOLVE_MAX_BY_SIZE = { 6: 13, 8: 12 };
+export const SOLVE_MAX_EMPTIES = SOLVE_MAX_BY_SIZE[6]; // 6×6 の上限（昔からの名前）
 
 // 生徒に見せるエラー（kind は、画面での分類用）
 export class StudentError extends Error {
@@ -33,46 +40,91 @@ export class StudentError extends Error {
   }
 }
 
-const nameOf = (idx) => String.fromCharCode(65 + (idx % SIZE)) + (Math.floor(idx / SIZE) + 1);
+const nameOf = (idx, size) => String.fromCharCode(65 + (idx % size)) + (Math.floor(idx / size) + 1);
 
 // 打てる手 { row, col, name, flips, openness, score }。name と openness は、使われたときに計算する
 // （先読みの探索では、局面ごとに何千回も手の一覧を作るので、使わない値は計算しない）。
 // どの局面の手かは、見えない印（OWNER）に持たせる。
 const OWNER = Symbol("game");
+// 使われたときに計算して、覚えておく値の置き場（Symbol なので、Object.keys や JSON.stringify には出ない。手を作るときの仕事は、増やさない）
+const NEXT = Symbol("next");
+const THEIR = Symbol("theirMoves");
+const STABLE = Symbol("stable");
 class Move {
   constructor(game, idx, flips) {
-    this.row = Math.floor(idx / SIZE);
-    this.col = idx % SIZE;
+    const size = game._size;
+    this.row = Math.floor(idx / size);
+    this.col = idx % size;
     this.flips = flips;
     this.score = undefined;
     this[OWNER] = game;
   }
   get name() {
-    return nameOf(this.row * SIZE + this.col);
+    const size = this[OWNER]._size;
+    return nameOf(this.row * size + this.col, size);
   }
   get openness() {
-    return E.flipsAndOpenness(this[OWNER]._abs, this.row * SIZE + this.col, this[OWNER]._side)[1];
+    const g = this[OWNER];
+    return g._E.flipsAndOpenness(g._abs, this.row * g._size + this.col, g._side)[1];
+  }
+  // その手を打ったあとの盤（絶対の盤）。theirMoves と stable が、同じ盤を使えるように、1度だけ作る
+  _next() {
+    if (!this[NEXT]) {
+      const g = this[OWNER];
+      const next = g._abs.slice();
+      g._E.applyMove(next, this.row * g._size + this.col, g._side);
+      this[NEXT] = next;
+    }
+    return this[NEXT];
+  }
+  // その手を打ったあと、相手が打てる手の数（少ないほど、相手は困る）
+  get theirMoves() {
+    if (this[THEIR] === undefined) {
+      const g = this[OWNER];
+      const next = this._next();
+      let k = 0;
+      for (let idx = 0; idx < next.length; idx++) if (g._E.canMove(next, idx, -g._side)) k++;
+      this[THEIR] = k;
+    }
+    return this[THEIR];
+  }
+  // その手を打ったあとの、自分の確定石（もう裏返されない石）の数
+  get stable() {
+    if (this[STABLE] === undefined) {
+      const g = this[OWNER];
+      const [b, w] = g._E.stableCounts(this._next());
+      this[STABLE] = g._side === 1 ? b : w;
+    }
+    return this[STABLE];
   }
 }
 
-function moveIndex(move, where) {
-  if (!move || typeof move !== "object" || !Number.isInteger(move.row) || !Number.isInteger(move.col) || move.row < 0 || move.row >= SIZE || move.col < 0 || move.col >= SIZE) {
-    throw new StudentError(`${where}：手は、game.moves の中の1つを渡してください（row と col が、0〜5 の整数の手です）。`);
+function moveIndex(move, where, size) {
+  if (!move || typeof move !== "object" || !Number.isInteger(move.row) || !Number.isInteger(move.col) || move.row < 0 || move.row >= size || move.col < 0 || move.col >= size) {
+    throw new StudentError(`${where}：手は、game.moves の中の1つを渡してください（row と col が、0〜${size - 1} の整数の手です）。`);
   }
-  return move.row * SIZE + move.col;
+  return move.row * size + move.col;
 }
 
 export class Game {
-  constructor(abs, side) {
+  constructor(abs, side, size = sizeOfBoard(abs)) {
     this._abs = abs; // 絶対の盤（黒 = 1、白 = -1）。書きかえない
+    this._size = size; // 盤の1辺（6 か 8）
+    this._E = engineFor(size);
     this._side = side; // いま打つ人の色
     this._moves = null;
     this._board = null;
     this._counts = null;
+    this._stables = null;
+  }
+
+  get size() {
+    return this._size;
   }
 
   get board() {
     if (!this._board) {
+      const SIZE = this._size;
       const rows = [];
       for (let r = 0; r < SIZE; r++) {
         const row = [];
@@ -88,7 +140,8 @@ export class Game {
     if (!this._moves) {
       const moves = [];
       const abs = this._abs;
-      for (let idx = 0; idx < 36; idx++) {
+      const E = this._E;
+      for (let idx = 0; idx < abs.length; idx++) {
         if (abs[idx] !== 0) continue;
         const flips = E.flipsAt(abs, idx, this._side);
         if (flips > 0) moves.push(new Move(this, idx, flips));
@@ -99,24 +152,39 @@ export class Game {
   }
 
   _count() {
-    if (!this._counts) this._counts = E.count(this._abs);
+    if (!this._counts) this._counts = this._E.count(this._abs);
     return this._counts;
   }
   // 相手が打てる手の数（いま相手の番だったら）。評価の材料に使う。
   get theirMoveCount() {
     let k = 0;
-    for (let idx = 0; idx < 36; idx++) if (E.canMove(this._abs, idx, -this._side)) k++;
+    const E = this._E;
+    for (let idx = 0; idx < this._abs.length; idx++) if (E.canMove(this._abs, idx, -this._side)) k++;
     return k;
   }
   get empties() {
     return this._count()[2];
+  }
+  _stableCounts() {
+    if (!this._stables) this._stables = this._E.stableCounts(this._abs);
+    return this._stables;
+  }
+  // 自分の確定石の数（もう裏返されない石。数え漏れはあるが、確定石でない石を数えることはない）
+  get myStable() {
+    const [b, w] = this._stableCounts();
+    return this._side === 1 ? b : w;
+  }
+  // 相手の確定石の数
+  get theirStable() {
+    const [b, w] = this._stableCounts();
+    return this._side === 1 ? w : b;
   }
   get score() {
     const [b, w] = this._count();
     return (b - w) * this._side;
   }
   get over() {
-    return this.moves.length === 0 && !E.hasMove(this._abs, -this._side);
+    return this.moves.length === 0 && !this._E.hasMove(this._abs, -this._side);
   }
 
   after(move) {
@@ -124,27 +192,28 @@ export class Game {
     if (owner && owner !== this) {
       throw new StudentError("game.after に、別の局面の手を渡しています（game.after には、その game の game.moves の手を渡してください）。");
     }
-    const idx = moveIndex(move, "game.after");
-    if (E.flipsAt(this._abs, idx, this._side) === 0) throw new StudentError(`game.after：${nameOf(idx)} には、打てません。`);
+    const idx = moveIndex(move, "game.after", this._size);
+    if (this._E.flipsAt(this._abs, idx, this._side) === 0) throw new StudentError(`game.after：${nameOf(idx, this._size)} には、打てません。`);
     const next = this._abs.slice();
-    E.applyMove(next, idx, this._side);
-    return new Game(next, -this._side);
+    this._E.applyMove(next, idx, this._side);
+    return new Game(next, -this._side, this._size);
   }
 
   pass() {
-    if (E.hasMove(this._abs, this._side)) throw new StudentError("game.pass：打てる手があるので、パスはできません。");
-    return new Game(this._abs, -this._side);
+    if (this._E.hasMove(this._abs, this._side)) throw new StudentError("game.pass：打てる手があるので、パスはできません。");
+    return new Game(this._abs, -this._side, this._size);
   }
 
   solve() {
-    if (this.empties > SOLVE_MAX_EMPTIES) {
-      throw new StudentError(`game.solve は、空きマスが ${SOLVE_MAX_EMPTIES} 個以下のときだけ使えます（いまは ${this.empties} 個。if (game.empties <= 12) のように、使う場面を決めましょう）。`);
+    const max = SOLVE_MAX_BY_SIZE[this._size];
+    if (this.empties > max) {
+      throw new StudentError(`game.solve は、空きマスが ${max} 個以下のときだけ使えます（いまは ${this.empties} 個。if (game.empties <= ${max - 1}) のように、使う場面を決めましょう）。`);
     }
-    return this._side * E.solve(this._abs.slice(), this._side);
+    return this._side * this._E.solve(this._abs.slice(), this._side);
   }
 }
 
-// flat: 絶対の盤（長さ36、黒 = 1、白 = -1）、turn: いま打つ人の色
+// flat: 絶対の盤（長さ36 か 64、黒 = 1、白 = -1）、turn: いま打つ人の色
 export function createGame(flat, turn) {
   return new Game(Int8Array.from(flat), turn);
 }
@@ -190,13 +259,13 @@ export function playChooseMove(fn, flat, turn) {
   if (out === undefined || out === null) {
     throw new StudentError("chooseMove が、手を返していません（最後に return bestMove(game.moves); を書きましたか？）。");
   }
-  const idx = moveIndex(out, "chooseMove の返した手");
+  const idx = moveIndex(out, "chooseMove の返した手", game._size);
   const owner = out[OWNER];
   if (owner && owner !== game) {
     throw new StudentError("chooseMove が、別の局面（game.after で作った局面）の手を返しています。いまの game.moves の手を返してください。");
   }
-  if (E.flipsAt(game._abs, idx, turn) === 0) {
-    throw new StudentError(`chooseMove が返した ${nameOf(idx)} には、打てません（打てる場所は game.moves の中にあります）。`);
+  if (game._E.flipsAt(game._abs, idx, turn) === 0) {
+    throw new StudentError(`chooseMove が返した ${nameOf(idx, game._size)} には、打てません（打てる場所は game.moves の中にあります）。`);
   }
   const scores = [];
   if (game._moves) {

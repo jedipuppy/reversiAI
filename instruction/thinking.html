@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>自分の思考を明確化する | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">強いAIをつくるコツ 1</span>
+            <h1>自分の思考を明確化する</h1>
+            <p>”なんとなくいい手”の根拠を</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>強いAIをつくる、いちばんの近道は、<b>自分が「いい手」と思う理由を、言葉にする</b>ことです。言葉になれば、数字にできます。数字になれば、AIに伝えられます。</p>
+        </div>
+
+        <h2><span class="no">1</span>まず、自分で打ってみる</h2>
+        <ol class="howto-steps">
+            <li>主ページの <b class="ui">対戦設定</b> で、<b class="ui">黒番</b> を「人間」、<b class="ui">白番</b> を「Lv.2 すみっこ」などにして、<b class="ui">設定</b> を押します。</li>
+            <li>盤をクリックして、打ちます。「ここが、いい手だな」と思ったら、<b>なぜそう思ったのか</b>を、声に出してみましょう。</li>
+        </ol>
+        <figure class="howto-fig">
+            <img src="../assets/img/howto/settings.webp" width="1200" height="169" loading="lazy" alt="対戦設定の欄。黒番は人間、白番はAI。1 黒番、2 白番、3 速さ、4 設定ボタン。">
+            <figcaption>黒番を「人間」、白番を AI にします。</figcaption>
+        </figure>
+
+        <h2><span class="no">2</span>理由を、言葉にする</h2>
+        <p>「なんとなく」の中身は、たいてい、つぎのどれかです。ペアで、見つけた理由を、紙に書き出してみましょう（<a href="../worksheet.html">ワークシート</a>）。</p>
+        <div class="howto-table-wrap howto-scroll">
+        <table class="howto-table stack">
+            <thead><tr><th>理由</th><th>くわしく</th><th>AIの部品</th></tr></thead>
+            <tbody>
+                <tr><td>場所がいい</td><td>四すみ（角）は、あとから裏返されない。角のとなりは、相手に角を取られやすい。</td><td><span class="chip chip-board">盤面の点</span></td></tr>
+                <tr><td>たくさん返せる</td><td>返せる石が多い手は、強そう？　でも、序盤に返しすぎると、あとで困ることもあります。</td><td><span class="chip chip-flips">返す石の数×係数</span></td></tr>
+                <tr><td>相手の打てる場所が少ない</td><td>相手が打てる手を減らせると、有利です。裏返した石のまわりに、空きマスが多いと、相手に、打つ場所をあげてしまいます（その空きマスの数を、開放度と呼びます）。相手が打てる場所の数そのものを、数えることもできます。</td><td><span class="chip chip-open">開放度×係数</span>　<span class="chip chip-mob">相手の手の数×係数</span></td></tr>
+                <tr><td>もう取られない石がある</td><td>角や、角から続く辺の石は、もう裏返されません。そういう石（確定石）が多いと、有利です。</td><td><span class="chip chip-stable">確定石×係数</span></td></tr>
+                <tr><td>終盤の読み</td><td>空きが少なくなったら、「最後に何個差で勝つか」を、数えられます。</td><td>読み切り（<a href="complex.html">より複雑なAI</a>）</td></tr>
+            </tbody>
+        </table>
+        </div>
+
+        <h2><span class="no">3</span>言葉を、数字にする</h2>
+        <div class="howto-scroll">
+        <table class="howto-table">
+            <thead><tr><th>言葉</th><th>AIのコードでは</th></tr></thead>
+            <tbody>
+                <tr><td>「ここは、いい場所」</td><td>評価表の、そのマスの点数を大きく（<code>boardScore</code>）</td></tr>
+                <tr><td>「ここは、悪い場所」</td><td>評価表の、そのマスの点数を、マイナスに</td></tr>
+                <tr><td>「たくさん返す手が好き（嫌い）」</td><td>返す石の数の係数（<code>flipFactor</code>）を、プラス（マイナス）に</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/editor.webp" width="912" height="686" loading="lazy" alt="評価盤エディタ。1 上下左右をそろえるチェックボックス。2 マスごとの点数の表。">
+            <figcaption>表の数字を、直接、書きかえられます。</figcaption>
+        </figure>
+        <p>主ページの <b class="ui">評価盤エディタ（マスの点数を、表で変える）</b> で、6×6の表を、直接、書きかえられます。<b class="ui">上下左右（回転・反転）を、そろえる</b> にチェックがあると、1か所を変えたとき、同じ位置にあたる、ほかのマスも、いっしょに変わります。</p>
+
+        <h2><span class="no">4</span>2人の意見が分かれたら</h2>
+        <p>「角のとなりは、悪い場所？」のように、ペアで意見が分かれたら、<b>2つのAIをつくって、戦わせる</b>のが、いちばんです。<a href="strength.html">AIの強さを測る</a> のページに、やり方があります。</p>
+
+        <div class="howto-pager">
+            <a href="tournament.html">← AI大会を開く</a>
+            <a href="ai-thinking.html">つぎ：AIの思考を確認する →</a>
+        </div>
+    </main>
+</body>
+
+</html>

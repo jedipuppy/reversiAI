@@ -4,6 +4,8 @@ import { engine } from "../game.js";
 
 // 読み切る局面の、空きマスの数の上限。これより多いと、読み切りの時間が急に長くなる（開発用PCで、14マスの最悪が約0.13秒。1マス増えるごとに、約3倍）。
 export const REVIEW_MAX_EMPTIES = 14;
+// 8×8 は、同じ空きマスの数でも、1手の読み切りが遅い（開発用PCで、ランダムな局面 300 個の最悪は、13マスで約0.33秒。6×6 の14マスは約0.13秒）。1つ少なくする。
+export const REVIEW_MAX_BY_SIZE = { 6: REVIEW_MAX_EMPTIES, 8: 13 };
 
 // 読み切る対象の局面の番号（終局に近い順＝後ろから）。空きマスは、手が進むほど少なくなるので、後ろの連続した部分。
 export function reviewTargets(positions, maxEmpties = REVIEW_MAX_EMPTIES) {

@@ -1,8 +1,15 @@
 // ゲームの進行（画面に依存しない部分）。
-import { createEngine } from "./engine/engine.js";
+import { engineFor } from "./engine/engine.js";
 
-export const engine = createEngine(6);
-export const SIZE = engine.size;
+// 盤の大きさは、ふだんは 6×6。主ページだけが、起動のときに setBoardSize(8) で 8×8 にできる
+// （ES モジュールの「生きた束縛」なので、これを import している側も、新しい値を見る）。
+// 研究室・大会・測定のページは、これを呼ばないので、ずっと 6×6 のまま。
+export let engine = engineFor(6);
+export let SIZE = engine.size;
+export function setBoardSize(size) {
+  engine = engineFor(size);
+  SIZE = engine.size;
+}
 
 // 1局面。board: 1次元の盤、turn: 次に打つ側（パスのときは同じ側）、over: 終局、
 //   move: 直前に打ったマス（初期局面は -1）、mover: 直前に打った側、passed: 直前の手のあと、パスになった側（なければ0）

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>評価値を調べる | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">AIの頭の中を見る</span>
+            <h1>評価値を調べる</h1>
+            <p>どこがいい手でどこが悪い手？AIの思考を知る</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>AIは、打てる手のそれぞれに、<b>点数（評価値）</b>をつけて、いちばん高い手を選びます。どの手を、何点だと思っているのかを、<b>盤の上に出して</b>、調べてみましょう。</p>
+        </div>
+
+        <h2><span class="no">1</span>やり方：3つの操作</h2>
+        <figure class="howto-fig">
+            <img src="../assets/img/howto/controls.webp" width="970" height="273" loading="lazy" alt="盤の下の操作欄。1 戻るボタン、2 進むボタン、3 AIの選択肢、4 解析ボタン。">
+            <figcaption>盤の下の、操作の欄。</figcaption>
+        </figure>
+        <ol class="howto-steps">
+            <li>③ の選択肢で、調べたいAI（<b class="ui">自分のAI</b>、または、サンプルAI）を選びます。</li>
+            <li><b class="ui">解析</b>（④）を押します。</li>
+            <li><b class="ui">＜</b>（①）と <b class="ui">＞</b>（②）で、局面を変えて、もう一度 <b class="ui">解析</b> を押すと、別の局面の点数が見られます。</li>
+        </ol>
+
+        <h2><span class="no">2</span>点数の読み方</h2>
+        <div class="howto-cols">
+            <figure class="howto-fig" style="margin:0">
+                <img src="../assets/img/howto/analysis.webp" width="770" height="770" loading="lazy" alt="解析した盤。打てる場所に点数が出ている。1 角のA1は96点で、いちばん高い。2 B5はマイナス53点。">
+                <figcaption>Lv.3 ようじん で、<b class="ui">解析</b> を押したところ。</figcaption>
+            </figure>
+            <div>
+                <ol class="howto-steps">
+                    <li>打てる場所に、<b>AIがつけた点数</b>が、数字で出ます。<b>いちばん大きい数字の手</b>を、AIは打ちます。</li>
+                    <li>マイナスの点は、「打ちたくない手」です。この図では、<b>B5（角のななめとなり）</b>が、−53 点です。</li>
+                </ol>
+                <div class="howto-tip">
+                    <p>まず、<b>自分なら、どこに打つか</b>を決めてから、押しましょう。AIの考えと、同じでしたか？</p>
+                </div>
+            </div>
+        </div>
+
+        <h2>つぎは</h2>
+        <div class="howto-cards">
+            <a href="ai-thinking.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/breakdown.webp" width="906" height="513" loading="lazy" alt=""></div>
+                <div class="body"><b>AIの思考を確認する</b><span>点数の「内訳」を見て、理由を知る</span></div>
+            </a>
+            <a href="ai-mechanism.html" class="howto-card">
+                <div class="thumb"><img src="../assets/img/howto/openness.svg" width="940" height="440" loading="lazy" alt=""></div>
+                <div class="body"><b>AIのしくみ</b><span>点数は、何でできている？</span></div>
+            </a>
+        </div>
+
+        <div class="howto-pager">
+            <a href="ai-mechanism.html">← AIのしくみ</a>
+            <a href="improveAI.html">つぎ：AIを強くする →</a>
+        </div>
+    </main>
+</body>
+
+</html>

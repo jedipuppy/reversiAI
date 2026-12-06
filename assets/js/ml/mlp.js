@@ -7,56 +7,102 @@
 //   中間層：H1 個（ReLU）→ H2 個（ReLU。0なら、なし）→ 出力1個（tanh。-1〜+1。石数差÷36 を目指す）。
 //   学習：Adam（誤差逆伝播を、ここに手で書いてある）。
 //   盤を回したり裏返したりしても、価値は同じ（8通り）。学習のとき、回した盤も使うと、少ない対局で、よく覚える。
-import { engine } from "../game.js";
+import { engineFor, sizeOfBoard } from "../engine/engine.js";
 
-export const N_STONES = 72;
-export const N_IN = 152;
-export const MAX_ACTIVE = 36 + 18 + 18 + 1;
+// 盤の大きさ（6 か 8）ごとの決まり。入力の数は 4n + 8（n = マスの数）：盤面 2n ＋ 打てる場所 2n ＋ 進み具合 8。
+//   盤の大きさは、盤の長さ（36 か 64）で決まる。ネットの大きさは、ネットの入りの数字の数（w1 の長さ ÷ H1）で決まる。
+//   6×6 の決まりは、昔と同じ（下の N_IN・MAX_ACTIVE・SYM）。
+//   進み具合：空きの数を、8つに区切る。6×6 は 4つずつ（1〜32 を 8つ。33 以上は、最後の区切り）、8×8 は 8つずつ（1〜64 を 8つ）。
+const CLASS_TABLE_BY_SIZE = {
+  6: [[0, 1, 2], [1, 3, 4], [2, 4, 5]],
+  8: [[0, 1, 2, 2], [1, 3, 4, 4], [2, 4, 5, 5], [2, 4, 5, 5]],
+};
+// 手を調べる順番（枝刈りがよく効くように）：角 → 辺の中ほど → 内側 → 角のとなり → 角のななめとなり、の順
+const PRIORITY_OF_CLASS = [5, -1, 3, -3, 1, 2];
 
-// 8通りの回し方（マス番号の入れ替え表）：SYM[t][i] = 回したあとの、マス i の場所
-export const SYM = (() => {
+function makeSym(size) {
   const out = [];
   for (let t = 0; t < 8; t++) {
-    const m = new Int8Array(36);
-    for (let r = 0; r < 6; r++)
-      for (let c = 0; c < 6; c++) {
+    const m = new Int8Array(size * size);
+    for (let r = 0; r < size; r++)
+      for (let c = 0; c < size; c++) {
         let rr = r;
         let cc = c;
-        if (t & 1) cc = 5 - cc; // 左右反転
-        if (t & 2) rr = 5 - rr; // 上下反転
+        if (t & 1) cc = size - 1 - cc; // 左右反転
+        if (t & 2) rr = size - 1 - rr; // 上下反転
         if (t & 4) [rr, cc] = [cc, rr]; // 斜めに反転
-        m[r * 6 + c] = rr * 6 + cc;
+        m[r * size + c] = rr * size + cc;
       }
     out.push(m);
   }
   return out;
-})();
+}
+
+function makeSpec(size) {
+  const n = size * size;
+  const table = CLASS_TABLE_BY_SIZE[size];
+  const last = size - 1;
+  const priority = Int8Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / size);
+    const c = i % size;
+    const a = Math.min(r, last - r);
+    const b = Math.min(c, last - c);
+    return PRIORITY_OF_CLASS[table[Math.min(a, b)][Math.max(a, b)]];
+  });
+  return { size, n, nStones: 2 * n, nIn: 4 * n + 8, maxActive: 2 * n + 1, phaseShift: size === 6 ? 2 : 3, sym: makeSym(size), priority, engine: engineFor(size) };
+}
+const SPECS = { 6: makeSpec(6), 8: makeSpec(8) };
+export function nnSpec(size) {
+  const s = SPECS[size];
+  if (!s) throw new Error(`盤の大きさは 6 か 8 です（${size} は使えません）。`);
+  return s;
+}
+const specOfBoard = (board) => nnSpec(sizeOfBoard(board));
+
+export const N_STONES = SPECS[6].nStones;
+export const N_IN = SPECS[6].nIn;
+export const MAX_ACTIVE = SPECS[6].maxActive;
+// 8通りの回し方（マス番号の入れ替え表）：SYM[t][i] = 回したあとの、マス i の場所（6×6。8×8 は nnSpec(8).sym）
+export const SYM = SPECS[6].sym;
+
+// ネット net の盤の大きさ（入りの数字の数から）
+export const netSize = (net) => {
+  const nIn = net.w1.length / net.H1;
+  return nIn === SPECS[6].nIn ? 6 : nIn === SPECS[8].nIn ? 8 : 0;
+};
 
 // 盤 board（手番 turn の側から見る）を、入力の「1になる番号」の並びにする。個数を返す。
 //   sym：回し方（0〜7。0 は、そのまま）
 export function activeInputs(board, turn, out, sym = 0) {
-  const map = SYM[sym];
+  const sp = specOfBoard(board);
+  const { n: cells, sym: syms, engine } = sp;
+  const map = syms[sym];
+  const o2 = 2 * cells;
+  const o3 = 3 * cells;
   let n = 0;
   let empties = 0;
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < cells; i++) {
     const v = board[i];
     if (v === 0) {
       empties++;
-      if (engine.canMove(board, i, turn)) out[n++] = 72 + map[i];
-      if (engine.canMove(board, i, -turn)) out[n++] = 108 + map[i];
-    } else out[n++] = (v === turn ? 0 : 36) + map[i];
+      if (engine.canMove(board, i, turn)) out[n++] = o2 + map[i];
+      if (engine.canMove(board, i, -turn)) out[n++] = o3 + map[i];
+    } else out[n++] = (v === turn ? 0 : cells) + map[i];
   }
-  // 空きの数（1〜32）を、4つずつ：1〜4 → 0、5〜8 → 1、…、29〜32 → 7
-  out[n++] = 144 + Math.max(0, Math.min(7, (empties - 1) >> 2));
+  // 空きの数を区切る：6×6（4つずつ）1〜4 → 0、5〜8 → 1、…、29〜32 → 7。8×8（8つずつ）1〜8 → 0、…、57〜64 → 7
+  out[n++] = 4 * cells + Math.max(0, Math.min(7, (empties - 1) >> sp.phaseShift));
   return n;
 }
 
 // 同じ局面を回した（sym）入力の並びを、base（回していない並び、n 個）から作る。打てる場所の判定は、1回で済む。
-export function permuteActive(base, n, sym, out) {
-  const map = SYM[sym];
+//   size：盤の大きさ（初めは 6）
+export function permuteActive(base, n, sym, out, size = 6) {
+  const { n: cells, sym: syms } = nnSpec(size);
+  const map = syms[sym];
+  const phase = 4 * cells;
   for (let k = 0; k < n; k++) {
     const a = base[k];
-    out[k] = a >= 144 ? a : a - (a % 36) + map[a % 36];
+    out[k] = a >= phase ? a : a - (a % cells) + map[a % cells];
   }
   return n;
 }
@@ -64,7 +110,8 @@ export function permuteActive(base, n, sym, out) {
 // ---- ネットワーク ----
 // 構造：入力152個 →（0か1の入力なので、足し算だけ）中間層1（H1個）→ 中間層2（H2個、0ならなし）→ 中間層3（H3個、0ならなし）→ 出力1個（tanh）。
 //   中間層は、すべて ReLU。入りの数字（w1・w2・wm）と、足す数字（b1・b2・bm）、出力の数字（w3・b3）。
-export function createNet(hidden1, hidden2, rng, hidden3 = 0) {
+export function createNet(hidden1, hidden2, rng, hidden3 = 0, size = 6) {
+  const N_IN = nnSpec(size).nIn;
   const H1 = hidden1;
   const H2 = hidden2;
   const H3 = hidden2 > 0 ? hidden3 : 0;
@@ -102,12 +149,13 @@ function denseLayers(net) {
 }
 
 const scratchH = [new Float64Array(1024), new Float64Array(1024), new Float64Array(1024)];
-const scratchActive = new Int32Array(MAX_ACTIVE);
+const scratchActive = new Int32Array(SPECS[8].maxActive);
 
 // 順伝播。active は、1になる入力の番号（n 個）。hs[0]・hs[1]・hs[2] に、各層の値を書く。出力（-1〜+1）を返す。
 export function forward(net, active, n, hs = scratchH) {
   const H1 = net.H1;
   const h1 = hs[0];
+  const N_IN = net.w1.length / H1;
   for (let j = 0; j < H1; j++) {
     let a = net.b1[j];
     const base = j * N_IN;
@@ -149,6 +197,7 @@ export function createAdam(net) {
 
 export function trainBatch(net, adam, samples, lr = 0.003, b1c = 0.9, b2c = 0.999, eps = 1e-8) {
   const H1 = net.H1;
+  const N_IN = net.w1.length / H1;
   const L = denseLayers(net);
   const g = {};
   for (const k of PARAM_NAMES) if (net[k]) g[k] = new Float64Array(net[k].length);
@@ -235,19 +284,19 @@ export function netFromJSON(j) {
 // ---- ネットワークを使った、手の選び方（読み） ----
 // 局面 board で side の番のとき、side から見た価値。depth 手読んで、先の局面をネットで評価する。
 //   終局したら、本当の石数差÷36 を使う。パスは、手を読む深さを1つ使う。
-function negamax(valueFn, board, side, depth) {
+function negamax(engine, valueFn, board, side, depth) {
   const moves = engine.legalMoves(board, side);
   if (moves.length === 0) {
     // 手番の側が打てない：相手が打てるなら、相手の番。どちらも打てないなら終局。
-    if (!engine.hasMove(board, -side)) return (side * engine.diff(board)) / 36;
-    return -negamax(valueFn, board, -side, depth);
+    if (!engine.hasMove(board, -side)) return (side * engine.diff(board)) / engine.n;
+    return -negamax(engine, valueFn, board, -side, depth);
   }
   if (depth <= 0) return valueFn(board, side);
   let best = -Infinity;
   for (const m of moves) {
     const child = board.slice();
     engine.applyMove(child, m, side);
-    const v = -negamax(valueFn, child, -side, depth - 1);
+    const v = -negamax(engine, valueFn, child, -side, depth - 1);
     if (v > best) best = v;
   }
   return best;
@@ -256,34 +305,26 @@ function negamax(valueFn, board, side, depth) {
 // 打てる手（マス番号の小さい順）それぞれの価値（side から見た）。depth=1：1手読み（打った直後の局面を、ネットで評価）
 // 価値を出す関数（valueFn(盤, 手番) → turn の側から見た価値）を、渡して使う。ネットワークでも、辺のモデルでも、同じ読み方になる。
 export function moveValuesWith(valueFn, board, turn, depth = 1) {
+  const engine = engineFor(sizeOfBoard(board));
   const moves = engine.legalMoves(board, turn);
   return moves.map((m) => {
     const child = board.slice();
     engine.applyMove(child, m, turn);
-    return -negamax(valueFn, child, -turn, depth - 1);
+    return -negamax(engine, valueFn, child, -turn, depth - 1);
   });
 }
 export const moveValues = (net, board, turn, depth = 1) => moveValuesWith((b, t) => valueOf(net, b, t), board, turn, depth);
 
 // ---- 枝刈りつきの読み（深く読むとき用） ----
-// 手を調べる順番（枝刈りがよく効くように）：角 → 辺の中ほど → 内側 → 角のとなり → 角のななめとなり、の順
-const CLASS_TABLE = [[0, 1, 2], [1, 3, 4], [2, 4, 5]];
-const PRIORITY_OF_CLASS = [5, -1, 3, -3, 1, 2];
-const PRIORITY = Array.from({ length: 36 }, (_, i) => {
-  const r = Math.floor(i / 6);
-  const c = i % 6;
-  const a = Math.min(r, 5 - r);
-  const b = Math.min(c, 5 - c);
-  return PRIORITY_OF_CLASS[CLASS_TABLE[Math.min(a, b)][Math.max(a, b)]];
-});
-const byPriority = (a, b) => PRIORITY[b] - PRIORITY[a] || a - b;
+// 手を調べる順番は、nnSpec(size).priority（上の PRIORITY_OF_CLASS）：角 → 辺の中ほど → 内側 → 角のとなり → 角のななめとなり
+const byPriorityOf = (priority) => (a, b) => priority[b] - priority[a] || a - b;
 
 // negamax に、アルファ・ベータ法の枝刈りをつけたもの。値は、枝刈りをしない negamax と同じ（窓の中なら）。
-function alphaBeta(valueFn, board, side, depth, alpha, beta) {
+function alphaBeta(engine, byPriority, valueFn, board, side, depth, alpha, beta) {
   const moves = engine.legalMoves(board, side);
   if (moves.length === 0) {
-    if (!engine.hasMove(board, -side)) return (side * engine.diff(board)) / 36;
-    return -alphaBeta(valueFn, board, -side, depth, -beta, -alpha);
+    if (!engine.hasMove(board, -side)) return (side * engine.diff(board)) / engine.n;
+    return -alphaBeta(engine, byPriority, valueFn, board, -side, depth, -beta, -alpha);
   }
   if (depth <= 0) return valueFn(board, side);
   moves.sort(byPriority);
@@ -291,7 +332,7 @@ function alphaBeta(valueFn, board, side, depth, alpha, beta) {
   for (const m of moves) {
     const child = board.slice();
     engine.applyMove(child, m, side);
-    const v = -alphaBeta(valueFn, child, -side, depth - 1, -beta, -alpha);
+    const v = -alphaBeta(engine, byPriority, valueFn, child, -side, depth - 1, -beta, -alpha);
     if (v > best) best = v;
     if (best > alpha) alpha = best;
     if (alpha >= beta) break;
@@ -302,6 +343,9 @@ function alphaBeta(valueFn, board, side, depth, alpha, beta) {
 // 最も価値の高い手（マス番号）。同じ価値なら、マス番号の小さいほう（moveValuesWith で選ぶのと、同じ手）。
 // 2手め以降は、いまの最善より、ほんの少し下まで窓を広げて調べる（同じ価値の手を、正確に見分けるため）。
 export function searchMove(valueFn, board, turn, depth) {
+  const sp = specOfBoard(board);
+  const engine = sp.engine;
+  const byPriority = byPriorityOf(sp.priority);
   const moves = engine.legalMoves(board, turn);
   if (moves.length <= 1) return moves.length ? moves[0] : -1;
   const EPS = 1e-9;
@@ -310,7 +354,7 @@ export function searchMove(valueFn, board, turn, depth) {
   for (const m of [...moves].sort(byPriority)) {
     const child = board.slice();
     engine.applyMove(child, m, turn);
-    const v = -alphaBeta(valueFn, child, -turn, depth - 1, -Infinity, -(best - EPS));
+    const v = -alphaBeta(engine, byPriority, valueFn, child, -turn, depth - 1, -Infinity, -(best - EPS));
     if (v > best + 1e-12 || (Math.abs(v - best) <= 1e-12 && m < bestMove)) {
       best = v;
       bestMove = m;

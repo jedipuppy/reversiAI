@@ -1,20 +1,33 @@
 // 画面の動き（canvas の描画、ボタン、対局の進行）。ゲームのルールは game.js と engine/ にある。
-// index.html / index.php の onclick="restart()" などから呼ばれる関数は、一番下で window に置いている。
-import { engine, SIZE, startPosition, play, parseRecord, result } from "./game.js";
-import { SAMPLE_CODE, SAMPLE_NAMES, sampleLabel } from "./engine/samples.js";
+// index.html の onclick="restart()" などから呼ばれる関数は、一番下で window に置いている。
+import { engine, SIZE, setBoardSize, startPosition, play, parseRecord, result } from "./game.js";
+import { sampleCode, sampleNamesFor, sampleLabel } from "./engine/samples.js";
 import { AIRunner } from "./ai-runner.js";
 import { createBreakdownPanel, createShareBar, createReviewPanel } from "./lesson/panels.js";
-import { REVIEW_MAX_EMPTIES, reviewTargets, computeLosses, biggestLosses } from "./lesson/review.js";
-import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines, getLocalStorage } from "./lesson/share.js";
+import { REVIEW_MAX_BY_SIZE, reviewTargets, computeLosses, biggestLosses } from "./lesson/review.js";
+import { payloadFromHash, decodeShare, buildShareUrl, createAutosave, chooseInitialCode, normalizeNewlines, getLocalStorage, storageKeyFor } from "./lesson/share.js";
 import { deriveBreakdown } from "./lesson/breakdown.js";
 import { createHeatmapPanel } from "./lesson/heatmap.js";
 import { createMissionsPanel } from "./lesson/missions-panel.js";
 import { createSamplePanel } from "./lesson/sample-panel.js";
 
+// ---------------------------------------------------------------- 盤の大きさ
+// 盤の大きさは、ページを開くときに、URL の ?size=8 で決まる（ないときは 6×6）。変えるときは、ページを開き直す（右の「盤の大きさ」）。
+// 8×8 は試作：自分のAI・サンプルAI（Lv.1〜6）・解析・振り返りが使える。ミッションは、6×6 だけ。機械学習のNNは、6×6 用と 8×8 用がある。
+const urlSize = (() => {
+  try {
+    return Number(new URLSearchParams(location.search).get("size"));
+  } catch (e) {
+    return 6;
+  }
+})();
+setBoardSize(urlSize === 8 ? 8 : 6);
+const REVIEW_MAX_EMPTIES = REVIEW_MAX_BY_SIZE[SIZE];
+
 // ---------------------------------------------------------------- 設定・状態
-const NUMSIZE = 20; // 盤の外側の、A〜F と 1〜6 の幅
-const COLS = ["A", "B", "C", "D", "E", "F"];
-const ROWS = ["1", "2", "3", "4", "5", "6"];
+const NUMSIZE = 20; // 盤の外側の、A〜 と 1〜 の幅
+const COLS = Array.from({ length: SIZE }, (_, i) => String.fromCharCode(65 + i));
+const ROWS = Array.from({ length: SIZE }, (_, i) => String(i + 1));
 
 let delayMs = 700; // AIが打つまでの待ち時間
 let endDelayMs = 1000; // AI同士の対局が終わってから、次を始めるまでの時間
@@ -30,10 +43,12 @@ let noticeSource = "";
 
 const gameRunner = new AIRunner();
 // 機械学習のNN（Lv.6の対局から学んだネットワーク）。サンプルAI・自分のAIとは、別の Worker で動かす（最初に使うときに作る）。
-const NN_ROLE = "NNL6";
-const NN_LABEL = "NN（機械学習・6手読み）";
+// 6×6 は6手読み、8×8 は4手読み（1手の時間を、Lv.6 めいじん と同じくらいにするため）。名前の数字は、読む手数。
+const NN_DEPTH = SIZE === 6 ? 6 : 4;
+const NN_ROLE = `NNL${NN_DEPTH}`;
+const NN_LABEL = SIZE === 6 ? "NN（機械学習・6手読み）" : "NN（機械学習・4手読み）";
 const nnWorkerUrl = new URL("./ml/ml-worker.js", import.meta.url);
-nnWorkerUrl.searchParams.set("model", "nnl"); // 先に、ネットワークのデータを読み込ませる
+nnWorkerUrl.searchParams.set("model", SIZE === 6 ? "nnl" : "nnl8"); // 先に、ネットワークのデータを読み込ませる
 let nnRunner = null;
 const runnerFor = (role) => (role === NN_ROLE ? nnRunner || (nnRunner = new AIRunner({ workerUrl: nnWorkerUrl })) : gameRunner);
 function cancelGameRunners() {
@@ -56,13 +71,37 @@ const roleLabel = (r) => (r === "original" ? "自分のAI" : r === NN_ROLE ? NN_
 function fillSampleOptions() {
   for (const name of ["black_role", "white_role"]) {
     const sel = document.Preference[name];
-    for (const id of SAMPLE_NAMES) sel.appendChild(new Option(sampleLabel(id), id));
+    for (const id of sampleNamesFor(SIZE)) sel.appendChild(new Option(sampleLabel(id), id));
     sel.appendChild(new Option(NN_LABEL, NN_ROLE));
   }
   const ana = document.Control.ana_role;
-  for (const id of SAMPLE_NAMES) ana.appendChild(new Option(sampleLabel(id), id));
+  for (const id of sampleNamesFor(SIZE)) ana.appendChild(new Option(sampleLabel(id), id));
 }
 fillSampleOptions();
+
+// 「盤の大きさ」の選択（対戦設定の見出しの横）。選ぶと、書きかけのコードを保存して、その大きさでページを開き直す。
+let flushSave = () => {}; // エディタに、コードを読み込み終わってから、本物になる
+function addSizeSelector() {
+  const h5 = document.querySelector("form[name=Preference] h5");
+  if (!h5) return;
+  const sel = document.createElement("select");
+  sel.className = "custom-select custom-select-sm w-auto ml-3";
+  sel.setAttribute("aria-label", "盤の大きさ");
+  sel.id = "board_size";
+  sel.appendChild(new Option("6×6（授業用）", "6"));
+  sel.appendChild(new Option("8×8（試作）", "8"));
+  sel.value = String(SIZE);
+  sel.addEventListener("change", () => {
+    flushSave();
+    const url = new URL(location.href);
+    if (sel.value === "6") url.searchParams.delete("size");
+    else url.searchParams.set("size", sel.value);
+    url.hash = "";
+    location.href = url.toString();
+  });
+  h5.appendChild(sel);
+}
+addSizeSelector();
 const randomSeed = () =>
   window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296);
 
@@ -161,7 +200,7 @@ editor.setSize(null, 700);
 // 評価盤エディタ（コードの boardScore と、双方向につながる）。作れなかったときは、何も出さない。
 let heatmap = null;
 try {
-  heatmap = createHeatmapPanel({ editor, mountBefore: editor.getWrapperElement() });
+  heatmap = createHeatmapPanel({ editor, mountBefore: editor.getWrapperElement(), size: SIZE });
 } catch (e) {
   console.warn("評価盤エディタを作れませんでした", e);
 }
@@ -170,7 +209,7 @@ try {
 //   読み込む順番：共有リンク → 自動保存 → ひな形。読み込みが終わるまで（editorReady）、AIは「自分のAI」を使わない。
 //   共有リンクのコードは、エディタに読み込むだけ（実行はしない）。
 let templateCode = "";
-const autosave = createAutosave(getLocalStorage()); // 取り出せない設定（Cookie 全ブロックなど）でも、盤は動く
+const autosave = createAutosave(getLocalStorage(), storageKeyFor(SIZE)); // 取り出せない設定（Cookie 全ブロックなど）でも、盤は動く
 try {
   createShareBar({
     mountBefore: heatmap ? heatmap.root : editor.getWrapperElement(),
@@ -187,9 +226,9 @@ try {
   console.warn("共有リンクのボタンを作れませんでした", e);
 }
 
-// ミッション（サンプルAIに勝ち越すステージ）。作れなかったら、何も出さない。
+// ミッション（サンプルAIに勝ち越すステージ）。6×6 だけ（強さの調整を、6×6 でしている）。作れなかったら、何も出さない。
 try {
-  createMissionsPanel({
+  if (SIZE === 6) createMissionsPanel({
     mount: document.querySelector(".codingarea"),
     storage: getLocalStorage(),
     getCode: () => editor.getValue(),
@@ -205,6 +244,7 @@ try {
 // サンプルAIのコード。作れなかったら、何も出さない。
 try {
   createSamplePanel({
+    size: SIZE,
     mount: document.querySelector(".codingarea"),
     setCode: (text) => {
       editor.setValue(text);
@@ -218,7 +258,7 @@ try {
 const editorReady = (async () => {
   try {
     // 改行は LF にそろえる（CodeMirror は LF で返す。ひな形が CRLF のサーバーでも、「ひな形のまま」を見分けるため）
-    templateCode = normalizeNewlines(await (await fetch(new URL("./othello-AI.js", import.meta.url))).text());
+    templateCode = normalizeNewlines(await (await fetch(new URL(SIZE === 6 ? "./othello-AI.js" : `./othello-AI-${SIZE}.js`, import.meta.url))).text());
   } catch (e) {
     setNotice("AIのひな形（othello-AI.js）を読み込めませんでした。");
     return;
@@ -255,6 +295,7 @@ const editorReady = (async () => {
     setNotice("前回の、自分のAIのコードを読み込みました（ひな形に戻すときは「ひな形に戻す」）。", "share");
   }
   // 保存は、読み込みが終わってから始める（空のエディタで、保存してあるコードを上書きしないため）
+  flushSave = () => autosave.save(editor.getValue(), templateCode); // 盤の大きさを変えるときに、すぐ保存する
   let saveTimer = null;
   editor.on("change", () => {
     clearTimeout(saveTimer);
@@ -661,7 +702,7 @@ async function analysis() {
   draw();
   if (breakdownPanel) {
     try {
-      const source = { type: "code", code: role === "original" ? editor.getValue() : SAMPLE_CODE[role] };
+      const source = { type: "code", code: role === "original" ? editor.getValue() : sampleCode(role, SIZE) };
       breakdownPanel.show(deriveBreakdown({ board: pos.board, turn: pos.turn, evals, source }));
     } catch (e) {
       console.warn("点数の内訳を出せませんでした", e);

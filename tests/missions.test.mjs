@@ -1,7 +1,7 @@
 // ミッション：しきい値の較正（ひな形は不合格、答えのコードは合格）、集計、進み具合の保存、失敗・中止の扱い。
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MISSIONS, MISSION_GAMES, CODE_OPENNESS, CODE_ENDGAME, CODE_LOOKAHEAD, CODE_PRUNING, scoreMission, judge, runMission, createMissionStore } from "../assets/js/lesson/missions.js";
+import { MISSIONS, MISSION_GAMES, CODE_OPENNESS, CODE_MOBILITY, CODE_STABLE, CODE_ENDGAME, CODE_LOOKAHEAD, CODE_PRUNING, scoreMission, judge, runMission, createMissionStore } from "../assets/js/lesson/missions.js";
 import { samplePlayer } from "../assets/js/ml/ml-players.js";
 import { codePlayer } from "../tools/missions-calibrate.mjs";
 import { TEMPLATE, withTable, TABLE_CORNER } from "./mission-solutions.mjs";
@@ -24,6 +24,8 @@ test("答えのコードで、各ミッションをクリアできる（この�
   const solutions = {
     m1: withTable(TABLE_CORNER, 0),
     m2: CODE_OPENNESS,
+    m6: CODE_MOBILITY,
+    m7: CODE_STABLE,
     m3: CODE_ENDGAME,
     m4: CODE_LOOKAHEAD,
     m5: CODE_PRUNING,
@@ -38,7 +40,7 @@ test("答えのコードで、各ミッションをクリアできる（この�
 
 test("答えのコードは、ほかの種でも、しきい値を下回らない（余裕がある）", async () => {
   // 種を変えても、平均が、しきい値以上（運で不合格になりにくいことの確認）。ミッション5は時間がかかるので、2つだけ。
-  const cases = [["m1", withTable(TABLE_CORNER, 0), [1, 2, 3]], ["m2", CODE_OPENNESS, [1, 2, 3, 4]], ["m3", CODE_ENDGAME, [1, 2, 3]], ["m4", CODE_LOOKAHEAD, [1, 2]], ["m5", CODE_PRUNING, [1, 2]]];
+  const cases = [["m1", withTable(TABLE_CORNER, 0), [1, 2, 3]], ["m2", CODE_OPENNESS, [1, 2, 3, 4]], ["m6", CODE_MOBILITY, [1, 2, 3, 4]], ["m7", CODE_STABLE, [1, 2, 3, 4]], ["m3", CODE_ENDGAME, [1, 2, 3]], ["m4", CODE_LOOKAHEAD, [1, 2]], ["m5", CODE_PRUNING, [1, 2]]];
   for (const [id, code, seeds] of cases) {
     let sum = 0;
     for (const s of seeds) sum += (await play({ ...byId[id], seed: byId[id].seed + 100 * s }, code)).score.rate;
@@ -149,10 +151,11 @@ test("store: 壊れたデータ・知らない名前・保存できない環境�
   t.reset();
 });
 
-test("定義：ミッションは5つ。番号・種・しきい値が、重ならず、妥当", () => {
-  assert.equal(MISSIONS.length, 5);
-  assert.equal(new Set(MISSIONS.map((m) => m.id)).size, 5);
-  assert.equal(new Set(MISSIONS.map((m) => m.seed)).size, 5);
-  assert.deepEqual(MISSIONS.map((m) => m.opponent), ["AI1", "AI2", "AI3", "AI4", "AI5"]);
+test("定義：ミッションは7つ。番号・種・しきい値が、重ならず、妥当", () => {
+  assert.equal(MISSIONS.length, 7);
+  assert.equal(new Set(MISSIONS.map((m) => m.id)).size, 7);
+  assert.deepEqual(MISSIONS.map((m) => m.no), [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(new Set(MISSIONS.map((m) => m.seed)).size, 7);
+  assert.deepEqual(MISSIONS.map((m) => m.opponent), ["AI1", "AI2", "AI3", "AI3", "AI3", "AI4", "AI5"]);
   assert.ok(MISSIONS.every((m) => m.pass > 0.4 && m.pass <= 0.7 && m.hints.length >= 2 && m.title && m.goal && m.story));
 });

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>AIの強さを測る | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">強いAIをつくるコツ 3</span>
+            <h1>AIの強さを測る</h1>
+            <p>他AIとの対戦成績から評価する</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>「勝った！」「負けた！」は、1局だけでは、運かもしれません。<b>たくさん戦って、割合で</b>、強さを測りましょう。</p>
+        </div>
+
+        <h2><span class="no">1</span>主ページで、自動で何局も戦わせる</h2>
+        <figure class="howto-fig">
+            <img src="../assets/img/howto/winbar-settings.webp" width="1200" height="169" loading="lazy" alt="対戦設定の欄。黒番は Lv.3 ようじん、白番は Lv.2 すみっこ、速さは超高速。1 黒番、2 白番、3 速さに番号がついている。">
+            <figcaption>黒番と白番にAIを選び、速さを「超高速」にして、<b class="ui">設定</b> を押します（写真は、Lv.3 ようじん と Lv.2 すみっこ の例です）。</figcaption>
+        </figure>
+        <figure class="howto-fig">
+            <img src="../assets/img/howto/winbar.webp" width="918" height="93" loading="lazy" alt="勝敗数の棒グラフ。4 黒の勝ち、引き分け、白の勝ちの回数がたまっている。">
+            <figcaption>④ <b class="ui">勝敗数</b> の棒に、黒・引き分け・白の回数が、たまっていきます。</figcaption>
+        </figure>
+        <ol class="howto-steps">
+            <li><b class="ui">対戦設定</b> で、<b class="ui">黒番</b> を「自分のAI」、<b class="ui">白番</b> を「Lv.2 すみっこ」などにします。</li>
+            <li><b class="ui">速さ</b> を「超高速」にして、<b class="ui">設定</b> を押します。AI同士の対局が、続けて行われます。</li>
+            <li>下の <b class="ui">勝敗数</b> の棒に、黒・引き分け・白の回数が、たまっていきます。</li>
+            <li><b>黒番と白番を入れかえて</b>、もう一度やります（黒のほうが有利、白のほうが有利、という偏りを、打ち消すため）。</li>
+        </ol>
+        <div class="howto-warn">
+            <p>20局より少ない結果は、運のばらつきが大きいです。「勝率が6割」でも、強いとは、言い切れません。</p>
+        </div>
+
+        <h2><span class="no">2</span>大会のページで、まとめて測る</h2>
+        <p><b class="ui">大会</b> のページで、「自分のAI」と、サンプルAIを、全部出して、<b class="ui">大会を始める</b> を押すと、全員と、先手・後手を入れ替えて、何局も戦います（くわしくは、<a href="tournament.html">AI大会を開く</a>）。</p>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/tournament-result.webp" width="1200" height="791" loading="lazy" alt="大会の結果。1 順位の表。2 勝率の表。">
+            <figcaption>① 順位の表と、② 勝率の表。</figcaption>
+        </figure>
+        <ul>
+            <li><b>勝率の表</b>で、「どの相手に強くて、どの相手に弱いか」が見えます。</li>
+            <li><b>得点の割合</b>（勝ち1、引き分け0.5）が、0.5 なら、互角です。</li>
+            <li>AIを変えたら、同じ設定で、もう一度測って、<b>前より上がったか</b>を、確かめます。</li>
+        </ul>
+
+        <h2><span class="no">3</span>ミッションで、段階的に測る</h2>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/missions.webp" width="912" height="498" loading="lazy" alt="ミッションの欄。1 ミッションの見出し。2 いまのコードで、挑戦するボタン。3 40局の結果。">
+            <figcaption>② を押すと、40局戦って、③ に得点の割合が出ます。</figcaption>
+        </figure>
+        <p>主ページの <b class="ui">ミッション</b> では、サンプルAIの Lv.1 ガブリ から Lv.5 さきよみ まで、順番に、勝ち越しを目指せます。<b class="ui">いまのコードで、挑戦する</b> を押すと、40局戦って、得点の割合が出ます。</p>
+
+        <h2><span class="no">4</span>気をつけること：1つの相手だけに合わせない</h2>
+        <div class="howto-warn">
+            <p>「すみっこに勝つ」ことだけを目指して、数字を調整していくと、<b>すみっこにだけ強い</b>AIになってしまうことがあります（これを、過学習と呼びます）。</p>
+        </div>
+        <p>調整に使った相手とは、別の相手とも、戦って、確かめましょう。<a href="../lab.html">研究室</a> では、機械に、評価表を調整させて、「訓練の相手」と「確認の相手」の、両方で、強さの変化を見られます。</p>
+
+        <div class="howto-pager">
+            <a href="ai-thinking.html">← AIの思考を確認する</a>
+            <a href="complex.html">つぎ：より複雑なAIをつくる →</a>
+        </div>
+    </main>
+</body>
+
+</html>

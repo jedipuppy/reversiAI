@@ -1,6 +1,7 @@
 // 機械学習のAI（MCTS、評価表の進化の結果、ネットワーク）を、審判（referee.js）の player の形で使う部品。
 // Worker の中でも、Node（テスト・学習・測定）の中でも、同じものが動く。
 import { engine } from "../game.js";
+import { engineFor, sizeOfBoard } from "../engine/engine.js";
 import { mulberry32 } from "../engine/prng.js";
 import { mctsChoose } from "./mcts.js";
 import { tableChoose } from "./table-ai.js";
@@ -13,6 +14,8 @@ export const MCTS_NAMES = ["MCTS100", "MCTS400", "MCTS1600"];
 // 終盤の完全読み：空きが maxEmpties 以下なら、すべての手を最後まで読み切って、石数差がいちばん大きくなる手（同じなら、マス番号の小さいほう）。
 // 空きがそれより多いときは -1（評価値で選ぶ）。
 export function exactChoose(board, turn, maxEmpties) {
+  const engine = engineFor(sizeOfBoard(board)); // 盤の大きさは、盤の長さから（6×6 でも 8×8 でも動く）
+  const n = engine.n;
   if (!maxEmpties || engine.count(board)[2] > maxEmpties) return -1;
   const moves = engine.legalMoves(board, turn);
   let bi = 0;
@@ -22,7 +25,7 @@ export function exactChoose(board, turn, maxEmpties) {
     engine.applyMove(child, moves[i], turn);
     const next = engine.nextTurn(child, turn).turn;
     // 2手め以降は、「いまの最善より、よいか」だけが分かる窓で読む（そのほうが速い。選ぶ手は、同じ）
-    const v = i === 0 ? turn * engine.solve(child, next) : turn * (turn === 1 ? engine.solve(child, next, bv, 36) : engine.solve(child, next, -36, -bv));
+    const v = i === 0 ? turn * engine.solve(child, next) : turn * (turn === 1 ? engine.solve(child, next, bv, n) : engine.solve(child, next, -n, -bv));
     if (v > bv) { bv = v; bi = i; }
   }
   return moves[bi];
@@ -39,10 +42,12 @@ export function edgeChoose(model, board, turn, depth) {
 
 // ネットワークが、終盤を完全読みに切りかえる、空きマスの数（これ以下は、評価値ではなく、最後まで読み切る）
 export const NN_EXACT_EMPTIES = 14;
+// 盤の大きさごと（8×8 は、1手の時間が 6×6 と同じくらいになる数。AI6（めいじん）の読み切りは 12 まで）
+export const NN_EXACT_BY_SIZE = { 6: NN_EXACT_EMPTIES, 8: 12 };
 
 // ネットワークで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）。終盤（空き12以下）は、完全読み。
 export function nnChoose(net, board, turn, depth) {
-  const exact = exactChoose(board, turn, NN_EXACT_EMPTIES);
+  const exact = exactChoose(board, turn, NN_EXACT_BY_SIZE[sizeOfBoard(board)]);
   if (exact >= 0) return exact;
   return searchMove((b, t) => netValue(net, b, t), board, turn, depth);
 }
@@ -57,7 +62,7 @@ export const samplePlayer = (name) => ({
     Math.random = mulberry32(seed);
     try {
       const r = runAI({ kind: "sample", name, board, turn, seed });
-      return { ok: true, idx: r.move[0] * 6 + r.move[1] };
+      return { ok: true, idx: r.move[0] * sizeOfBoard(board) + r.move[1] };
     } finally {
       Math.random = orig;
     }
@@ -66,7 +71,7 @@ export const samplePlayer = (name) => ({
 export const randomPlayer = {
   id: "random",
   chooseMove: async ({ board, turn, seed }) => {
-    const m = engine.legalMoves(board, turn);
+    const m = engineFor(sizeOfBoard(board)).legalMoves(board, turn);
     return { ok: true, idx: m[Math.floor(mulberry32(seed)() * m.length)] };
   },
 };
@@ -84,19 +89,20 @@ export const edgePlayer = (modelJson, depth, id) => {
 };
 
 // 名前（"MCTS400"、"NN150d2"（自己対戦のネットワーク）、"NNL6"（Lv.6の対局から学んだネットワーク、6手読み）、"EG300d2"（辺のパターン）、"PS300d2"（辺なし））から、手を選ぶ。
-//   models = { checkpoints: [{ iter, net }]（ネットワーク）、edge: { edge: { checkpoints: [{ iter, model }] }, pos: { ... } }（辺のモデル）}
+//   models = { distilled, distilled8（強いAIの対局から学んだネットワーク。6×6・8×8）、checkpoints: [{ iter, net }]（ネットワーク）、edge: { edge: { checkpoints: [{ iter, model }] }, pos: { ... } }（辺のモデル）}
 //   戻り値：マス番号。名前が分からなければ、-1。
 const netCache = new WeakMap();
 const edgeCache = new WeakMap();
 export function mlChoose(name, board, turn, seed, models) {
   let m = /^MCTS(\d+)$/.exec(name);
   if (m) return mctsChoose(board, turn, { iterations: Number(m[1]), rng: mulberry32(seed) });
-  m = /^NNL([1-9])$/.exec(name); // 強いAI（Lv.6）の対局から学んだネットワーク。数字は、読む手数
-  if (m && models && models.distilled) {
-    let net = netCache.get(models.distilled);
+  m = /^NNL([1-9])$/.exec(name); // 強いAI（Lv.6）の対局から学んだネットワーク。数字は、読む手数。盤の大きさ（盤の長さ）で、6×6 用（distilled）か 8×8 用（distilled8）かを選ぶ
+  const dist = models && (sizeOfBoard(board) === 8 ? models.distilled8 : models.distilled);
+  if (m && dist) {
+    let net = netCache.get(dist);
     if (!net) {
-      net = netFromJSON(models.distilled);
-      netCache.set(models.distilled, net);
+      net = netFromJSON(dist);
+      netCache.set(dist, net);
     }
     return nnChoose(net, board, turn, Number(m[1]));
   }

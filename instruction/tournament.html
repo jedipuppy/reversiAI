@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>AI大会を開く | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">みんなで対戦</span>
+            <h1>AI大会を開く</h1>
+            <p>みんなのAIと対戦する</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>みんながつくったAIを、<b>総当たり</b>で戦わせます。サーバーは使わず、先生のパソコン（または1台のパソコン）の中だけで動きます。「だれのAIが、だれに強いか」が、勝率の表で見られます。</p>
+        </div>
+
+        <h2><span class="no">1</span>AIを集める</h2>
+        <p>つぎの3つの方法で、参加者のAIを集められます。</p>
+        <ul>
+            <li><b>同じパソコンで、順番につくった「自分のAI」</b>：主ページで書いたコードは、そのパソコンのブラウザに、自動で保存されます。</li>
+            <li><b>共有リンク</b>：主ページで <b class="ui">共有リンクをコピー</b> を押して、できたリンクを、先生に送ります（チャットやメモ帳など）。</li>
+            <li><b>.js ファイル</b>：コードをファイルに保存して、集めます。</li>
+        </ul>
+
+        <h2><span class="no">2</span>大会のページで、参加者を入れる</h2>
+        <p>上のメニューの <b class="ui">大会</b> を開きます。</p>
+        <figure class="howto-fig">
+            <img src="../assets/img/howto/tournament-entries.webp" width="1200" height="650" loading="lazy" alt="大会ページの、参加するAIの欄。1 サンプルAIのチェックボックス。2 このブラウザの、自分のAIの、参加させるチェック。3 友だちのAIの共有リンクを貼る欄。">
+            <figcaption><b class="ui">1. 参加するAI</b> の欄。</figcaption>
+        </figure>
+        <ol class="howto-steps keyed">
+            <li>出てほしい<b>サンプルAI</b>に、チェックを入れます。</li>
+            <li>「自分のAI」も出したいときは、<b class="ui">このブラウザの、自分のAI</b> の <b class="ui">参加させる</b> にチェックを入れます。</li>
+            <li>友だちのAIは、<b class="ui">友だちのAI（共有リンクを貼る）</b> の欄に、1行に1人、「名前 共有リンク」の形で貼って、<b class="ui">リンクを読み込む</b> を押します。ファイルは <b class="ui">.js ファイルを選ぶ</b> から入れます。</li>
+        </ol>
+        <div class="howto-warn">
+            <p>共有リンクのコードは、<b class="ui">大会を始める</b> を押すまで、動きません。知らない人から届いたリンクは、開く前に、コードを読んで確かめましょう。</p>
+        </div>
+
+        <h2><span class="no">3</span>設定して、始める</h2>
+        <figure class="howto-fig">
+            <img src="../assets/img/howto/tournament-start.webp" width="1200" height="495" loading="lazy" alt="大会の設定の欄。1 ラウンド数や1手の制限時間などの設定。2 大会を始めるボタン。">
+            <figcaption><b class="ui">2. 設定</b> の欄。</figcaption>
+        </figure>
+        <ol class="howto-steps keyed">
+            <li><b class="ui">2. 設定</b>（①）は、最初のままで、だいじょうぶです。人数が少ないときは、<b class="ui">ラウンド数</b> を増やすと、運のばらつきが減ります（1ラウンドで、全員が全員と、先手・後手を入れ替えて、2局ずつ）。</li>
+            <li><b class="ui">大会を始める</b>（②）を押します。進み具合が出ます。止めたいときは <b class="ui">止める</b> です。</li>
+        </ol>
+
+        <h2><span class="no">4</span>結果を読む</h2>
+        <figure class="howto-fig">
+            <img src="../assets/img/howto/tournament-result.webp" width="1200" height="791" loading="lazy" alt="大会の結果。1 順位の表。得点、勝-分-負、勝率などが並ぶ。2 勝率の表。行の人から見た、列の人との成績。">
+            <figcaption><b class="ui">3. 結果</b> の欄。</figcaption>
+        </figure>
+        <ol class="howto-steps keyed">
+            <li><b class="ui">順位</b> は、得点（勝ち1、引き分け0.5）で決まります。手で数えて、確かめられます。</li>
+            <li>「勝率の表」は、行の人から見た、列の人との成績です（勝-分-負）。「だれに強くて、だれに弱いか」が分かります。全体の順位が下でも、特定の相手には勝っていることがあります。</li>
+        </ol>
+        <ul>
+            <li>時間切れやエラーを起こしたAIは、備考に理由が出ます。多すぎると、失格になります。</li>
+            <li><b class="ui">順位表をコピー</b> で、結果を、メモなどに貼れます。ページを閉じると、結果は消えます。</li>
+        </ul>
+
+        <h2>先生へ</h2>
+        <ul>
+            <li>参加者は、40人まで入れられます。端末が遅いときは、<b class="ui">1手の制限時間</b> を「3秒」のままにしてください。</li>
+            <li>「機械学習のAI（実験）」にチェックを入れると、機械が学習したAIも参加します（<a href="../lab.html">研究室</a>で、しくみが見られます）。</li>
+            <li>対局の棋譜は、一覧に出ます。主ページの棋譜の <b class="ui">読み込み</b> に貼ると、その対局を、振り返れます。</li>
+        </ul>
+        <p><a href="../tournament.html">大会のページを開く</a></p>
+
+        <div class="howto-pager">
+            <a href="improveAI.html">← AIを強くする</a>
+            <a href="thinking.html">つぎ：自分の思考を明確化する →</a>
+        </div>
+    </main>
+</body>
+
+</html>

@@ -6,12 +6,11 @@
 // 1手ごとに、コードの最初から（外側の const や let も含めて）動かし直す。
 // 前の手の変数が残らないので、同じ種（シード）なら、いつも同じ手になる。
 import { StudentError, bestMove, playChooseMove, createGame, SOLVE_MAX_EMPTIES } from "./engine/student-api.js";
-import { createEngine } from "./engine/engine.js";
-import { SAMPLE_CODE } from "./engine/samples.js";
+import { engineFor, sizeOfBoard } from "./engine/engine.js";
+import { sampleCode } from "./engine/samples.js";
 import { mulberry32 } from "./engine/prng.js";
 import { findFullWidth, isOldStyle, OLD_STYLE_MESSAGE } from "./lesson/code-parse.js";
 
-const E = createEngine(6);
 const factories = new Map();
 
 // コードから、「chooseMove を作る関数」を作る（同じコードは、作り直さない）
@@ -64,27 +63,28 @@ export function describeError(err, code) {
   };
 }
 
-// req = { kind: "sample" | "code", name, code, board（長さ36、黒 = 1・白 = -1・空き = 0）, turn（いま打つ人の色）, seed }
+// req = { kind: "sample" | "code", name, code, board（長さ36 か 64、黒 = 1・白 = -1・空き = 0。長さで盤の大きさが決まる）, turn（いま打つ人の色）, seed }
 // 戻り値：{ move: [row, col], scores: [{ row, col, name, score }] | null }
 export function runAI(req) {
   if (req.seed !== undefined && req.seed !== null) Math.random = mulberry32(req.seed);
   let code = req.code;
   if (req.kind === "sample") {
-    code = SAMPLE_CODE[req.name];
-    if (!code) throw new Error("そのサンプルAIはありません: " + req.name);
+    code = sampleCode(req.name, sizeOfBoard(req.board));
+    if (!code) throw new Error("そのサンプルAIは、この大きさの盤にはありません: " + req.name);
   }
   const chooseMove = factoryFor(code)(bestMove);
   if (typeof chooseMove !== "function") {
     throw new StudentError("chooseMove という関数が、見つかりません（function chooseMove(game) { ... } を書きましたか？）。");
   }
   const { idx, scores } = playChooseMove(chooseMove, req.board, req.turn);
-  return { move: [Math.floor(idx / 6), idx % 6], scores };
+  const size = sizeOfBoard(req.board);
+  return { move: [Math.floor(idx / size), idx % size], scores };
 }
 
 // 局面の完全読み：turn の番から最後まで、両者が最善を尽くしたときの（黒−白）の石数差。
-// req = { kind: "solve", board: [36個の数], turn }
+// req = { kind: "solve", board: [36個か64個の数], turn }
 export function solvePosition(req) {
-  return E.solve(Int8Array.from(req.board), req.turn);
+  return engineFor(sizeOfBoard(req.board)).solve(Int8Array.from(req.board), req.turn);
 }
 
 export { createGame, SOLVE_MAX_EMPTIES };

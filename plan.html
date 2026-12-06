@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>リバーシAI 刷新計画</title>
+<style>
+:root{
+  --bg:#f6f5f1; --surface:#ffffff; --surface-2:#efede6; --text:#1d1f1c; --muted:#5d625a;
+  --line:#d9d6cc; --accent:#1f6b4f; --accent-soft:#dcefe6; --warn:#a4431f; --warn-soft:#f8e3d8;
+  --info:#2a5d93; --info-soft:#dee9f5; --gold:#8a6a12; --gold-soft:#f4ecd2;
+  --stone-b:#1b1b1b; --stone-w:#fafafa; --board:#2f7a57;
+  --heat-lo:#c9483a; --heat-mid:#efe7cf; --heat-hi:#2f7a57;
+  --radius:10px; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 10px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151715; --surface:#1d201d; --surface-2:#262a26; --text:#e8e8e2; --muted:#a3a89f;
+    --line:#353a34; --accent:#6cc79e; --accent-soft:#1f3a2e; --warn:#f0936a; --warn-soft:#3d241a;
+    --info:#87b5e8; --info-soft:#1c2c3f; --gold:#e3c25e; --gold-soft:#3a321a;
+    --board:#24573f; --heat-mid:#3a3a30; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151715; --surface:#1d201d; --surface-2:#262a26; --text:#e8e8e2; --muted:#a3a89f;
+  --line:#353a34; --accent:#6cc79e; --accent-soft:#1f3a2e; --warn:#f0936a; --warn-soft:#3d241a;
+  --info:#87b5e8; --info-soft:#1c2c3f; --gold:#e3c25e; --gold-soft:#3a321a;
+  --board:#24573f; --heat-mid:#3a3a30; --shadow:none;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  font-size:16px; line-height:1.8; -webkit-text-size-adjust:100%;
+}
+code,.mono{font-family:ui-monospace,"SFMono-Regular",Consolas,"Menlo",monospace;font-size:.88em}
+code{background:var(--surface-2);padding:.08em .38em;border-radius:4px;word-break:break-all}
+a{color:var(--info)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.hero{padding:48px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+h1{font-size:clamp(1.6rem,4.2vw,2.4rem);line-height:1.3;margin:.3em 0 .4em;font-weight:700}
+h2{font-size:1.45rem;margin:0 0 .6em;line-height:1.4;padding-top:8px}
+h3{font-size:1.1rem;margin:1.6em 0 .5em;line-height:1.5}
+h4{font-size:1rem;margin:0 0 .3em}
+p{margin:.5em 0 .9em}
+.lead{font-size:1.05rem;color:var(--muted);max-width:56em}
+.meta{font-size:.85rem;color:var(--muted)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding:32px 0 80px}
+.layout>*{min-width:0}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:.9rem}
+nav.toc ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+nav.toc li a{display:block;padding:5px 12px;color:var(--muted);text-decoration:none;border-left:2px solid transparent;margin-left:-2px}
+nav.toc li a:hover{color:var(--text);border-left-color:var(--accent)}
+section{margin-bottom:56px;scroll-margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tldr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.tldr .card{border-top:4px solid var(--accent)}
+.tldr .card:first-child{border-top-color:var(--warn)}
+.tldr .num{font-size:.78rem;color:var(--muted);letter-spacing:.08em}
+.constraint{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.chip{display:inline-block;font-size:.78rem;line-height:1.4;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);white-space:nowrap}
+.tag{display:inline-block;font-size:.72rem;line-height:1.4;padding:2px 8px;border-radius:4px;font-weight:600;white-space:nowrap;margin:0 4px 4px 0}
+.t-now{background:var(--warn-soft);color:var(--warn)}
+.t-class{background:var(--accent-soft);color:var(--accent)}
+.t-prep{background:var(--info-soft);color:var(--info)}
+.t-adv{background:var(--gold-soft);color:var(--gold)}
+.t-eff{background:var(--surface-2);color:var(--muted);font-weight:500}
+.alert{border-left:4px solid var(--warn);background:var(--warn-soft);padding:14px 18px;border-radius:0 var(--radius) var(--radius) 0;margin:14px 0}
+.alert h4{color:var(--warn)}
+.note{border-left:4px solid var(--info);background:var(--info-soft);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:14px 0;font-size:.93rem}
+.tbl{width:100%;overflow-x:auto;margin:10px 0 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:620px}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--surface-2);font-weight:600;font-size:.82rem;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+td.loc{white-space:nowrap}
+.prop{display:grid;gap:14px}
+.prop .card h4{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.prop .src{font-size:.85rem;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin:.4em 0 .6em}
+.ladder{display:grid;gap:12px;counter-reset:step}
+.rung{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:start}
+.rung .lv{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.3rem;background:var(--accent-soft);color:var(--accent)}
+.rung.offline .lv{background:var(--gold-soft);color:var(--gold)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:.88rem;margin-top:6px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.phases{display:grid;gap:12px}
+.phase{display:grid;grid-template-columns:110px 1fr;gap:16px}
+.phase .pl{font-weight:700;color:var(--accent);font-size:.95rem}
+.phase .pl small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+.phase ul{margin:.2em 0 0;padding-left:1.2em}
+.phase.p0 .pl{color:var(--warn)}
+ul.tight{padding-left:1.2em;margin:.3em 0 .8em}
+ul.tight li{margin:.15em 0}
+.qa{display:grid;gap:12px}
+.qa .card{display:grid;grid-template-columns:1fr;gap:4px}
+.qa .def{font-size:.9rem;background:var(--accent-soft);color:var(--text);padding:6px 10px;border-radius:6px}
+.qa .def b{color:var(--accent)}
+/* heatmap mock */
+.mock{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.heat{display:grid;grid-template-columns:repeat(6,40px);grid-template-rows:repeat(6,40px);gap:3px;background:var(--line);padding:3px;border-radius:8px}
+.heat div{display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:600;border-radius:4px;color:#1d1f1c}
+.breakdown{font-size:.88rem}
+.breakdown .row{display:grid;grid-template-columns:7.5em 1fr 3.5em;gap:8px;align-items:center;margin:4px 0}
+.bar{height:12px;border-radius:3px;background:var(--surface-2);position:relative;overflow:hidden}
+.bar span{position:absolute;top:0;bottom:0;border-radius:3px}
+.arch{width:100%;height:auto;display:block}
+.arch text{font-family:inherit}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--muted);font-size:.85rem}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:8px}
+  nav.toc{position:static;margin-bottom:12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:4px;border-left:none}
+  nav.toc li a{border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:0;font-size:.8rem}
+  .tldr,.grid3{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .mock{grid-template-columns:1fr}
+  .heat{grid-template-columns:repeat(6,34px);grid-template-rows:repeat(6,34px)}
+  .phase{grid-template-columns:1fr;gap:4px}
+  .rung{grid-template-columns:44px 1fr}
+  .rung .lv{width:44px;height:44px;font-size:1.05rem}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">reversiAI ・ アップデート計画</div>
+    <h1>「リバーシAIをつくろう」刷新計画</h1>
+    <p class="lead">2018年から続けてきたワークショップ用アプリを、いまのブラウザ・端末・教室で使える形に作り直すための計画です。リポジトリのコードを読み込み、3つの実施レポートと照らし合わせて、まず何を直し、何を足すべきかを整理しました。後半ではニューラルネットや強化学習を使った発展コースも提案しています。</p>
+    <p class="alert" style="font-size:.88rem;margin:8px 0 14px"><b>取り扱い注意：</b>この文書には、脆弱性の場所が書かれています。Phase 0 の修正は、本番サーバー（accel-kitchen.com と kaduo.jp）に、<b>反映済みです</b>（2026-12-02、外から確認）。<b>GitHub には、2026-12-01 に、ご指示により push 済みです（<code>master</code>、<code>phase1-engine</code> 〜 <code>phase5-teaching</code>、<code>v1</code> タグ）。そのため、修正の内容は、公開されています。</b>本番への反映を、急いでください。この <code>plan.html</code> は、アップロードも push もしないでください（反映の手順は 5章 Phase 0）。</p>
+    <p class="meta">作成：2026年12月1日 ／ 対象：<code>F:\Document\Programming\reversiAI</code>（最終コミット 2019-08-20、以降の変更は未コミット）／ 本番：accel-kitchen.com/app/reversiAI/</p>
+
+    <div class="tldr">
+      <div class="card">
+        <div class="num">結論 1 ・ 今すぐ</div>
+        <h4>サーバー側のアップロードと削除を止める</h4>
+        <p>認証なしで任意のファイルを書き込めて、任意のパスを削除できる状態です。作り直しとは切り離して、先に止める必要があります。</p>
+      </div>
+      <div class="card">
+        <div class="num">結論 2 ・ 土台</div>
+        <h4>エンジンを1つにまとめ、生徒が書くコードの形はそのまま残す</h4>
+        <p>ルールエンジンを1本化し、テストを付け、生徒のAIはWeb Workerの中で動かします。<code>board, turn</code> や <code>MovelistFunc</code> などの関数名は互換層で残すので、ワークシートと動画はそのまま使えます。</p>
+      </div>
+      <div class="card">
+        <div class="num">結論 3 ・ 発展</div>
+        <h4>機械学習は5段のはしごにする</h4>
+        <p>最初の段は「生徒と同じ6×6の評価表を機械が調整する」。人の調整と機械の調整を同じヒートマップで比べられます。AlphaZero型は事前に学習しておき、「育っていくAI」と対戦する形で見せます（<b>→ Phase 4 では、AlphaZero型は、つくっていません</b>。代わりに、小さなニューラルネットワークの学習の途中経過を、同じ形で見せています。5章 Phase 4）。</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:28px">この計画の前提</h3>
+    <p style="margin:.2em 0">各提案は、次の条件の授業で使えるかどうかで評価しています。</p>
+    <div class="constraint">
+      <span class="chip">1回 1〜2時間</span>
+      <span class="chip">小学生〜高校生・プログラミング未経験</span>
+      <span class="chip">2人1組で1台（Chromebook・タブレット）</span>
+      <span class="chip">ブラウザだけ・インストールなし</span>
+      <span class="chip">対面とオンラインの両方</span>
+      <span class="chip">今あるワークシートと動画を活かす</span>
+    </div>
+    <p class="meta" style="margin-top:12px">タグの意味：
+      <span class="tag t-now">今すぐ</span>
+      <span class="tag t-class">授業内</span>（授業の時間内で生徒が使う）
+      <span class="tag t-prep">事前準備</span>（講師・運営側が使う）
+      <span class="tag t-adv">発展</span>（希望者向け・別の回）
+      <span class="tag t-eff">工数 S/M/L</span>
+    </p>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="目次">
+    <ol>
+      <li><a href="#diag">1. 現状診断</a></li>
+      <li><a href="#edu">2. 教育面の改善</a></li>
+      <li><a href="#arch">3. アーキテクチャ</a></li>
+      <li><a href="#ml">4. 機械学習トラック</a></li>
+      <li><a href="#road">5. ロードマップ</a></li>
+      <li><a href="#qs">6. 確認したいこと</a></li>
+      <li><a href="#skip">推奨しないもの</a></li>
+      <li><a href="#refs">参照</a></li>
+    </ol>
+  </nav>
+
+  <main>
+<!-- ============================================================ -->
+<section id="diag">
+  <h2>1. 現状診断</h2>
+  <p>リポジトリのコードをすべて読みました。以下の行番号は、Gitのタグ <code>v1</code>（Phase 0 の前の状態）のファイルのものです。Phase 0 で <code>reversi-core.js</code> の <code>uploadAI</code> に4行加えたので、現在のファイルでは822行目以降が4行ずれています。脆弱性が実際に悪用できるかを本番のサーバーで試すことはしていません（公開されている静的ファイルとページの読み取りだけを行いました）。</p>
+
+  <div class="alert">
+    <h4><span class="tag t-now">今すぐ</span>1-1. セキュリティ：作り直しを待たずに対処</h4>
+    <ul class="tight">
+      <li><b><code>automatch/upload.php</code></b>：POSTで送られた <code>filename</code> をそのまま <code>"../AI/".$filename.".js"</code> に使って <code>file_put_contents</code> しています。認証もファイル名のチェックもないので、<code>../</code> を含む名前を送れば、サーバー上の書き込める場所ならどこにでも <code>.js</code> ファイルを作れます。</li>
+      <li><b><code>automatch/automatch.php?delete_file=</code></b> と <b><code>automatch/delete.php?file=</code></b>：GETで受け取ったパスをそのまま <code>unlink()</code> に渡しています。誰でもURLを1つ開くだけで、PHPの実行ユーザーが消せるファイルなら何でも削除できます。</li>
+      <li><b>蓄積型XSS</b>：<code>AI/*.js</code> はすべて <code>automatch.php</code> で <code>&lt;script&gt;</code> として読み込まれます。誰かが登録したコードが、シミュレーションページを開いた全員のブラウザで実行されます。</li>
+      <li><b>対処の案</b>：(1) <code>upload.php</code>・<code>delete.php</code>・<code>delete_file</code> の処理をすぐに無効にする。(2) 運用を続けるなら、認証を付け、ファイル名を <code>^AI([0-9]|[12][0-9]|30)$</code> のような許可リストで制限し、<code>basename()</code> を通す。(3) 本番サーバーの <code>AI/</code> ディレクトリとその上の階層に、見覚えのないファイルがないか確認する。</li>
+    </ul>
+  </div>
+
+  <h3>1-2. AIの強さや挙動を変えてしまっているバグ</h3>
+  <p>どれも <code>assets/js/reversi-core.js</code> の中のものです。サンプルAIの強さの順番や、授業で「開放度」を説明するときの数字に直接かかわります。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>場所</th><th>内容</th><th>影響</th></tr></thead>
+    <tbody>
+      <tr><td class="loc mono">:558 / :565</td><td><code>openess_all</code> がマスごとに0に戻らない（ループの外で1回初期化しているだけ）</td><td>開放度が累積値になり、走査順が後ろのマスほど開放度が大きく見えます。AI3、AI4、<code>MinMax</code>、<code>xsort</code> による手の並べ替えがこの値を使っています。</td></tr>
+      <tr><td class="loc mono">:903–904</td><td><code>countOpenessEach</code> の範囲チェックが <code>y + j</code> ではなく <code>y + i</code> になっている。さらに盤の外に出ると関数全体が <code>return 0</code> する</td><td>盤の端の近くでは開放度がほぼ0になり、それ以外の場所でも値がずれます。</td></tr>
+      <tr><td class="loc mono">:1097 / :1171</td><td><code>AlphaBeta</code> が2回定義されていて、後の定義が有効になる。その後の定義は枝刈りの時に <code>return eval;</code>（:1224）、つまり組み込み関数の <code>eval</code> を返している</td><td>枝刈りが起きると数値ではなく関数が返り、比較が常に false になります。αβ探索の結果が信用できません。今これを呼んでいるのはAI6だけなので、次の行と同じく、まだ表に出ていない問題です。生徒が <code>AlphaBeta</code> を使うと表に出ます。</td></tr>
+      <tr><td class="loc mono">:1514–1517</td><td>AI6 が宣言なしの <code>eval = AlphaBeta(...)</code> でグローバルの <code>eval</code> を上書きし、前に残っていた <code>evalNum</code> と比べている</td><td>AI6 を一度でも動かすと、<code>othello_AI.original</code> の <code>eval(editor.getValue())</code>（:12）が使えなくなります。今の画面ではAI6を選べないので、まだ表に出ていない問題です。</td></tr>
+      <tr><td class="loc mono">:1323</td><td>AI3 の評価表の5行目が <code>[-20, 1, 2, 2, 1, -50]</code> になっていて、上下左右が対称でない</td><td>盤の向きによってAIの強さが変わります。</td></tr>
+      <tr><td class="loc mono">:799–808</td><td><code>analysis()</code> の中でAIを2回呼んでいる</td><td>評価値に乱数が入っているので、コンソールに出る値と盤面に表示される値が違います。処理時間も2倍かかります。</td></tr>
+      <tr><td class="loc mono">:1020–1027</td><td><code>CountStoneAllAlphaBeta</code> が、親から受け取ったα・βではなく、自分のノードの最大値・最小値を子に渡している</td><td>Phase 1 のテストで確かめたところ、全幅の窓（-36〜36）で呼んでも、80局面（空き1〜8マス）のうち2局面で、正しい完全読みの値と違う値を返しました（局面の数が少ないので、割合はめやすです）。AI6 の終盤で使われています。AI6 が白番のときは、窓の向きも合っていません。</td></tr>
+      <tr><td class="loc mono">:327–349</td><td><code>moves_back</code>・<code>moves_next</code> が手番を「打てる手があるかどうか」から推測している</td><td>途中にパスがある棋譜を戻ったり進めたりすると、手番がずれることがあります（v1 では実際に動かして確かめていません）。新しいコードは、局面ごとに「次に打つ側」を持つので、この問題は起きません。パスをまたぐ棋譜で、戻る・進む・読み込みを、ブラウザで確かめました。</td></tr>
+      <tr><td class="loc mono">:778 / :418</td><td><code>DrawAIthink</code> が存在しない要素 <code>black_win_num</code> を参照している。<code>"100 %"</code> という正しくないCSSの値を設定している</td><td>使われていないコードと、何もしていない行です。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>1-3. 構造と技術的負債</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>コードの重複と結合</h4>
+      <ul class="tight">
+        <li><code>automatch/automatch.js</code> に、ルールエンジンとサンプルAIの丸ごとのコピーがあります（<code>AlphaBeta</code> も2回定義されたまま）。</li>
+        <li><code>index.html</code> と <code>index.php</code> はほぼ同じ内容です。前者は kaduo.jp、後者は accel-kitchen.com をハードコードしています。アップロード先も :842 で固定です。</li>
+        <li>宣言なしの暗黙のグローバル変数（<code>movelist</code>、<code>best_move_index</code>、<code>numBlack</code> など）がたくさんあり、<code>Array.prototype.copy</code> も書き換えています。</li>
+        <li>テンプレートの読み込みに、ページの動きを止める同期XHRを使っています（<code>loadAI</code>）。<code>setTimeout("game.AIturn()")</code> のように文字列を渡す書き方もしています。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>生徒のコードの実行</h4>
+      <ul class="tight">
+        <li>生徒のコードは <code>eval</code> でメインスレッドの上で実行しています。<code>while(true)</code> を1行書くとタブごと固まり、授業が止まります。</li>
+        <li>AIのコードから他のAIの関数やグローバル変数を書き換えられるので、総当たり戦が公平になりません。</li>
+        <li>文法エラーはコンソールにしか出ません。「カンマを消すと動かない」「数字は半角で」という引っかかりが、レポートにも書かれています。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>止まった、または古くなった依存</h4>
+      <ul class="tight">
+        <li><b>Universal Analytics</b>（<code>index.html</code> の <code>UA-12030836-1</code>）：2023年7月にデータの計測が止まり、2024年7月にサービスが完全に終わっています（Google公式ヘルプ）。</li>
+        <li><b>stackpath.bootstrapcdn.com</b>：リポジトリの <code>header.php</code> と <code>index.html</code> が読み込んでいる Bootstrap 4.3.1 のCSSとJSは、2026年12月1日の時点ではまだ取得できました。ただ、BootstrapCDNの公式サイトは現在jsDelivrでの配信を案内しているので、この旧ホストがいつまで使えるかはわかりません。kaduo.jp の本番ページは、今もこの旧ホストを読んでいます。</li>
+        <li><b>本番の <code>header.php</code> はリポジトリと別物</b>：accel-kitchen.com の本番は、<code>./assets/css/bootstrap/…</code> のような<b>相対パス</b>で自前のファイルを読んでいます。トップページでは取得できますが（200）、<code>automatch/</code> や <code>instruction/</code> から読み込まれるページでは <code>automatch/assets/…</code> のように解決されて404になります。そのため、これらのページはBootstrapのスタイルが当たっていないはずです（実画面の確認はしていません）。</li>
+        <li>Bootstrap 4.3.1、jQuery 3.2.1 slim、Popper 1.12 はどれもサポート期間が終わった版です。CodeMirror 5 は、使っていない言語モードまで全部入っています。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>大会機能（automatch）とリポジトリ</h4>
+      <ul class="tight">
+        <li>Eloの計算はK=1で、対局の順番によって結果が変わります（:167）。ループが <code>i &lt;= MAX</code> で1回多く回り（:136）、同じAI同士の対戦まで行っています。計算の間はUIがほとんど止まります。</li>
+        <li>AIを登録する枠は AI0〜AI30 の固定31個で、名前は付けられず、誰でも上書きできます。</li>
+        <li><code>instruction/video/</code> に、動画の素材、Premiere/After Effectsのプロジェクト、自動保存ファイルが合わせて約420MBあります。Gitでは管理されていませんが、フォルダごとサーバーに上げると一緒に公開されてしまいます。</li>
+        <li>作業ツリーには2019年のHEAD以降の変更がコミットされずに残っています（<code>AI/*.js</code> の削除、<code>reversi-core.js</code> の変更など）。作り直しを始める前に、今の状態を「v1」としてまとめて残しておくのが安全です。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="edu">
+  <h2>2. 教育面の改善</h2>
+  <p>3つの実施レポートに書かれている、実際の授業で起きたことを出発点にしています。どの提案も、2人で1台を使う1〜2時間の授業に収まるかどうかで判断しました。</p>
+  <p class="meta">※ ここに書いた提案のうち、A（評価盤エディタ）・B（点数の内訳）・D（振り返り）・G（共有）・I（タッチ）は、Phase 2 で実装しました（5章の Phase 2 の欄を見てください）。実装は、下の提案から変わっています：Bは、AIの <code>return_arr</code> に内訳を入れさせるのではなく、コードから評価表と係数を読み取って画面側で計算します／Dは、序中盤の探索の点数は混ぜずに、空き12マス以下の読み切りだけです／Aは、スライダーではなく、数字の欄と矢印キーです。C（勝率の表）は、Phase 3 の大会ページ（<code>tournament.html</code>）で実装しました。この章の E・F（ルームコード）・H・J は、まだ実装していません。</p>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="mock">
+      <div>
+        <div class="heat" aria-label="評価盤ヒートマップのイメージ">
+          <div style="background:#2f7a57;color:#fff">100</div><div style="background:#d9826f">-20</div><div style="background:#e3dcc0">4</div><div style="background:#e3dcc0">4</div><div style="background:#d9826f">-20</div><div style="background:#2f7a57;color:#fff">100</div>
+          <div style="background:#d9826f">-20</div><div style="background:#c9483a;color:#fff">-50</div><div style="background:#ebe4cc">2</div><div style="background:#ebe4cc">2</div><div style="background:#c9483a;color:#fff">-50</div><div style="background:#d9826f">-20</div>
+          <div style="background:#e3dcc0">4</div><div style="background:#ebe4cc">2</div><div style="background:#efe7cf">0</div><div style="background:#efe7cf">0</div><div style="background:#ebe4cc">2</div><div style="background:#e3dcc0">4</div>
+          <div style="background:#e3dcc0">4</div><div style="background:#ebe4cc">2</div><div style="background:#efe7cf">0</div><div style="background:#efe7cf">0</div><div style="background:#ebe4cc">2</div><div style="background:#e3dcc0">4</div>
+          <div style="background:#d9826f">-20</div><div style="background:#c9483a;color:#fff">-50</div><div style="background:#ebe4cc">2</div><div style="background:#ebe4cc">2</div><div style="background:#c9483a;color:#fff">-50</div><div style="background:#d9826f">-20</div>
+          <div style="background:#2f7a57;color:#fff">100</div><div style="background:#d9826f">-20</div><div style="background:#e3dcc0">4</div><div style="background:#e3dcc0">4</div><div style="background:#d9826f">-20</div><div style="background:#2f7a57;color:#fff">100</div>
+        </div>
+      </div>
+      <div class="breakdown">
+        <h4 style="margin-bottom:8px">画面のイメージ：評価盤エディタと「点数の内訳」</h4>
+        <p style="margin:0 0 8px;font-size:.88rem;color:var(--muted)">マスをタップして数字を変えると、右側のコード <code>eval_board</code> も同時に書き換わります。逆にコードを直すとヒートマップに反映されます。解析では、候補の手ごとに点数の内訳を表示します。</p>
+        <div style="font-weight:600;margin-top:6px">解析：B2 に打つ手の内訳</div>
+        <div class="row"><span>　盤面の点</span><div class="bar"><span style="right:50%;width:40%;background:var(--heat-lo)"></span></div><span class="mono">-50</span></div>
+        <div class="row"><span>　係数×返す数</span><div class="bar"><span style="left:50%;width:8%;background:var(--heat-hi)"></span></div><span class="mono">+3</span></div>
+        <div class="row"><span>　合計</span><div class="bar"><span style="right:50%;width:37%;background:var(--heat-lo)"></span></div><span class="mono">-47</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prop">
+    <div class="card">
+      <h4>A. 評価盤エディタ（コードと連動）<span class="tag t-class">授業内</span><span class="tag t-eff">工数 M</span></h4>
+      <p class="src">レポートより：「カンマを消すと動かない」「数値は半角」といった文法のつまずきが起きている（三谷商事のレポート）</p>
+      <p>6×6のヒートマップをタップやスライダーで編集でき、コードと双方向に同期します。全角の数字は自動で半角にし、エラーは日本語で、該当する行に印を付けて表示します。上下左右を対称にそろえる「対称モード」も入れれば、AI3のような非対称の入力ミスも防げます。ワークシートに書いた数字を、そのまま画面に入れられるようにします。</p>
+    </div>
+    <div class="card">
+      <h4>B. 点数の内訳を表示する「解析」<span class="tag t-class">授業内</span><span class="tag t-eff">工数 S</span></h4>
+      <p class="src">レポートより：係数を -50 のように極端にすると、どのマスかはほとんど関係なくなり「返す枚数が少ない所を狙う」AIになった（三谷商事のレポート）</p>
+      <p>候補の手ごとに「盤面の点」「係数×返す数」「開放度」などの項目を棒グラフで並べ、どの項目が判断を支配しているかを見えるようにします。AIの <code>return_arr</code> に内訳を入れられる書き方も、任意で使えるようにします。</p>
+    </div>
+    <div class="card">
+      <h4>C. 対戦表（勝率マトリクス）と「過学習」の見える化<span class="tag t-class">授業内</span><span class="tag t-eff">工数 M</span></h4>
+      <p class="src">レポートより：特定のサンプルAIにだけ強いAIが他のAIに負けた（三谷商事のレポート）／「優勝チームキラー」が生まれた（KODOのレポート）</p>
+      <p>ボタン1つで、自分のAIとサンプル全員が先手と後手を入れ替えながら同じ数だけ対局し、相手ごとの勝率を表にします。「1つの相手だけに勝つAI」と「誰にでも勝つAI」の違いを、表を見て話し合えます。これは機械学習の過学習を説明する入口にもなります。</p>
+    </div>
+    <div class="card">
+      <h4>D. 棋譜の振り返りと「どこで差がついたか」のグラフ<span class="tag t-class">授業内</span><span class="tag t-eff">工数 M</span></h4>
+      <p class="src">レポートより：ペアで対戦し、棋譜を見ながら「勝負の分かれ目」を考えて発表した（三谷商事のレポート）</p>
+      <p>6×6のオセロは、両者が最善を尽くすと後手（白）が16対20で勝つことがわかっています。終盤は最後まで読み切り、それより前は深く探索して、各手で「最善の手と比べて何石損したか」を折れ線グラフにします。グラフが大きく下がった手が「分かれ目」の候補になります。完全に読み切るのを空きマスいくつから始めるかは、Chromebookで計測してから決めます。</p>
+    </div>
+    <div class="card">
+      <h4>E. 段階的なミッション<span class="tag t-class">授業内</span><span class="tag t-eff">工数 M</span></h4>
+      <p>今の授業の流れ（評価表を作る → 係数を入れる → if文で序盤と終盤を分ける → 先を読む）を、画面上の「ステージ」にします。各ステージで倒すべきサンプルAIとヒントを用意し、クリアしたら次のステージが開くようにします。講師がずっと説明していなくても、ペアごとに自分のペースで進められます。</p>
+    </div>
+    <div class="card">
+      <h4>F. 大会モード（ルームコード）<span class="tag t-prep">事前準備</span><span class="tag t-class">授業内</span><span class="tag t-eff">工数 M〜L</span></h4>
+      <p class="src">レポートより：最後に全チームのAIで総当たり戦をした（3件のレポートすべて）。オンラインでも開催した（KODOのレポート）</p>
+      <p>講師が部屋を作り、各ペアは短いコードを入力してAIを提出します。講師の画面では、総当たり戦の進み具合と順位がリアルタイムで更新されます。アカウントや個人情報は使いません。サーバーを置かない構成でも、AIをファイルやURLにして講師のPCに集めれば同じことができます（3章）。</p>
+    </div>
+    <div class="card">
+      <h4>G. 共有・持ち帰り<span class="tag t-class">授業内</span><span class="tag t-eff">工数 S</span></h4>
+      <p>自分のAIをURLの中（ハッシュ部分）に入れて保存・共有できるようにします。家に帰ってから家族と対戦する、といった使い方を想定しています。ブラウザへの自動保存もしておけば、タブを閉じてしまっても作ったAIが消えません。</p>
+    </div>
+    <div class="card">
+      <h4>H. 教材の仕上げ<span class="tag t-prep">事前準備</span><span class="tag t-eff">工数 M</span></h4>
+      <p>「使い方」のうち「準備中」になっている5ページを作ります。動画は新しい画面で撮り直し、1本2〜3分に短くして字幕を付けます。ワークシートも新しいUIに合わせて直します。</p>
+    </div>
+    <div class="card">
+      <h4>I. 端末への対応と見やすさ<span class="tag t-class">授業内</span><span class="tag t-eff">工数 S〜M</span></h4>
+      <p>タッチ操作やタブレットの縦向き画面に対応し、石を返すアニメーションを付けます。最後に打った手や置ける場所を色だけで示さないようにして、色覚の違いにも配慮します。<code>Osaka</code> フォントを指定している描画は、どの端末でも表示できるフォントに直します。</p>
+    </div>
+    <div class="card">
+      <h4>J. 生成AIの補助（扱いは要検討）<span class="tag t-adv">発展</span><span class="tag t-eff">工数 M</span></h4>
+      <p class="src">レポートより：講座の最後に、深層学習やChatGPTとどう役割を分けるかを話し合った（三谷商事のレポート）</p>
+      <p>「自分の作戦を言葉で説明すると、生成AIが評価表の案を出す」→「その案と自分で作った表を対戦させて比べる」という発展課題です。ただしAPIの費用と、未成年の入力内容の扱いが問題になるので、標準ではオフにし、講師のデモ用に限るのを推奨します。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="arch">
+  <h2>3. アーキテクチャ</h2>
+
+  <div class="card">
+    <svg class="arch" viewBox="0 0 760 290" role="img" aria-label="新しい構成の図：共通エンジンを中心に、授業用UI、大会、学習CLIが使う">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+      </defs>
+      <rect x="270" y="110" width="220" height="76" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="380" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text)">engine（共通ルール）</text>
+      <text x="380" y="162" text-anchor="middle" font-size="12" fill="var(--muted)">1次元の盤・合法手・終局判定</text>
+      <text x="380" y="178" text-anchor="middle" font-size="12" fill="var(--muted)">探索・完全読み・単体テスト</text>
+
+      <rect x="20" y="20" width="200" height="64" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="120" y="47" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text)">授業用UI</text>
+      <text x="120" y="67" text-anchor="middle" font-size="12" fill="var(--muted)">盤・エディタ・解析・棋譜</text>
+
+      <rect x="280" y="20" width="200" height="64" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="380" y="47" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text)">compat（互換層）</text>
+      <text x="380" y="67" text-anchor="middle" font-size="12" fill="var(--muted)">MovelistFunc・putStone 等</text>
+
+      <rect x="540" y="20" width="200" height="64" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="640" y="47" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text)">AIランナー（Worker）</text>
+      <text x="640" y="67" text-anchor="middle" font-size="12" fill="var(--muted)">時間制限・乱数の種・隔離</text>
+
+      <rect x="20" y="212" width="200" height="64" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="120" y="239" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text)">大会・対戦表</text>
+      <text x="120" y="259" text-anchor="middle" font-size="12" fill="var(--muted)">先後入替・勝率・Elo</text>
+
+      <rect x="280" y="212" width="200" height="64" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+      <text x="380" y="239" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text)">CLI（Node）</text>
+      <text x="380" y="259" text-anchor="middle" font-size="12" fill="var(--muted)">回帰テスト・強さの再計測</text>
+
+      <rect x="540" y="212" width="200" height="64" rx="10" fill="var(--gold-soft)" stroke="var(--gold)"/>
+      <text x="640" y="239" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text)">学習（ML）</text>
+      <text x="640" y="259" text-anchor="middle" font-size="12" fill="var(--muted)">ブラウザ内 / オフライン</text>
+
+      <g stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ah)">
+        <path d="M220,60 C250,90 270,110 290,118"/>
+        <path d="M380,84 L380,108"/>
+        <path d="M540,60 C510,90 490,110 470,118"/>
+        <path d="M220,236 C250,210 270,195 290,180"/>
+        <path d="M380,212 L380,188"/>
+        <path d="M540,236 C510,210 490,195 470,180"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="grid2" style="margin-top:14px">
+    <div class="card">
+      <h4>推奨する構成</h4>
+      <ul class="tight">
+        <li><b>Phase 1 では TypeScript も Vite も使っていません。</b>素のES modules と <code>node --test</code> だけです。生徒は今まで通り素のJavaScriptを書き、サーバーへは、ビルドなしでファイルをそのままアップロードできます。型やビルドが必要になったら、改めて検討します。盤の表現は、6×6＝36マスが JavaScript のビット演算（32bit）に収まらないので、ビットボードではなく1次元の <code>Int8Array</code> にしました。</li>
+        <li>ルールエンジンを1つにまとめ、授業用UI、大会、CLI、学習のすべてがそれを使います。盤の大きさは変えられる作りにしておき、6×6を基本にします。</li>
+        <li>エディタは CodeMirror 6 にし、JavaScriptモードだけを入れます。Monacoは高機能ですが、Chromebookには重すぎます。</li>
+        <li>Bootstrapをやめて、軽いCSSにします。jQueryは使いません。アクセス解析はなくすか、cookieを使わないものにします（利用者に未成年が多いため）。</li>
+        <li>ライブラリの具体的なバージョンは、着手するときに改めて確認します。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>生徒のAIを安全に動かす</h4>
+      <ul class="tight">
+        <li>AIはそれぞれ別のWeb Workerで動かします。1手ごとに時間の上限（例：1秒）を設け、超えたら強制終了して、ランダムな手を打つか反則負けにします。どちらにするかは選べるようにします。</li>
+        <li>盤面はコピーを渡すので、AIが他のAIや対局の状態を書き換えることはできません。</li>
+        <li>乱数は種（シード）を固定できるようにし、大会の結果を同じ条件で再現できるようにします。</li>
+        <li>大会では、1手ごとにWorkerとやりとりすると遅くなります。対局をまるごとWorkerの中で進め、複数のWorkerを使い回します。目標の速さは「AI 15個の総当たりを各1000局、Chromebookで○分以内」のような形で、スパイクで測ってから決めます（2022年の授業では1000局ずつの総当たりをしていました）。</li>
+        <li>エラーが起きたら、行番号と日本語の説明をUIに表示します。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>互換層：今の教材をそのまま使う（<b>Phase 6 で廃止しました。新しい書き方は、5章 Phase 6</b>）</h4>
+      <p>今のテンプレート（<code>othello-AI.js</code>）とサンプル（<code>AI/*.js</code>）が使っている名前と形を、すべて変えずに残します：</p>
+      <ul class="tight">
+        <li>入力：<code>board[x][y]</code>（1が黒、-1が白、0が空き）、<code>turn</code>、<code>BOARDSIZE</code></li>
+        <li>関数：<code>MovelistFunc</code>（返り値は <code>[x, y, 返す数, 開放度]</code>）、<code>putStone</code>、<code>CountStone</code>、<code>CountStoneAll</code>、<code>CountStoneAllAlphaBeta</code>、<code>MinMax</code>、<code>AlphaBeta</code>、<code>EvalBoard</code>、<code>xsort</code>、<code>board.copy()</code></li>
+        <li>出力：最後に代入する <code>return_arr = [best_move, eval_list]</code></li>
+        <li>書き方：<code>best_move_index = …</code> や <code>[numBlack, numWhite, numSpace] = CountStone(…)</code> のように、宣言せずに変数を使う書き方。これを許すため、生徒のコードはstrictモードにせず、Workerの中で動かします。<code>Array.prototype.copy</code> も、Workerの中だけで残します。</li>
+      </ul>
+      <p>これで今のワークシートや動画、昔のAIのコードがそのまま動きます。新しい中身はstrictなES modulesで書き、生徒のコードだけを、Workerの中で、strictでない関数として動かします。</p>
+      <div class="note" style="margin-bottom:0">開放度のバグ（1-2）を直すと、AI3〜AI6の強さが変わります。サンプルAIのレベル1〜6が強さの順に並ぶように、CLIで総当たり戦をして測り直し、評価表を調整します。</div>
+    </div>
+    <div class="card">
+      <h4>テストと品質</h4>
+      <ul class="tight">
+        <li>ルールの単体テスト：反転、パス、終局、棋譜の読み込み・書き出し。</li>
+        <li>初期局面から決まった深さまでの局面数を数え、別の実装と一致するか確かめます（perft）。</li>
+        <li>完全読みは、「後手が+4で勝つ」という既知の結果と照らし合わせて確かめます。</li>
+        <li>サンプルAIの強さの順番を、CIで毎回確認します（回帰テスト）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>ホスティングの選択肢</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>案</th><th>内容</th><th>長所</th><th>短所</th></tr></thead>
+    <tbody>
+      <tr><td><b>① 静的サイトだけ</b>（推奨・最初の段階）</td><td>静的ホスティングに置く。AIはURLやファイルで受け渡し、大会は講師のPCに集めて実行する</td><td>サーバーの攻撃面がない。運用の費用がほぼゼロ。1人でも保守できる</td><td>ルームコードでの提出やリアルタイムの順位表は作れない</td></tr>
+      <tr><td><b>② 静的サイト＋小さなサーバー</b>（次の段階）</td><td>①に、提出と順位表のためのサーバーレス関数かBaaSを加える。データは期限付きで自動的に消す</td><td>対面でもオンラインでも、ルームコードの大会ができる</td><td>認証や容量の制限、悪用への対策が必要</td></tr>
+      <tr><td><b>③ 今のPHPを使い続ける</b></td><td>1-1の穴をふさいで、そのまま運用する</td><td>移行の作業が少ない</td><td>今の構造のままでは、コードの実行を隔離できない。おすすめしない</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="ml">
+  <h2>4. 機械学習トラック</h2>
+  <p>今の授業は「人間が考えて数字を決める」ところが中心です。機械学習トラックでは、その続きとして「機械が数字を決めると、何が違うのか」を体験します。いきなりニューラルネットに進むのではなく、生徒が作ったものと比べられるように、段階を踏んで登っていく形にしました。学習にかかる時間や強さの数字はまだ見積もっていません。先に小さな実験（スパイク）をして測ります。</p>
+
+  <div class="ladder">
+    <div class="rung">
+      <div class="lv">a</div>
+      <div class="card">
+        <h4>機械が評価表を調整する<span class="tag t-class">授業内</span><span class="tag t-eff">工数 M</span></h4>
+        <p>生徒と同じ「6×6の評価表＋係数」を、山登り法、進化戦略、または自分自身と対戦するTD学習で最適化します。表の数字が育っていく様子を、生徒が使っているのと同じヒートマップでアニメーションにして見せます。</p>
+        <dl class="kv"><dt>学べること</dt><dd>「強さ」とは何かを決めて、試行錯誤を自動で回すことが学習だということ。人間が作った表と機械が作った表のどこが違うか</dd><dt>授業での使い方</dt><dd>授業の最後の15分で、機械の表と自分の表を対戦させる。学習はWorkerで並列に動かす（何分かかるかはスパイクで測る）</dd></dl>
+      </div>
+    </div>
+    <div class="rung">
+      <div class="lv">b</div>
+      <div class="card">
+        <h4>辺のパターン表（729通り）を学習する<span class="tag t-adv">発展</span><span class="tag t-eff">工数 M</span></h4>
+        <p>今は手作業で決めている <code>Edgeeval</code> の辺のパターン表（3の6乗＝729通り、<code>assets/data/edge_table*</code>）を、自分自身と対戦した結果から回帰して求めます。強いオセロプログラムで使われてきた「パターン評価」の入門になります。</p>
+        <dl class="kv"><dt>学べること</dt><dd>特徴量と、データから重みを求める回帰</dd><dt>授業での使い方</dt><dd>高校生や上級者向け。表を学習で作り直したら、AI6も作り直す</dd></dl>
+      </div>
+    </div>
+    <div class="rung">
+      <div class="lv">c</div>
+      <div class="card">
+        <h4>モンテカルロ木探索（MCTS）のサンプルAI<span class="tag t-class">授業内</span><span class="tag t-eff">工数 S</span></h4>
+        <p>評価表を一切持たず、ランダムに最後まで打つシミュレーションをたくさん繰り返して手を選ぶAIです。「知識がゼロでも、たくさん試せば強くなる」ことを、評価表で作ったAIと対比させます。</p>
+        <dl class="kv"><dt>学べること</dt><dd>探索と知識はどう補い合うか。AlphaZeroの仕組みの半分</dd><dt>授業での使い方</dt><dd>サンプルAIの1つとして入れる。シミュレーションの回数をスライダーで変えると強さが変わる</dd></dl>
+      </div>
+    </div>
+    <div class="rung">
+      <div class="lv">d</div>
+      <div class="card">
+        <h4>小さな価値ネットワークを自分との対戦で学習する<span class="tag t-adv">発展</span><span class="tag t-eff">工数 L</span></h4>
+        <p>盤面を入力にして「この局面はどちらがどれだけ有利か」を出力する小さなネットワーク（MLPや小さなCNN）を、自分自身と対戦するデータで学習させます。6×6は完全に解かれているので、ソルバーで「正解の値」をつけた局面を使う教師あり学習とも比べられます。ブラウザで動かす方法は、TensorFlow.jsのようなライブラリを使うか、小さいので自前で書くかを、スパイクで比べて決めます。</p>
+        <dl class="kv"><dt>学べること</dt><dd>ニューラルネットとは、たくさんの評価表を自動で組み合わせたものだということ。データの質と量</dd><dt>授業での使い方</dt><dd>別の回（半日〜1日）。学習済みのモデルを用意しておき、続きから学習させる形にすれば、2時間の授業にも収まるかもしれない</dd></dl>
+      </div>
+    </div>
+    <div class="rung offline">
+      <div class="lv">e</div>
+      <div class="card">
+        <h4>AlphaZero型（方策＋価値＋MCTS）を事前に学習しておく<span class="tag t-adv">発展</span><span class="tag t-eff">Phase 4：つくっていません（代わりに、小さな価値ネットワークを自己対戦で学習）</span><span class="tag t-prep">事前準備</span><span class="tag t-eff">工数 L</span></h4>
+        <p>学習はPython（PyTorchなど）を使ってGPUで事前に行い、ブラウザで動く形式に変換して配信します。学習の途中の世代ごとにモデルを保存しておき（0世代、10世代、50世代……）、生徒が「育っていくAI」と順番に対戦できるようにします。自分のAIがどの世代まで勝てるかを競えます。</p>
+        <dl class="kv"><dt>学べること</dt><dd>強化学習。人間の知識を使わずに強くなる仕組み。計算資源の大きさ</dd><dt>授業での使い方</dt><dd><b>授業の中で学習させるのは、前提の条件（1〜2時間・Chromebook）では無理です。</b>授業では学習済みのモデルと対戦して比べることに絞ります</dd></dl>
+      </div>
+    </div>
+  </div>
+
+  <h3>最初のスパイクで測ること</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>項目</th><th>測り方</th><th>何を決めるのに使うか</th></tr></thead>
+    <tbody>
+      <tr><td>端末</td><td>授業で使う一番遅い端末（Chromebook Spin 511 クラス）と講師のPC</td><td>すべての数字の基準</td></tr>
+      <tr><td>対局の速さ</td><td>評価表AI同士で、1秒あたり何局できるか（Workerが1個の場合と4個の場合）</td><td>(a)の学習時間、大会の所要時間</td></tr>
+      <tr><td>(a)の学習時間</td><td>機械の評価表が、サンプルAIのレベル3・5に勝ち越すまでにかかる時間</td><td>授業内で使えるか、学習済みの状態から始めるか</td></tr>
+      <tr><td>完全読みの範囲</td><td>空きマスがいくつ以下なら、1秒以内に読み切れるか</td><td>振り返りグラフ（D）とサンプルAIの設計</td></tr>
+      <tr><td>(d)(e)の推論時間</td><td>小さなネットワーク、およびMCTS＋ネットワークで1手にかかる時間</td><td>ブラウザで配信するモデルの大きさ</td></tr>
+      <tr><td>(e)の土台</td><td>6×6オセロに対応したオープンソースのAlphaZero実装（例：alpha-zero-general）や学習済みモデルが使えるか、ライセンスは問題ないか</td><td>(e)を一から作るか、既存の実装から始めるか</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note">
+    <b>公平さのための注意：</b>ネットワークを使ったAIは、大会では生徒のAIとは別のリーグ（エキシビション）として扱います。生徒同士の勝負は、これまで通り「評価表と探索」で行います。
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="road">
+  <h2>5. ロードマップ</h2>
+  <p>どのフェーズも、終わった時点で授業に使える状態にします。工数は、1人で作業した場合の相対的な大きさです。</p>
+  <div class="phases">
+    <div class="phase p0 card">
+      <div class="pl">Phase 0<small>完了・本番に反映済み（2026-12-02、外から確認：accel-kitchen.com と kaduo.jp で <code>automatch/upload.php</code> が 404）</small></div>
+      <div>
+        <b>止血と棚卸し</b>
+        <ul>
+          <li>✅ 手元のコミットで完了：<code>v1</code> タグ（作業ツリーの保存）、upload・deleteの停止と <code>automatch.php</code> の出力のエスケープ、Bootstrap・jQuery・Popperを <code>assets/vendor/</code> に配置、UAタグの削除、動画の編集素材を <code>reversiAI_video_sources</code>（リポジトリの外）に移動</li>
+          <li>✅ 本番の静的ファイル（<code>reversi-core.js</code>、<code>othello-AI.js</code>、<code>style.css</code>、<code>automatch.js</code>、CodeMirrorの2ファイル）は、<code>v1</code> とバイト単位で一致。PHPのソースは取得できないので比べられていません（本番の <code>header.php</code> は別物と分かっています）</li>
+          <li>✅ 本番の <code>automatch.php</code>（accel-kitchen.com と kaduo.jp）が読み込んでいる登録済みAIは0件でした。今のところ、保存されたコードが全員のブラウザで動く状態にはなっていません。ただし、パスの書き換えで他の場所に置かれたファイルは、ここからは確認できません</li>
+          <li><b>⬜ 本番への反映（この順番で）：</b>
+            <ol style="margin:.2em 0 0;padding-left:1.4em">
+              <li><code>assets/vendor/</code> の4ファイルを先にアップロード（これがないと、次の <code>header.php</code> でスタイルが外れます）</li>
+              <li><b>サーバーの <code>automatch/</code> フォルダを、フォルダごと削除する</b>（古い大会機能。脆弱性の元になっていたファイルが、すべてなくなるので、これが一番確実です。リポジトリからも削除済み）。あわせて <code>header.php</code>、<code>index.html</code>、<code>assets/js/reversi-core.js</code> を上げます。</li>
+              <li><b>kaduo.jp にも、<code>automatch/</code> フォルダを、フォルダごと削除してください。</b>kaduo.jp は、別のヘッダーを使っていて（<code>/reversiAI/</code> に置かれています）、リポジトリの PHP は accel-kitchen.com の <code>header.php</code> を読み込む作りなので、ほかのファイルを、そのまま上げてはいけません。kaduo.jp のトップページを新しくするかは、別に決めてください（Phase 1 以降の新しいページを使うなら、<code>assets/</code> 一式も、kaduo.jp の <code>/reversiAI/</code> に上げる必要があります）。</li>
+              <li>反映後、トップページが開くこと、「読み込み」のモーダルが開くことを確認。<code>automatch/</code> のURLを開いて、404（見つかりません）になることも確認</li>
+              <li>（GitHubへのpushは、ご指示により、反映より先に済ませてあります。コミットメッセージに、脆弱性の内容が書かれています）</li>
+            </ol>
+          </li>
+          <li>アップロードしないもの：<code>plan.html</code>、<code>.git/</code>、<code>.gitignore</code>、<code>.gitattributes</code></li>
+          <li>⚠ AI登録を止めたため、授業の最後に生徒のAIをサーバーに集める流れは使えません。代わりに、生徒が主ページの「共有リンクをコピー」で作ったリンクを講師に送り、講師が Phase 3 の大会ページ（<code>tournament.html</code>）に貼る形で、集めて戦わせられます（サーバーは要りません）。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 1<small>完了（<code>phase1-engine</code>）・<code>master</code> に取り込み済み・accel-kitchen.com に反映済み</small></div>
+      <div>
+        <b>エンジンの刷新</b>
+        <ul>
+          <li>✅ 共通エンジン（1次元の盤）、互換層、サンプルAI1〜6の移植、Workerで動かすAIランナー、新しい画面（<code>app.js</code>）。<code>master</code> には入れていません。テスト41件（v1との照合を含む）が通っています。ブラウザで、AI同士の対局（3つの速さ）、設定の連打、パスをまたぐ戻る・進む、無限ループ、文法エラー、解析の数字の位置を確認しました。</li>
+          <li>✅ 直したバグは、1-2の表の4つと、AI3の評価表の1行、AI6の評価値の並び順です（意図した変更は <code>samples.js</code> の先頭に一覧があります）。1手の制限時間は3秒にしてあります（<code>AI_TIME_LIMIT_MS</code>）。Chromebookではまだ測っていません。</li>
+          <li><b>サンプルAIの強さ（同じ対局を v1 と新エンジンで）</b>：数字は「相手全員との平均の勝率（先後を入れ替えた対局）」。v1 は1組あたり10局ずつ（誤差が大きい）、新は200局ずつです。
+            <div class="tbl"><table style="min-width:520px">
+              <thead><tr><th></th><th>AI1</th><th>AI2</th><th>AI3</th><th>AI4</th><th>AI5</th><th>AI6（隠し）</th></tr></thead>
+              <tbody>
+                <tr><td>v1 の勝率</td><td>0.07</td><td>0.42</td><td>0.40</td><td>0.69</td><td>0.99</td><td>0.44</td></tr>
+                <tr><td>新・調整前の勝率（バグ修正のみ）</td><td>0.06</td><td>0.26</td><td>0.44</td><td>0.50</td><td>0.83</td><td>0.91</td></tr>
+                <tr><td><b>新・調整後の勝率</b>（AI4 の完全読みを7→11マス）</td><td>0.06</td><td>0.24</td><td>0.40</td><td>0.60</td><td>0.82</td><td>0.88</td></tr>
+                <tr><td>v1 の1手（平均／最大 ms）</td><td>0.4／2</td><td>0.5／2</td><td>0.4／3</td><td>2.3／144</td><td>430／4,791</td><td>619／24,349</td></tr>
+                <tr><td>新・調整後の1手（平均／最大 ms）</td><td>0／1</td><td>0／1</td><td>0／0.2</td><td>0.5／151</td><td>1.8／34</td><td>2.4／141</td></tr>
+              </tbody>
+            </table></div>
+            強さの順番は、v1 では AI5 > AI4 > AI6 > AI2 > AI3 > AI1（AI6 は AI5 に20局で0勝、AI2・AI3とほぼ互角）、新では AI6 > AI5 > AI4 > AI3 > AI2 > AI1 です。AI6 の弱さの原因が、直したバグのどれなのかは切り分けていません。
+            <br><b>サンプルの強さの調整（講師の確認済み：案Aで決定）。</b>バグを直しただけだと、AI3 が強くなって AI4 とほぼ互角になりました（直接対戦の AI4 の勝率は、v1 の1.00に対して0.54）。
+            <div class="tbl"><table style="min-width:520px">
+              <thead><tr><th>案</th><th>AI2→AI1</th><th>AI3→AI2</th><th>AI4→AI3</th><th>AI5→AI4</th><th>AI4 の最悪の1手</th></tr></thead>
+              <tbody>
+                <tr><td>調整なし（バグ修正のみ）</td><td>0.84</td><td>0.72</td><td>0.54</td><td>0.98</td><td>約1ms</td></tr>
+                <tr><td><b>案A（いまの設定）AI4 の完全読みを 7→11マス</b></td><td>0.84</td><td>0.71</td><td>0.73</td><td>0.90</td><td>約150ms（開発用PC）</td></tr>
+                <tr><td>案B AI4 の完全読みを 7→10マス</td><td>0.85</td><td>0.69</td><td>0.60</td><td>0.92</td><td>約22ms</td></tr>
+                <tr><td>案C AI3 の開放度の係数を弱める（-1→-0.5）</td><td>0.85</td><td>0.67</td><td>0.60</td><td>0.98</td><td>変わらない</td></tr>
+                <tr><td>案C′ AI3 の開放度の係数を 0 にする</td><td>0.85</td><td>0.55</td><td>0.66</td><td>0.98</td><td>変わらない</td></tr>
+              </tbody>
+            </table></div>
+            数字は「上の番号が下の番号に勝つ割合」（先後を入れ替えた対局）です。案Aが決定で、入っています（<code>samples.js</code> の <code>PARAMS</code>）。<b>案Aの副作用：</b>AI4 は、完全読みを空き11マスから始めるので、AI5（8マスから）より終盤を深く読むことになります。「レベルが上がるごとに、新しい考え方が1つ増える」という説明は、少し当てはまらなくなります。案Cは、AI4 との差が広がりきらず、AI2→AI3 の差が縮みます。<br>
+            AI4 の速さを、実際のブラウザの Worker（再読み込み直後の1回目を含む）で測ったところ、1回目が61ms、空き11マスの15局面での最大が71msでした（開発用PCのNodeで、300局面を測った最大は227msです）。Chromebookでは、まだ測っていません。1手の制限時間（3秒）に対して、余裕はあります。この数字は <code>PARAMS</code> にまとまっていて、<code>tools/tune.mjs</code> で、変えた結果をすぐ測れます。</li>
+          <li>測定でわかったこと：v1 の開放度は、手の99%（2,980手中2,952手）で、正しい値と違っていました。v1 の <code>CountStoneAllAlphaBeta</code> は、80局面（空き1〜8マス）中2局面で、完全読みと違う値を返しました。v1 の AI6 は、調べた終盤の6局面（空き6〜10マス）では最善手を選んでいたので、終盤の読みの誤りが弱さの原因とは言えません（局面が少ないので、断定はできません）。</li>
+          <li><b>見た目（テーマ）：</b>加速キッチンのライトテーマ「Stardust Notebook」の色とフォント（クリーム色の紙、墨色、ローズ、見出しはShippori Mincho）を、<code>assets/css/style.css</code> に取り込みました。サイトのCSSをそのまま読み込むのではなく、同じ色の変数を写して、Bootstrap 4 の暗い見た目を上書きしています。サイトのヘッダー・ロゴ・フッターまでは再現しておらず、サイトのリポジトリには触れていません。このCSSは <code>index</code>・<code>instruction</code>・<code>example</code>・<code>automatch</code> の全ページが共有しているので、すべてのページの見た目が変わります。盤は鼠色から、サイトのセージ色（淡い緑）に、CodeMirror も明るいテーマに変えました。<code>index.html</code> に viewport の指定がなく、スマホでは980px幅で表示されていたので、指定を足しました（スマホ幅でのレイアウトが変わります）。確認したのは、PC幅の <code>index.html</code>、スマホ幅の <code>index.html</code>、<code>instruction/</code>・<code>example/</code>（ヘッダーを埋め込んだ確認用のコピー）、<code>automatch.html</code> です。<code>index.php</code>・<code>automatch.php</code> は実行していません。</li>
+          <li>仕様の変更点（昔と違う動き）：パスは自動で、お知らせが出る／棋譜の読み込みは初期局面から並べる／直前の手に赤い印／解析の数字は、局面が変わるまで残る／エラーは盤の下に日本語で出て、ランダムな手で続行。「設定」は、昔と同じく勝敗数を0に戻して担当と速さを反映し、盤面はそのまま（巻き戻した局面からでも、AIがそこから打ちます）。＜・＞を押すと、動いているAI同士の対局は止まります（昔は、巻き戻した局面から対局が続いていました）。</li>
+          <li>まだ確かめていないこと：<code>index.php</code> は実行していません（<code>index.html</code> だけをブラウザで確かめました）／タッチ操作／Chromebookでの速さ。また、同じ対局の黒と白のAIは、同じ Worker を共有しているので、AI同士の隔離は、まだできていません（Phase 3）。</li>
+          <li><b>⬜ 本番への反映：</b>Phase 0 の反映が済んでから、次の順番でアップロードします。①<code>assets/js/engine/</code>（5ファイル）と、<code>assets/js/{ai-core,ai-worker,ai-runner,game,app}.js</code>。②最後に、<code>index.html</code>、<code>index.php</code>、<code>assets/css/style.css</code>、<code>header.php</code>を<b>同時に</b>。<code>style.css</code> と <code>header.php</code>（viewport と theme-color を足した版）は、Phase 0 で上げたものの更新版です。<code>style.css</code> は全ページが共有しているので、まだ古いJSのままのindexページには、上げないでください（見た目だけ新しく、動きが古い状態になります）。<code>reversi-core.js</code> は、サーバーでは、そのまま残してください（リポジトリからは、Phase 5 で削除しましたが、前の版に戻すときに、古い index が読み込みます。戻す心配がなくなってから、サーバーからも消してください）。<b>戻すとき</b>は、2つのindexと <code>style.css</code> と <code>header.php</code> を、前の版に戻します。<code>tests/</code>、<code>tools/</code>、<code>package.json</code> は上げません。テストが <code>v1</code> タグを使うので、pushするときは、ブランチと一緒にタグも push してください。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 2<small>完了（<code>phase2-lesson-ui</code>）・<code>master</code> に取り込み済み・accel-kitchen.com に反映済み</small></div>
+      <div>
+        <b>新しい授業用UI</b>
+        <ul>
+          <li>✅ <b>点数の内訳（B）</b>：「解析」のあとに、候補の手ごとの評価値を「盤面の点」「返す石の数×係数」「開放度×係数」に分けて、棒グラフで見せます。AIのコードや、ひな形（<code>othello-AI.js</code>）は変えていません。評価表と係数をコードから読み取って、計算し直した合計が、AIの返した評価値と（乱数の0.1以内で）合うときだけ出し、合わないときは理由を1行で出します。授業のif文で係数や表を切り替えるコードでも、実際に使われた組み合わせを探して出します。ひとことは「手ごとの違いの約N%は『X』から来ています」と、測った割合だけを言います（「X で手が決まる」とは言いません）。</li>
+          <li>✅ <b>評価盤エディタ（A）</b>：6×6の表で点数を変えると、コードの <code>eval_board</code> の数字だけが書き換わります（元に戻す・カーソル・コメントはそのまま。上下左右をそろえるモードも、1回の操作で元に戻せます）。コードを直接直すと、表にも反映されます。全角の数字は、表に入れたときだけ半角になります。表を読み取れないコード（行が足りない、全角の数字が入っている、表が複数ある）では、表は読み取り専用になり、理由が出ます。<b>授業のif文で表を2回書くコードでは、内訳は出ますが、表からの編集はできません</b>（コードを直接直してください）。構文エラーのときは、全角の文字がある行を教えます。</li>
+          <li>✅ <b>自動保存・共有リンク・ひな形に戻す（G）</b>：自分のAIは、このブラウザに自動で保存されます（ひな形のままのときは保存しません。キーには名前の前置きを付けています）。共有リンク（<code>#ai=…</code>）で、コードを渡せます。リンクを開いても、<b>コードはエディタに読み込むだけで、実行しません</b>（黒・白は「人間」に戻ります）。保存してあるコードを上書きするときは、確認します。長すぎるリンク・展開すると大きくなるリンクは、読み込みません。共有のパソコン向けに、「ひな形に戻す」ボタンを付けました。AIを動かす Worker からは、通信などの道具（fetch、WebSocket など）を取り除きました。<b>ただし、これは砂場（サンドボックス）ではありません</b>（動的な <code>import()</code> などが残ります）。</li>
+          <li>✅ <b>対局の振り返り（D）</b>：ボタンを押したときだけ、空きマス12個以下の局面を最後まで読み切って、「最善に打ち合ったときの石数差」のグラフと、各手の損（最善より何石損したか）の大きい順の一覧を出します。序中盤は、点数の種類が違うので、混ぜずに空けてあります。12マスで読み切れる範囲は、開発用PCで、完全読みの最悪が約0.8秒（13マス以上は急に重くなります）。</li>
+          <li>✅ <b>タッチ・スマホ幅（I）</b>：375px幅で、横にはみ出さないこと、タップで石が置けること、評価盤の欄に「-100」「-250」が収まることを確認しました。石を返すアニメーションは、この段階では入れていません（対局の進行が非同期になって、複雑になるため）。</li>
+          <li>⏸ <b>CodeMirror 6 は見送り</b>：CodeMirror 6 はバンドラー（ビルド）が必要で、「ビルドなしでサーバーにそのままアップロードできる」という方針と合いません。いまの CodeMirror 5 でも、評価盤エディタ・共有・タッチ操作に困りません。必要になったら、改めて検討します。</li>
+          <li>🧪 <b>測定ページ <code>bench.html</code></b>：授業の端末（Chromebook など）で、サーバー経由で開くと、Workerの起動、サンプルAIの1手、完全読みの時間（空き8〜14マス）、1秒あたりの対局数を測って、1手の制限時間（3秒）と、読み切る範囲（空き12マス）に余裕があるかを表示します。開発用PCの結果：いちばん重いのは、AI4 が空き11マスで完全読みを始める局面で、1手の平均54ms・最悪268ms（Workerを通した時間。ほかのAIや局面は、約10ms以下）、完全読み（空き12マス）の最悪は約50〜100msでした（最初の測り方では、重い局面をほとんど含まず、「約8ms」と過小に出ていたので、完全読みが始まる局面を狙って測るようにしました）。Chromebookが4倍遅いと仮定すると、AI4 の最悪は約1秒（制限3秒の約36%）です。<b>Chromebookでは、まだ測っていません</b>（<code>bench.html</code> を開いて測り、結果を送ってもらえれば、1手の制限時間や、AI4 の完全読みの設定、振り返りの範囲を、その数字で決められます）。</li>
+          <li>テスト75件が通っています。ブラウザでの回帰チェック（<code>tools/browser-check.js</code>、26項目：Phase 1 の動作＋解析の数字・内訳・評価盤・自動保存・振り返り）も、すべて通りました。確認していないこと：<code>index.php</code> の実行／タッチ端末の実機／共有リンクの上書き確認で「はい」を選ぶ場合の画面（判断の部分は、単体テストで確かめています）／クリップボードへのコピー（このブラウザ画面では使えず、選べる欄が出る場合だけ確かめました）。</li>
+          <li><b>⬜ 本番への反映：Phase 0 を先に、Phase 1 と Phase 2 は「1回でまとめて」。</b>
+            <br><b>なぜまとめるか：</b>本番のサーバーは、JS・CSS に <code>Cache-Control</code> も <code>Expires</code> も付けず、<code>Last-Modified</code> と <code>ETag</code> だけで返しています（<code>curl</code> で確認）。この場合、ブラウザは「最終更新から今までの長さの1割ほど」の間、確かめずに古いファイルを使うことがあります。ES モジュールは、読み込むファイルが多く、<b>新旧が混ざると <code>app.js</code> が起動せず、盤も出ません</b>（開発中も、古い <code>ai-core.js</code> が残って、直したはずの確認が失敗しました）。Phase 1 だけを上げた状態を、ブラウザに覚えさせないために、Phase 1 と Phase 2 は、続けて（1回の作業で）上げてください。
+            <br>また、<code>style.css</code> は最終更新が2020年で、再訪する人には、何か月も古いまま残るおそれがあります。<code>index.html</code> と <code>header.php</code> の、スタイルシートのリンクに <code>?v=20261201</code> を付けました（古い版のURLと別になるので、必ず新しく読まれます。Phase 5 でスタイルを足したため、<code>?v=20261202</code> に更新しました）。
+            <br><b>上げるもの：</b>①Phase 1 と Phase 2 の、新しいJSのすべて（<code>assets/js/</code> の <code>ai-core.js</code>、<code>ai-worker.js</code>、<code>ai-runner.js</code>、<code>game.js</code>、<code>app.js</code>、<code>engine/</code>、<code>lesson/</code>）。②最後に、<code>assets/css/style.css</code>、<code>index.html</code>、<code>index.php</code>、<code>header.php</code>。必要なら <code>bench.html</code>（測定用。授業には不要）。<code>tests/</code>、<code>tools/</code>、<code>package.json</code> は上げません。
+            <br><b>任意：</b><code>assets/.htaccess</code>（JS・CSS を、毎回「更新されていないか」確かめさせる設定）を、サーバーの <code>assets/</code> に置くと、今後の更新でも新旧が混ざりません。サーバーが <code>.htaccess</code> と <code>mod_headers</code> に対応していない場合は、無視されます。ただし、書き方に問題があると、そのフォルダが500エラーになることがあるので、<b>置いたら、必ずページを開いて確かめ、エラーになったら、このファイルを消してください</b>。
+            <br><b>戻すとき：</b>2つの index、<code>header.php</code>、<code>style.css</code> を前の版に戻します（サーバーの古い <code>reversi-core.js</code> は、消さずに残してください）。
+            <br><b>セキュリティの修正（Phase 0）は、Phase 1・2 を待たずに、先に反映してください。</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 3<small>完了（<code>phase3-tournament</code>）・<code>master</code> に取り込み済み・accel-kitchen.com に反映済み</small></div>
+      <div>
+        <b>対戦表と大会（<code>tournament.html</code>）</b>
+        <ul>
+          <li>✅ <b>新しいページ <code>tournament.html</code></b>：サーバーを使わずに、「自分のAI 対 サンプル」と「クラスの決勝」の両方ができる、総当たり戦のページです。参加者は、サンプルAI、このブラウザに保存された自分のAI、貼り付けた「名前＋共有リンク」の行、ドロップした <code>.js</code> ファイル（昔の登録の形も可）。参加者の一覧は、ブラウザに保存され、ファイルに書き出し・読み込みもできます。実行中や結果が出ている間にページを離れると、警告が出ます。<b>共有リンクのコードは、「大会を始める」を押すまで動きません</b>。参加者は最大40人です。</li>
+          <li>✅ <b>勝率の表</b>：行の人から見た、列の人との成績を「勝-分-負」で出し、色で濃さを付けます。順位は<b>得点</b>（勝ち1、引き分け0.5）で決めます（手で数えて確かめられるように）。レーティングは、おまけの列で、全部の対局をまとめて当てはめた値です（対局の順番に関係せず、全勝の人でも発散しません）。順位が下なのに勝ち越している組は、「20局以上・得点の割合60%以上・z値3以上」のときだけ、勝敗の数をそのまま示します（参加者が多いと偶然で出る組もある、と注意書きを付けています）。</li>
+          <li>✅ <b>大会の決め方（設定の欄で、変えられます）</b>：①ラウンド制（1ラウンドで、全員が全員と、先手・後手を入れ替えて2局。どのラウンドで止めても、先手・後手が釣り合う）。②同じ組の2局は、同じ「最初のランダムな4手」から始める（毎回同じ手を打つAIでも、違う対局になる。6×6は、最善に打つと後手が勝つので、先手・後手を入れ替えることが大事）。③1手の制限時間（0.3秒・1秒・3秒から選ぶ。<b>既定は3秒</b>。サンプルAI4の最悪の1手が、開発用PCで約270msで、Chromebookで4倍遅いと約1秒になり、1秒では時間切れを重ねて失格になりうるため）。④失敗（時間切れ・エラー・打てない場所）は、ランダムな手で続けるか、その対局を負けにするか。⑤時間切れが8回、または失敗が合計30回に達したAIは<b>失格</b>で、対局の途中でも打ち切り、残りは不戦（相手の勝ち）。⑥同時に進める対局は、「コア数−1」と「参加者数÷2」の小さいほう。⑦途中で止めたときは、全部の対局がそろったラウンドだけで集計して、そのことを表に書きます。</li>
+          <li>✅ <b>隔離と審判</b>：参加者1人に、Worker を1つ（ほかのAIと、変数も共有しません）。盤と手番は、メインの画面が持つ審判で、AIの返事は毎回確かめます（範囲外の座標 <code>[0, 8]</code> が別のマスに化けて通る、という穴も、主ページの <code>app.js</code> と合わせて直しました）。名前やコードは信用せず、画面には <code>textContent</code> だけで出し、名前の長さに上限があります。大会が終わっても、止めても、Worker はすべて終了します（作った数と終了した数が一致することを確認）。各対局の棋譜は、一覧に出して、主ページの「棋譜を読み込む」に貼って、振り返れます。</li>
+          <li>✅ <b>測ったこと（開発用PC）</b>：15エントリ（サンプル5＋評価表を変えた10）×10ラウンド＝2,100局が、約27秒（同時7局）。サンプルだけ5人×4ラウンド＝80局が約3秒。無限ループのAIは、時間切れが上限（4回に設定）ちょうどで失格になり、追加でかかった時間は、制限0.3秒で約1.6秒、制限1秒で約4.3秒（制限3秒なら、約12秒）（「上限の回数×制限時間」程度）。止めるボタンは、制限時間（3秒）を待たずに、約65ミリ秒で止まります。<b>Worker 経由の結果は、同じ種の、同一プロセスの結果と、80局すべての棋譜が一致しました</b>（<code>tools/tournament-digest.mjs</code> と <code>tools/browser-check-tournament.js</code> で、いつでも確かめられます）。</li>
+          <li>⚠ <b>再現性の限界</b>：「同じ種なら同じ表」が成り立つのは、時間切れを起こさず、乱数以外の状態を持たないAIだけです（時間切れは、端末の速さに左右されます）。</li>
+          <li>⚠ <b>測っていないこと</b>：Chromebook で、15〜30個の Worker を同時に動かした場合（時間切れが増えるおそれがあります。<code>bench.html</code> と同様に、授業の端末で、一度、実際の人数で試してください）。<code>index.php</code> の実行。</li>
+          <li>⏸ <b>やらなかったこと</b>：ルームコードやサーバー（静的サイトのまま）、AI登録（アップロード）の再開、<code>automatch/</code> は、承認をもらって、リポジトリから削除しました（古い大会機能。サーバー側も、フォルダごと削除してください。Phase 0 の反映手順を参照）。<code>header.php</code> の「シミュレーション」のリンク（<code>automatch.php</code> へ）は、<b>「大会」（<code>tournament.html</code>）に付け替えました</b>。<code>index.html</code> の、コメントアウトされていた同じリンクは、「大会」のリンクとして、使えるようにしました。</li>
+          <li>テスト106件が通っています（大会の核：割り振りの釣り合い、審判の各場面、集計、レーティングの順序不変、失格の判定など）。ブラウザでの確認（<code>tools/browser-check-tournament.js</code> 21項目：サンプルのみの80局が同一プロセスと一致、無限ループ・停止・Workerの終了、失敗理由の表示、反則負け、自分のAIの参加、.js ファイルの追加、書き出し・読み込み、×で別の人が消えないこと、40人×2ラウンド（3,120局）が約6秒。主ページの <code>tools/browser-check.js</code> 27項目）も、すべて通りました（最後の修正のあとに、もう一度走らせて確認）。<b>ブラウザで確認できていないのは</b>、「順位が下なのに勝ち越している組」の表示（判断の部分は単体テスト済み。画面に出す部分は未確認）と、Chromebook での多数の Worker です。<b>結果は、「順位表をコピー」以外では保存されません</b>（ページを閉じると消えます。参加者の一覧は、ブラウザに保存されます）。</li>
+          <li><b>⬜ 本番への反映（Phase 0 → Phase 1・2 をまとめて → Phase 3）：</b>新しいファイルだけです。<code>tournament.html</code>、<code>assets/css/tournament.css</code>、<code>assets/js/tournament/</code>（<code>page.js</code>、<code>runner.js</code>、<code>referee.js</code>、<code>schedule.js</code>、<code>standings.js</code>、<code>entries.js</code>、<code>player.js</code>）。例外として、<code>assets/js/app.js</code>（範囲外の座標の修正。Phase 1・2 と同時に上げてください）、<code>header.php</code>、<code>index.html</code>（「大会」のリンク）。Phase 3 だけ、後から上げる場合は、<code>app.js</code> を、Phase 1・2 の <code>app.js</code> と一緒に上げてください。<code>tests/</code>、<code>tools/</code>、<code>package.json</code> は上げません。戻すときは、<code>header.php</code> と <code>index.html</code> を前の版に戻します（<code>tournament.html</code> は、残しても、害はありません）。<b>セキュリティの修正（Phase 0）は、これらを待たずに、先に反映してください。</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 4<small>完了（<code>phase4-ml</code>）・<code>master</code> に取り込み済み・accel-kitchen.com に反映済み</small></div>
+      <div>
+        <b>機械学習トラック（研究室 <code>lab.html</code>）</b> <span style="color:var(--muted)">※ Phase 6 でサンプルAIを書き直したため、ここに書いた「サンプルAIに対する強さ」の数字は、古いサンプルのものです。測り直した数字は、Phase 6 に書きました。</span>
+        <ul>
+          <li>✅ <b>評価表の進化（山登り法）</b>：授業のひな形と同じ形（評価表＋係数×返す石の数）の、7つの数字（上下左右・回転で同じマスは同じ点数にそろえた6種類＋係数）を、機械が調整します。(1+λ)進化戦略：親にランダムな変化を足した子を8人つくり、同じ相手・同じ開局で戦わせて、いちばん強いものを次の親にします。<b>訓練の相手と、確認の相手を別にして</b>、2本の線で比べられます。確認の線が低いのは、おもに、確認の相手（サンプル3）のほうが強いからです（世代0から差があります）。<b>過学習のサインは、訓練の線だけが上がり続けて、確認の線が止まる・下がることです</b>。グラフの点数は、世代にかかわらず「決まった対局」で測るので、運のばらつきを選ぶ段階と混ぜません。できたAIは、ひな形と同じコードとして書き出され（評価表と係数の数字だけが違う）、「エディタで開く」で主ページに送れます。書き出したコードが、評価表の選び方と同じ手を選ぶことは、ランダムな局面で確かめています。<b>ブラウザでの初期設定（訓練＝サンプル1・2、確認＝サンプル3、40世代、30局）は約3秒</b>で終わります（訓練の相手にサンプル4・5を入れると、1世代に10秒〜1分ほどかかるので、画面に注意を出し、「止める」は、Worker を終了させて、すぐ止まります）。<b>種（たね）</b>の欄があり、開くたびに別の数字から始めます（同じクラスの全員が、同じAIにならないように）。同じ数字なら、同じ結果になります。「エディタで開く」は、主ページに、評価盤エディタごと入ることを確かめました。結果：訓練の相手に約0.75〜0.8、確認の相手（サンプル3）に約0.4〜0.55。</li>
+          <li>✅ <b>自己対戦のニューラルネットワーク</b>：盤面（手番の側から見た、自分の石36＋相手の石36）→ 中間64個（ReLU）→ 有利さ（−1〜+1）。逆伝播と Adam は、手で書いてあります（外部のライブラリなし）。自己対戦（1手読み、ときどきランダムな手）の約10万局で、各局面に「最終的な石数差」を目標にして学習し、<b>空きが8以下の局面は、完全読みの本当の値</b>を目標にしています。種・設定・チェックポイントの時点（0、10、30、100、300、600、1000回）を、<code>assets/models/nn-v1.js</code> に保存してあります（<code>node tools/train-nn.mjs</code> で、約1.5分で作り直せます）。</li>
+          <li>✅ <b>MCTS</b>（モンテカルロ木探索）：評価表を持たず、ランダムに最後まで打つのを、回数（100・400・1600回）だけ繰り返します（回数で決めるので、端末の速さによらず、同じ種なら同じ手）。</li>
+          <li>✅ <b>測った強さ</b>（<code>tools/measure-ml.mjs</code>、先手・後手を入れ替えて100局ずつ、得点の割合。<code>assets/models/nn-v1-report.json</code>）：ネットワークは、学習前＝ランダム並み、10回で サンプル1に0.84、100回で サンプル3に0.7、サンプル4に0.5〜0.65、<b>サンプル5には0.2〜0.4</b>。300回〜1000回は、ほぼ頭打ち（誤差±0.1の範囲）で、2手読み（d2）が、いつも1手読みより強いとは限りません。MCTS は、100回でサンプル3に0.76、400回でサンプル4に0.64、1600回でサンプル4に0.84、サンプル5に0.42。<b>サンプル5（空き8マスからの完全読み＋評価）には、どれも勝ち越せていません</b>。強さの数字は、ページにも、そのまま出しています。</li>
+          <li>✅ <b>大会ページ</b>に「機械学習のAI（実験）」を追加（初めは選ばれていません）。専用の Worker（<code>ml-worker.js</code>）で動かし、ネットワークのデータ（約240KB）は、ネットワークが選ばれたときだけ、Worker の準備のときに（最初の1手の制限時間に入らないように）読み込みます。大会の確認：サンプル1人＋機械学習4人の2ラウンドが約4秒、Worker は作った数と終了した数が一致、失敗なし。<b>1手の時間（ブラウザ、開発用PC）：MCTS1600 の最悪が約0.2秒</b>（<code>bench.html</code> の [2c]）。Chromebook で数倍遅いと約1秒になるので、制限時間は3秒のままにしてください。</li>
+          <li>⚠ <b>つくらなかったこと</b>：AlphaZero型（方策＋価値＋MCTSの自己対戦）は、<b>つくっていません</b>（辺のパターンの学習は、Phase 7 でつくりました）。学習に GPU と数時間〜数日が要り、このリポジトリ（外部ライブラリなし・ビルドなし）の範囲を超えるためです。授業の中で、ネットワークを学習させることもしていません（学習済みのものを配ります）。研究室のページにも、「世界の強いAIは、もっと大きなネットワークと膨大な計算で作られる」と書いて、境界を示しています。</li>
+          <li>⚠ <b>測っていないこと</b>：Chromebook・タッチ端末での、研究室ページの動き（進化は、Worker の中で動くので、画面は固まらないはずです）。</li>
+          <li>テストは、128件になりました（<code>tests/ml.test.mjs</code> 22件：マスの対称性、書き出したコードと選び方の一致、進化の再現性・中止・グラフの値が決まった対局で測られること、ネットワークの視点の対称性・勾配の向き・保存と読み込み、MCTS の再現性・合法手・残り3手での完全読みとの一致、同梱モデルの形と強さ、Worker 経由の依頼の形）。ブラウザでの確認（<code>tools/browser-check-lab.js</code> 13項目、大会側は6項目）：研究室で、訓練と確認の重なりを止めること、最後まで動くこと、同じ種で同じコードになること、途中で止められること、対戦、Worker の終了。大会ページで、機械学習のAIを入れた大会が最後まで動くこと。</li>
+          <li><b>⬜ 本番への反映（Phase 0 → Phase 1・2・3 のあとに）：</b>新しいファイル：<code>lab.html</code>、<code>assets/css/lab.css</code>、<code>assets/js/ml/</code>（<code>lab-page.js</code>、<code>lab-worker.js</code>、<code>ml-worker.js</code>、<code>ml-players.js</code>、<code>table-ai.js</code>、<code>evolve.js</code>、<code>mlp.js</code>、<code>mcts.js</code>、<code>td-train.js</code>）、<code>assets/models/</code>（<code>nn-v1.js</code>、<code>nn-v1-report.json</code>）。更新：<code>tournament.html</code>、<code>assets/js/tournament/page.js</code>、<code>assets/js/tournament/player.js</code>、<code>bench.html</code>、<code>index.html</code>（「研究室」のリンク）、<code>header.php</code>（accel-kitchen.com 用。kaduo.jp は別のヘッダーなので、必要なら、同じリンクを足してください）。<code>tests/</code>、<code>tools/</code>、<code>package.json</code> は上げません。戻すときは、<code>tournament.html</code>、<code>page.js</code>、<code>player.js</code>、<code>index.html</code>、<code>header.php</code> を前の版に戻します（新しいファイルは、残しても、害はありません）。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 5<small>完了（<code>phase5-teaching</code>）・<code>master</code> に取り込み済み・accel-kitchen.com に反映済み</small></div>
+      <div>
+        <b>教材の更新</b> <span style="color:var(--muted)">※ Phase 6 で、書き方とサンプルAIを作り直したため、ここに書いたコードと、しきい値の数字は、古いものです（ミッションのしきい値は、65%・55%・60%・60%・50% に変わりました）。</span>
+        <ul>
+          <li>✅ <b>ミッション（主ページ、コード欄の上）</b>：授業の流れを5つのステージにしました。サンプルAI1〜5と、先手・後手を入れ替えて<b>40局</b>戦い、得点の割合がしきい値（65%・50%・60%・60%・50%）以上ならクリア。ミッション1＝評価表、2＝開放度などの工夫（互角以上。研究室の機械調整も使える）、3＝終盤の読み切り、4＝先読み、5＝チャレンジ（互角以上）。順番には、鍵をかけていません（詰まったら先へ進める）。進み具合は、このブラウザにだけ保存され、リセットもできます。ヒントは段階式で、ミッション3〜5には、答えのコードを「どうしても分からないとき」として付けました（そのままエディタに入れられます。講師が見せたくなければ、<code>assets/js/lesson/missions.js</code> から消せます）。</li>
+          <li>✅ <b>しきい値は、測って決めました</b>（<code>tools/missions-calibrate.mjs</code>）：ひな形（＝サンプル1と同じ）の得点の割合は、サンプル1に約0.4〜0.6、サンプル2に約0.25、サンプル3に約0.2、サンプル4に約0.05、サンプル5に0。評価表だけの答えは、サンプル1に約0.85。評価表＋終盤12マスの読み切りは、サンプル2に約0.9、サンプル3に約0.75、サンプル4に約0.5。3手先読み＋終盤12マスは、サンプル4に約0.9、サンプル5に約0.55〜0.68。<b>評価表だけでは、サンプル2に約0.6、サンプル3に約0.5が限界</b>で（機械調整でも同じ）、ミッション2の答え（評価表＋開放度）も、種によって0.49〜0.78とばらつき平均は約0.6なので、<b>しきい値を、互角（50%）にしました</b>。サンプル3以上を倒すには、終盤の読み切りが、決め手になります。<code>tests/missions.test.mjs</code> が、「ひな形は、どのミッションも不合格」「答えのコードは、全部合格」「種を変えても、しきい値に余裕がある」ことを、毎回確かめます。<b>運の影響</b>：40局では、得点の割合に、±0.08ほどのばらつきがあります。ひな形がミッション1に、まぐれで合格しないよう、種を選びました（同じコードなら、同じ結果）。<b>相手のサンプルAIが時間切れなどで反則負けになったときは、判定しません</b>（遅い端末で、相手が失格になって、クリアになってしまうのを防ぐため。相手には、20秒の制限時間を与えています）。</li>
+          <li>✅ <b>失敗の扱い</b>：文法エラー・無限ループ・反則は、失格の理由を画面に出し、クリアにしません（時間切れ3回で失格＝約10秒）。「止める」を押すと、すぐ止まります（途中で止めたものは、クリアにしません）。生徒のコードは、Worker の中でだけ動きます（大会と同じ審判・同じ部品）。ブラウザでの確認（<code>tools/browser-check-missions.js</code> 12項目）：ひな形は不合格、文法エラー、止める、無限ループで失格、答えのコードでクリア、保存・再読み込み、Worker の終了。時間は、開発用PCで、ミッション1が約1秒、ミッション5が約3秒です。</li>
+          <li>✅ <b>「使い方」の「準備中」だった5ページ</b>を、文章で書きました：AI大会を開く、自分の思考を明確化する、AIの思考を確認する、AIの強さを測る、より複雑なAIをつくる（<code>instruction/*.php</code>。<code>instruction/index.php</code> の「準備中」の表示を外して、リンクにしました）。<b>動画は、新しく撮っていません</b>（既存の3本は、古い暗い画面のままです。必要なら、撮り直してください）。ページの検査（<code>tests/instruction.test.mjs</code>）：ページに書いた画面上の名前（ボタンや欄の名前）が、実際の画面にあること、載せたコード3本が、そのまま動いて、必ず打てる手を返すこと、リンク切れがないこと、「準備中」が残っていないこと。</li>
+          <li>✅ <b>印刷用のワークシート</b>（<code>worksheet.html</code>）：「いい手」の理由を書く表、評価表の記号（上下左右・回転で同じマスは、同じ記号）と点数、実験の記録、ふりかえり。ブラウザの印刷（A4）で、そのまま紙にできます（ボタンなどは、印刷されません）。<b>印刷した見た目は、ブラウザの画面でしか確認していません</b>（紙への印刷は、未確認）。</li>
+          <li>テストは、全部で145件が通っています（Phase 5 では、ミッション13件、使い方のページ4件を追加）。</li>
+          <li>✅ <b>互換性の整理</b>（「元のAIやスタイルの互換性は、保たなくてよい」というご指示に基づく）：使われていない古い <code>assets/js/reversi-core.js</code>（古いアップロード先 <code>automatch/upload.php</code> へのURLを含んでいました）、辺の表の元データ（<code>assets/data/</code>）、使っていない CodeMirror の言語（340ファイル）と monokai テーマを、リポジトリから削除しました。アップロードするファイルが、数百個減ります。<b>残したもの</b>：生徒のコードが使う関数の名前と形（<code>board</code>、<code>turn</code>、<code>MovelistFunc</code>、<code>return_arr</code> など）。これを変えると、サンプルAI、ミッション、「使い方」のページ、ワークシートの、全部を作り直すことになるので、別の作業として、ご相談させてください。昔のコードとの突き合わせ試験（<code>tests/oracle.test.mjs</code>、Gitのタグ <code>v1</code> が必要）と、昔の生徒のコード（<code>AI/*.js</code>）を使う試験も、エンジンの正しさの確認として、残してあります。</li>
+          <li>⏸ <b>やらなかったこと</b>：新しい動画（画面の撮影は、ここではできません）、生成AIの補助（J。希望がなかったため）。</li>
+          <li>⚠ <b>確認できていないこと</b>：PHPの実行（<code>instruction/*.php</code> は、ヘッダーを埋め込んだ見本をブラウザで見ただけで、サーバーでの実行は、未確認です）、Chromebook・タッチ端末での、ミッションと研究室の動作、学校のネットワークでの、読み込み。</li>
+          <li><b>⬜ 本番への反映（Phase 0 → 1・2・3・4 のあとに）：</b>新しいファイル：<code>worksheet.html</code>、<code>instruction/{tournament,thinking,ai-thinking,strength,complex}.php</code>、<code>assets/js/lesson/missions.js</code>、<code>assets/js/lesson/missions-panel.js</code>。更新：<code>instruction/index.php</code>、<code>assets/js/app.js</code>、<code>assets/css/style.css</code>（ミッションの見た目を足したので、<code>?v=20261202</code> に変えました。<code>index.html</code>、<code>tournament.html</code>、<code>lab.html</code>、<code>bench.html</code>、<code>header.php</code> の読み込みも、同時に）、<code>index.html</code>（CodeMirror の monokai の読み込みを削除）。<b>サーバーから消してよいもの</b>：<code>assets/js/reversi-core.js</code>、<code>assets/data/</code>、<code>assets/codemirror/</code> の中の、<code>lib/</code>、<code>mode/javascript/javascript.js</code>、<code>theme/monokai.css</code> 以外。消さなくても、動きます（<code>theme/monokai.css</code> は、前の版の index が読み込むので、戻す心配がなくなるまで残してください）。<code>tests/</code>、<code>tools/</code>、<code>package.json</code> は上げません。戻すときは、<code>index.html</code>、<code>app.js</code>、<code>style.css</code> を前の版に戻します。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 6<small>完了（<code>phase6-api</code>）・<code>master</code> に取り込み済み・accel-kitchen.com に反映済み</small></div>
+      <div>
+        <b>全面刷新：生徒の書き方（API）とサンプルAIの作り直し</b>
+        <ul>
+          <li>✅ <b>新しい書き方</b>（「元のAIやスタイルの互換性は不要」「古い動画やワークシートも使わない」というご指示に基づく）。ひな形は、こうなりました：<pre style="white-space:pre-wrap;font-size:.78rem;background:var(--bg-soft,#f2ebd9);padding:8px;border-radius:8px">const boardScore = [ ...6×6の点数... ];
+const flipFactor = 1;
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col] + flipFactor * move.flips;
+    }
+    return bestMove(game.moves);   // いちばん点数の高い手（同点はランダム）
+}</pre>
+            終盤の読み切りは、<code>move.score = -game.after(move).solve();</code>（<code>if (game.empties &lt;= 12)</code> の中）です。<b>局面（game）は、いつも「いま打つ自分」から見ます</b>（自分の石 = 1、相手の石 = -1）。黒か白かで、コードを分けたり、max と min を使い分けたりする必要が、なくなりました。道具は、<code>game.moves</code>（<code>row</code>・<code>col</code>・<code>flips</code>・<code>openness</code>・<code>score</code>）、<code>game.board</code>、<code>game.empties</code>、<code>game.score</code>、<code>game.after(move)</code>、<code>game.pass()</code>、<code>game.over</code>、<code>game.solve()</code>、<code>bestMove()</code> です（一覧は、使い方の「AIを強くする」）。</li>
+          <li>✅ <b>設計の確認</b>：①先読みを手で書くとき、パスは自分で処理します（<code>game.moves.length == 0</code> なら <code>game.pass()</code>）。「手で書いた最後までの探索」が <code>solve()</code> と、空き8以下のランダムな局面（パスを含む）で一致することを、テストで確かめています。②同点の選び方（<code>bestMove</code>）と、機械学習の評価表の選び方（<code>tableChoose</code>）は、同じ部品（<code>pickBestIndex</code>）を使います。書き出したコードが、機械と同じ手を選ぶことを、テストで確かめています。③コードは、1手ごとに、最初から動かし直します（前の手の変数が残らず、同じ種なら同じ手）。④strict モードです（つづりまちがいが、エラーになる）。エラーの行番号が、生徒のコードの行と一致することを、テストで確かめています。⑤手を返さない・別の局面の手・打てない場所・score がない・<code>chooseMove</code> がない、は、それぞれ日本語のエラーになります。⑥<code>game.solve()</code> は、空き12個以下だけ使えます（14個の最悪は、ブラウザで約12秒、13個で約2秒、12個で約0.15秒）。</li>
+          <li>✅ <b>サンプルAI</b>：生徒と同じ書き方のコードで、書き直しました（<b>主ページの「サンプルAIのコード」の欄で、読んで、エディタに入れて、改造できます</b>）。AI1＝ひな形と同じ、AI2＝評価表だけ、AI3＝評価表＋開放度、AI4＝AI3＋終盤（空き11以下）の読み切り、AI5＝3手先読み＋終盤（空き9以下）の読み切り。隠しのAI6は、やめました。強さの順（先後を入れ替えた100局、得点の割合）：AI2がAI1に0.83、AI3がAI2に0.62、AI4がAI3に0.79、AI5がAI4に0.69（<code>tests/ladder.test.mjs</code>）。<b>速さ</b>：同じ作りの AI1 対 AI2 は、主ページの測定で、約2,900 → 約3,300局/秒で、新しい書き方で遅くなっては、いません。<b>AI5 は、昔より軽い作り（評価の式が、単純）なので、速さは、単純には比べられず、強さも、昔より弱くなりました</b>（同じニューラルネットワークの、AI5 に対する得点が、0.20〜0.40 → 0.46〜0.51。MCTS1600 は 0.42 → 0.61）。AI5 の最悪の1手は、数十ミリ秒ほどで、1手の制限時間（3秒）に、大きな余裕があるので、<b>もっと強い AI5（読みを深くする、評価を細かくする）にする余地があります</b>（ご希望があれば、作ります）。AI4 の、読み切りが始まる局面（空き11）の最悪の1手は、約260msです。</li>
+          <li>✅ <b>つくり直したもの</b>：ミッションの答えとしきい値（65%・55%・60%・60%・50%。ひな形は、どれも不合格。答えのコードは、全部合格）、機械学習の部品（評価表の書き出し・サンプル相手）、研究室、大会、「使い方」の8ページ（動画だったものも、文章にしました。<b>動画の古いファイルは、リポジトリにありません。手元の <code>instruction/video/</code>（Git の管理外）は、消していません</b>）、ワークシート、速さの測定（<code>bench.html</code>）、ブラウザの確認スクリプト4本。ニューラルネットワークの強さは、サンプルAIが変わったので、<b>測り直しました</b>（学習し直しては、いません。自己対戦は、サンプルAIを使わないため）：いちばん強いもの（学習1000回、2手読み）は、サンプル4に0.65、サンプル5に0.51。MCTS1600 は、サンプル4に0.71、サンプル5に0.61。</li>
+          <li>✅ <b>古いコードの扱い</b>：古い書き方（<code>return_arr</code>、<code>MovelistFunc</code> など）のコードは、動かさずに、「古い書き方です。「ひな形に戻す」から、書き直してください」と出します（共有リンク・ファイルの取り込みでも、同じ）。<b>ブラウザの保存の名前を変えました</b>（<code>v2</code>）。そのため、<b>それまでに保存された「自分のAI」と、ミッションの進み具合は、引き継がれません</b>（古い版のコードは、新しい書き方では動かないため）。</li>
+          <li>✅ <b>廃止したもの</b>：互換層（<code>legacy.js</code>）、辺のパターン表（<code>edge-table.js</code>）、昔のAIの見本（<code>AI/</code>）、昔のコードとの突き合わせ試験（<code>oracle.test.mjs</code>）と互換層の試験（<code>compat.test.mjs</code>）、旧サンプル用の調整ツール（<code>tools/tune.mjs</code>）、停止中だった「AI登録」の欄。エンジンの試験（ルール、完全読み）は、残しています。<code>v1</code> のタグは、もう、試験に必要ありません。</li>
+          <li>✅ <b>確認</b>：テスト145件がすべて通ります。ブラウザで、主ページ（27項目）、ミッション（12項目）、大会（22項目。<b>Worker 経由の80局の棋譜が、Node の結果と一致</b>）、研究室と大会の機械学習（13項目と6項目）が、すべて通りました。ブラウザの確認で、「Worker が返す結果の名前（<code>evals</code> → <code>scores</code>）の直し忘れ」が見つかり、直しました（Worker は、Node のテストでは動かないため）。</li>
+          <li>⚠ <b>確認できていないこと</b>：Chromebook・タッチ端末、PHPの実行、学校のネットワーク、紙への印刷。<b>小学生・中学生が、新しい書き方（<code>for (const move of game.moves)</code> など）を、実際に、どれくらい、つまずかずに書けるか</b>は、授業で試すまで、分かりません（古い書き方より、短く、場合分けが減りましたが、<code>for...of</code> と <code>-game.after(move).solve()</code> のマイナスは、説明が要ります）。</li>
+          <li><b>⬜ 本番への反映（Phase 0 → 1〜5 のあと。または、まとめて）：</b>これまでの Phase の、ほぼ全ファイルが変わります。<b>新規</b>：<code>assets/js/engine/student-api.js</code>、<code>assets/js/lesson/sample-panel.js</code>。<b>更新</b>：<code>assets/js/{ai-core,ai-worker,app}.js</code>、<code>assets/js/engine/samples.js</code>、<code>assets/js/othello-AI.js</code>、<code>assets/js/lesson/*.js</code>、<code>assets/js/tournament/{player,entries,page}.js</code>、<code>assets/js/ml/*.js</code>、<code>assets/models/nn-v1-report.json</code>、<code>lab.html</code>、<code>tournament.html</code>、<code>bench.html</code>、<code>index.html</code>、<code>index.php</code>、<code>instruction/*.php</code> 全部、<code>assets/css/style.css</code>。<b>サーバーから消してよいもの</b>：<code>assets/js/engine/legacy.js</code>、<code>assets/js/engine/edge-table.js</code>、<code>reversi-core.js</code>、<code>assets/data/</code>、使っていない CodeMirror のファイル、<code>instruction/video/</code>。<code>assets/js/ai-worker.js</code> と <code>assets/js/ai-core.js</code> は、必ず同時に上げてください（結果の形が変わっています）。<b>戻すときは、すべてを前の版（<code>master</code>）に戻します</b>（新旧が混ざると、動きません）。<code>tests/</code>、<code>tools/</code>、<code>package.json</code> は上げません。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 7<small>手元は完了（<code>phase7-ai5</code> ブランチ、<code>master</code> の上）・<b>master には入っていません</b>・本番への反映が未了</small></div>
+      <div>
+        <b>サンプルAIの強化と、呼び名の変更、辺のパターンの機械学習</b>
+        <ul>
+          <li>✅ <b>サンプルAIが6人になりました</b>（呼び名は、2026-12-02 に、ご選択の案A）：<b>Lv.1 ガブリ</b>（返せる石が多い手）、<b>Lv.2 すみっこ</b>（評価表だけ）、<b>Lv.3 ようじん</b>（評価表＋開放度）、<b>Lv.4 ラストスパート</b>（＋終盤の読み切り）、<b>Lv.5 さきよみ</b>（4手先＋終盤10マスの読み切り）、<b>Lv.6 めいじん</b>（5手先＋枝刈り＋手の並べ替え＋終盤10マス）。Lv.5 は強化し（昔の3手先から4手先へ）、Lv.6 を新しく足しました。どちらも、生徒が読める書き方のコードです（Lv.6 は、枝刈りの説明つき）。強さの順（先後を入れ替えた60〜100局、得点の割合）：Lv.2がLv.1に0.75〜0.83、Lv.3がLv.2に0.60〜0.67、Lv.4がLv.3に0.71〜0.80、Lv.5がLv.4に0.73〜0.74、Lv.6がLv.5に0.65〜0.72（<code>tests/ladder.test.mjs</code>）。</li>
+          <li>✅ <b>1手の時間</b>（読み切りの始まる空きマスの数で、最悪の1手が決まるので、その空きマスの数ぴったりで測りました）：ブラウザ（開発用PC）で、Lv.5 の最悪が 約80ms（空き4〜30マス）、Lv.6 が 約80ms、読み切りの空き10マスでは、どちらも 約30ms以下。Lv.4（空き11マス）の最悪は 約270ms。Node での総当たりでは、まれに 400〜500ms の1手が出ます（機械の込み具合による）。<b>Chromebook では、数倍かかるので、制限時間3秒に、余裕があるかは、測っていません</b>（<code>bench.html</code> で測れます）。<b>読み切りは、Lv.5・6 を、空き10マスにとどめました</b>（空き12マスでは、最悪が 0.6秒ほどに、なるため）。</li>
+          <li>✅ <b>呼び名は、1か所（<code>assets/js/engine/samples.js</code> の <code>SAMPLE_INFO</code>）で決まります</b>。画面（黒番・白番・解析の選択肢は、そこから作ります）、大会、研究室、ミッション、教材のページが、同じ呼び名を使います。<code>tests/names.test.mjs</code> が、「AIサンプル＋数字」のような古い呼び名が残っていないこと、教材に書いた「Lv.N 名前」が、いまの呼び名と一致することを、確かめます（呼び名を変えたら、直す場所が、ここで分かります）。</li>
+          <li>✅ <b>ミッション</b>：5つのまま（Lv.6 を倒すミッションは、作っていません）。ミッション3・4の答えの、読み切りは、<b>空き11マス以下</b>にしました（空き12マスでは、最悪の1手が 0.6秒ほどになり、遅い端末で、答えのコードが時間切れになるおそれがあるため）。ミッション4の答え＝4手先＋終盤11（Lv.4 に約0.8）、ミッション5の答え＝枝刈りつき6手先＋終盤10（Lv.5 に約0.74）。しきい値は、65%・55%・60%・60%・<b>60%</b>（ミッション5を、50% から上げました。ミッション4の答えが、Lv.5 に約0.55 取れてしまうため）。<b>ブラウザでの時間</b>（開発用PC、答えのコードで40局）：ミッション3が約1秒、ミッション4が約8秒、ミッション5が約19秒（Chromebook では、数倍かかります）。<b>保存の名前は変えていないので、前の版でクリアしたミッション5の記録は、そのまま残ります</b>（しきい値が上がったため、いまの版では、クリアにならないことがあります。承知のうえです）。</li>
+          <li>✅ <b>辺のパターンの機械学習</b>（研究室の③）：辺の6マスの並び（空き・自分・相手で729通り、逆から読むと同じものをまとめて378通り）の点数を、自己対戦から機械が覚えます。モデルは足し算だけ（辺4つのパターンの点数＋辺の内側16マスの、種類ごとの点数）。<b>辺のマスを、二重に数えない</b>ので、覚えた点数が、そのまま、その辺の価値になります。画面で、有利／不利と覚えた並び（6マスの図、出てきた回数つき。回数が少ない並びは出しません）を、学習の途中（0・10・30・100・300回）ごとに見られ、<b>自分のブラウザで学習してみる</b>こともできます（60回で約10秒）。</li>
+          <li>✅ <b>辺を覚えた効果を、比べました</b>（辺なし＝全部のマスを、マスの種類の点数で評価するだけのモデル。同じ種・同じ条件で学習）：学習300回・2手読みで、Lv.3 に対する得点の割合は、<b>辺あり 0.83、辺なし 0.55</b>、Lv.4 に対しては、<b>辺あり 0.54、辺なし 0.27</b>。Lv.5・6 には、どちらも、届きません（辺あり 0.27 / 0.20）。学習は、1モデルあたり 3万局、約35秒です（<code>node tools/train-edge.mjs</code>。種・局数・コミットは、保存データの <code>meta</code> に入っています）。大会にも「辺の学習（学習300回）」として、参加させられます。<code>tests/edge.test.mjs</code>：並びの逆読みで378通りになること、盤の回転・反転・黒白入れ替えで特徴が同じになること、学習で損失が下がること、保存と読み込み、同梱モデルの形、<b>辺ありが辺なしより、Lv.3 に15ポイント以上よく勝つこと</b>。</li>
+          <li>✅ <b>機械学習の成績表は、測り直しました</b>（<code>assets/models/ml-report.json</code>。昔の <code>nn-v1-report.json</code> は、なくなりました）。<code>tools/measure-ml.mjs</code> は、一部だけ測っても、いまの報告に、その行だけを入れ替えます。ネットワークは、学習し直していません（自己対戦は、サンプルAIを使わないため）。いちばん強いネットワーク（学習600回・2手読み）：Lv.4 に0.61、Lv.5 に0.40、Lv.6 に0.34。MCTS1600：Lv.4 に0.71、Lv.5 に0.51、Lv.6 に0.38。研究室の文章の数字は、報告から作ります（手で書いた数字は、古くなりません）。自己対戦の学習の部品（<code>td-train.js</code>）は、ネットワークでも辺のモデルでも、同じものを使います（同じ価値の手は、乱数で選びます）。</li>
+          <li>✅ <b>直した不具合</b>：主ページ（<code>index.html</code>）の「AI作成」「使い方」「実施例」が、<b>kaduo.jp への固定のリンク</b>で、いまは 404 でした。どちらのサーバーでも動くように、相対リンクにしました。</li>
+          <li>✅ <b>撮影の道具を、リポジトリに入れました</b>（<code>tools/capture/</code>）：ヘッドレス Chrome で、アプリの画面を高解像度で撮り、研究室の進化とミッションの挑戦をコマ撮りして、アニメーション WebP にまとめます。サイトの更新（呼び名の変更、辺の学習の追加）は、この道具で撮り直した画像で、行いました。</li>
+          <li>✅ <b>研究室の警告</b>：読みの深いサンプル（Lv.4〜6）を訓練の相手にすると、1世代に、10秒〜1分ほどかかります（Lv.5・6 だけだと、1世代で、約1〜2分。Node で測りました）。画面に、その注意が出ます。</li>
+          <li>✅ <b>確認</b>：テスト156件がすべて通りました。ブラウザの確認も、最後の変更のあとに、すべて通りました：主ページ（28項目）、ミッション（12項目）、大会（23項目。Worker 経由の棋譜が、Node の結果と一致）、大会ページの機械学習（辺の学習の Worker が、?model=edge で、先に読み込まれること、を含む6項目）、研究室（辺の学習の表示・スライダー・自分のブラウザでの学習を含む17項目）。辺のモデルの保存データに記録された「コミット」は、1つ前のもの（学習し直しても、重みは同じでした）。</li>
+          <li>⚠ <b>確認できていないこと</b>：Chromebook・タッチ端末での動き（特に、Lv.5・6 の1手の時間）、学校のネットワーク、紙への印刷。Lv.6 は、Lv.5 より強いですが、深く読む分、遅い端末では、時間切れの可能性が、いちばん高いサンプルです。</li>
+          <li><b>⬜ 本番への反映：</b>新規：<code>assets/js/ml/edge-model.js</code>、<code>assets/models/edge-v1.js</code>、<code>assets/models/ml-report.json</code>。更新：<code>assets/js/engine/samples.js</code>、<code>assets/js/app.js</code>、<code>assets/js/lesson/{missions,missions-panel,sample-panel}.js</code>、<code>assets/js/ml/{lab-page,lab-worker,ml-worker,ml-players,td-train,mlp}.js</code>、<code>assets/js/tournament/{page,player}.js</code>、<code>assets/css/lab.css</code>、<code>index.html</code>、<code>index.php</code>、<code>lab.html</code>、<code>tournament.html</code>、<code>bench.html</code>、<code>worksheet.html</code>、<code>instruction/*.php</code>。<b>サーバーから消してよいもの</b>：<code>assets/models/nn-v1-report.json</code>。<code>assets/js/lesson/missions.js</code> と <code>assets/js/engine/samples.js</code> は、同時に上げてください。保存の名前は変えていませんが、<b>呼び名が変わったので、保存済みの「自分のAI」の中の、サンプルAIの呼び名のコメントは、そのままです</b>（動作には、影響しません）。<code>tests/</code>、<code>tools/</code>、<code>package.json</code> は、アップロードしても、害はありません。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 8<small>手元は完了・<code>phase8-lv6</code> ブランチ（GitHub に push 済み。<b>master には入っていません</b>）・本番への反映が未了</small></div>
+      <div>
+        <b>Lv.6 の大幅な強化と、ネットワークの作り直し</b>
+        <ul>
+          <li>✅ <b>読み切りが、5〜10倍速くなりました</b>（<code>engine.js</code> の <code>solve</code>）：盤をコピーせずに、書き換えては戻す方式と、「相手の打てる手が少なくなる手」から読む順番にしました。結果は、素朴な全探索と同じ値であることを、テストで確かめています（空き1〜11、パスを含む局面）。空き12マスの読み切り（開発PC）：平均 34→6 ms、最悪 132→21 ms。空き14マスでも、平均 37 ms、最悪 128 ms です。Lv.1〜5 とミッションの答えは、まったく同じ手を打ちます（大会の棋譜のダイジェストが、変わらないことで確認）。</li>
+          <li>✅ <b>生徒向けのAPIが、軽くなりました</b>：手（<code>move</code>）の <code>name</code> と <code>openness</code> は、使われたときだけ計算します（先読みで、局面ごとに何千回も手の一覧を作るため）。手の1手の時間（Lv.6）の最悪は、179→54 ms（同じ手を打つAIで）。<b>新しい項目：<code>game.theirMoveCount</code></b>（相手が打てる手の数）。<code>game.solve()</code> の上限は、12→<b>13</b> マスにしました。</li>
+          <li>✅ <b>Lv.6 の評価を、機械学習で求めました</b>（<code>tools/lv6/</code>）：10万局＋6万局の自己対戦の記録から、最小2乗法で、場所ごとの点数・打てる手の数の差・空きマスに面した石・角のそばの危ない場所（2種類）・角からつながった辺の石の重みを求めました（序盤と中盤で別々）。生徒が読める形のコードのままです（数字の表だけが、機械の求めたものです）。<b>先読みは、空きが少ないほど深く（6〜8手）</b>、空き14マス以下は読み切ります。</li>
+          <li>✅ <b>強さ</b>（800局・600局の対戦。標準誤差は約0.02）：<b>旧 Lv.6 に対して、得点の割合 0.85</b>（勝506、分11、負83）。同じ深さ（5手）で比べると、手作りの評価表に対して、場所の点数だけの学習で 0.65、＋打てる手の数と端に面した石で 0.75、＋角の危ない場所で 0.80、＋確定石で 0.81。<b>「空きの偶奇」を足すと、悪くなりました</b>（0.78）ので、入れていません。1手の時間（開発PC・Node・1スレッド、40局）：平均 15 ms、99%が 110 ms 以下、最悪 190 ms。</li>
+          <li>✅ <b>ネットワークを作り直しました</b>：入力は、盤面（72）に、「打てる場所」（72）と「ゲームの進み具合」（8）を足した152個。<b>盤面のすべてを入力にする、という点は、前の版もすでにそうでした</b>（72個）。中間層は2段（64→32）、回転・反転した盤も学習に使い（8通り）、自己対戦で2手先を読み、終盤（空き12以下）は読み切った値を目標にします。<b>NN は、終盤（空き12以下）を、読み切りで打ちます</b>（ご指示どおり）。<code>nn-v1.js</code> は、なくなり、<code>nn-v2.js</code>（518KB、チェックポイント6つ。6万局・約14分で学習）に変わりました。</li>
+          <li>✅ <b>ネットワークの改良の効果</b>（学習300回・2手読み、読み切りなし、100局。Lv.4 / Lv.5 に対する得点の割合）：旧版 0.59 / 0.35 → ＋打てる場所・進み具合 0.59 / 0.45 → ＋中間層2段 0.70 / 0.46 → ＋回転・反転 0.74 / 0.47 → ＋2手読みの自己対戦 <b>0.78 / 0.53</b>。最終版（学習600回・読み切りあり）：<b>Lv.4 に 0.81、Lv.5 に 0.73、Lv.6 に 0.21</b>（旧版：0.62 / 0.40 / 旧 Lv.6 に 0.34）。MCTS1600 は、Lv.6 に 0.05、Lv.5 に 0.51。</li>
+          <li>✅ <b>成績表は、全部、測り直しました</b>（22プロセスに分けて測定。<code>tools/measure-ml.mjs --shard</code>・<code>--merge</code>。<code>--opp</code> で、相手を1つだけ測り直すこともできます）。研究室の説明文（約6万局・約14分・約1万2千個の数字）と、訓練の相手の注意書き（Lv.6 は、1世代に約1分で、<b>評価表では1局も勝てず、学習が進みません</b>）を直しました。</li>
+          <li>✅ <b>振り返りの読み切りの範囲</b>：空き12→<b>14</b> マスにしました（読み切りが速くなったため）。</li>
+          <li>✅ <b>ツール</b>：<code>tools/ab.mjs</code>（2つのAIの対戦を、複数の CPU で並べて動かし、1手の時間の平均・99%・最悪も出します）、<code>tools/browser-run.mjs</code>（ブラウザの確認を、ヘッドレス Chrome でまとめて動かします）、<code>tools/lv6/</code>（データ作り・係数の学習。README つき）。</li>
+          <li>✅ <b>確認</b>：テスト163件がすべて通りました。ブラウザの確認（ヘッドレス Chrome）：主ページ 28項目、ミッション、大会、研究室 17項目が、すべて通りました。</li>
+          <li>⚠ <b>確認できていないこと</b>：<b>Chromebook での Lv.6 の1手の時間</b>（開発PCの最悪は 約190 ms。数倍遅い端末で、制限の3秒に収まるかは、<code>bench.html</code> で測ってください。収まらなければ、<code>samples.js</code> の <code>LV6_DEPTH</code>（読む手数）と <code>LV6_EXACT</code>（読み切る範囲）を小さくします）。生徒がミッションの外で、<code>game.solve()</code> を空き13マスで使うと、遅い端末では重いおそれがあります。</li>
+          <li>⚠ <b>まだ古いままの文章</b>：<b>公開サイト（<code>accel-kitchen2026/reversi</code>）の、Lv.6 の説明（「5手先」）と、機械学習の数字</b>（ネットワークの強さ、約10万局など）。サイトは、アプリが本番に出てから、直します。</li>
+          <li><b>⬜ 本番への反映：</b>新規：<code>assets/models/nn-v2.js</code>、<code>assets/js/engine/lv6-weights.js</code>。更新：<code>assets/js/engine/{engine,samples,student-api}.js</code>、<code>assets/js/lesson/{missions,review}.js</code>、<code>assets/js/ml/{mlp,td-train,ml-players,ml-worker,lab-page,lab-worker}.js</code>、<code>assets/models/ml-report.json</code>、<code>lab.html</code>、<code>bench.html</code>、<code>instruction/{improveAI,ai-thinking}.php</code>。削除：<code>assets/models/nn-v1.js</code>。<code>master</code> へのマージ → push → サーバーで <code>git pull</code>、の順です。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase card">
+      <div class="pl">Phase 8b<small>NN を Lv.6 に勝てるように（<code>phase8-lv6</code> の続き。<b>master には、まだ入っていません</b>）</small></div>
+      <div>
+        <b>枝刈りつきの深い読みと、強いAIの対局からの学習</b>
+        <ul>
+          <li>✅ <b>ネットワークの読みに、枝刈りを入れました</b>（<code>mlp.js</code> の <code>searchMove</code>。枝刈りなしの読みと、同じ手を選ぶことを、テストで確認）。5手読みの1手が、平均 100 ms → 5 ms。いまのNN（学習600回）を、深く読ませたときの Lv.6 に対する得点率（100〜400局）：4手 0.39、5手 0.42、<b>6手 0.52</b>、7手 0.53、8手 0.58（平均 109 ms、最悪 約1秒で、遅い端末には重い）。</li>
+          <li>✅ <b>Lv.6 の対局から学習</b>（<code>tools/distill-nn.mjs</code>・<code>tools/lv6/relabel.mjs</code>。データは約16万局・430万局面。目標：最後の石数差。空き14以下は、読み切った本当の値に取りかえ）。6手読み・600局での Lv.6 に対する得点率：<b>128→64、読み切りの値を目標に：0.605</b>（平均 18 ms、最悪 約100 ms）。ほかの形：64→32（最後の石数差だけ）0.51、128→64（同）0.56、64→32（読み切りの値）0.56、192→64 0.61（31 ms、遅い）、128→64 を20回学習 0.60。<b>結論：学習の工夫（読み切りの値、大きさ）で 0.5 → 0.6 まで上がり、そのあとは頭打ち</b>。</li>
+          <li>✅ <b>層を増やしても、変わりませんでした</b>（中間層3つ。同じデータ・10回学習・6手読み・600局）：128→64→32：0.598（26 ms）、128→128→64：0.611（56 ms）、64→64→64：0.571。2層（0.605、18 ms）と、差がありません。このデータ量と問題の大きさでは、層より、データの質と読みの深さが効きます。コードは、中間層3つまで動くようにしました（誤差逆伝播は、数値微分で確認済み）が、配布するのは、2層のものです。</li>
+          <li>✅ <b>NN の終盤の完全読みを、空き12→14 に広げました</b>（Lv.6 と同じ範囲。読み切りの窓を使って、速くしました）。0.581 → 0.605。研究室の成績表は、全部、測り直しました（<code>NNL2・NNL4・NNL6</code> の行を追加：6手読みは、Lv.4 に 0.98、Lv.5 に 0.92、Lv.6 に 0.56〜0.6）。</li>
+          <li>✅ <b>アプリ側</b>：<code>assets/models/nn-v3.js</code>（約200KB）、大会に「NN（Lv.6の対局から学習・6手読み）」、研究室に説明と成績。大会の候補にあった <code>NN1000d2</code>（もう存在しないモデル）を、<code>NN600d2</code> に直しました。<code>tools/browser-run.mjs</code> で、ブラウザの確認（主ページ・ミッション・大会・研究室）が通ることを確認。</li>
+          <li>⚠ <b>確認できていないこと</b>：Chromebook での、NNL6 の1手の時間（開発PCで、平均 18 ms、最悪 約100〜550 ms。8個のワーカーで同時に動かすと、最悪が増えます）。<code>bench.html</code> の機械学習の欄に、<code>NNL6</code> を入れてあります。人間との対戦での強さ。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="qs">
+  <h2>6. 確認したいこと</h2>
+  <p>決めていただきたい点です。返事がなければ、緑色の欄の推奨案で進めます。</p>
+  <div class="qa">
+    <div class="card"><h4>ホスティングとサーバー</h4><p style="margin:0">静的サイトだけにするか、提出用の小さなサーバーを持つか。</p><div class="def"><b>推奨：</b>①の静的サイトだけで始め、大会はファイルで集める。ルームコードが本当に必要になってから②に進む。</div></div>
+    <div class="card"><h4>8×8の盤への対応</h4><p style="margin:0">本物のオセロと同じ大きさで遊べるようにするか。</p><div class="def"><b>推奨：</b>授業は6×6のまま（1局が数秒で終わり、完全に読み切れる）。エンジンは盤の大きさを変えられる作りにして、8×8はおまけのモードにする。</div></div>
+    <div class="card"><h4>使う場面</h4><p style="margin:0">ワークショップ専用にするか、一般に公開して自習でも使えるようにするか。</p><div class="def"><b>推奨：</b>ワークショップを第一にし、自習で使えるのはおまけ程度に。ミッション形式（E）にすると、自然に自習でも使えるようになる。</div></div>
+    <div class="card"><h4>保守する体制</h4><p style="margin:0">1人で保守するのか、学生やボランティアにも手伝ってもらうのか。</p><div class="def"><b>推奨：</b>1人で保守する前提で、依存するものとサーバーを最小限にする。</div></div>
+    <div class="card"><h4>URLと旧版</h4><p style="margin:0">kaduo.jp と accel-kitchen.com のどちらを正式な場所にするか。旧版を残すか。</p><div class="def"><b>推奨：</b>今のURLを新版に置き換え、旧版は <code>/v1/</code> に読み取り専用で残す（昔のワークシートのリンク用）。</div></div>
+    <div class="card"><h4>生成AIとアクセス解析</h4><p style="margin:0">生成AIの補助を入れるか。利用状況をどこまで計測するか。</p><div class="def"><b>推奨：</b>生成AIは講師のデモに限る。アクセス解析はしないか、cookieを使わない集計だけにする。</div></div>
+  </div>
+</section>
+
+<section id="skip">
+  <h2>検討したが推奨しないもの</h2>
+  <ul class="tight">
+    <li><b>ブロックで組み立てるエディタ（Blockly など）を基本にする</b>：評価表を作る作業にはヒートマップのほうが直接的です。また「本物のコードを書いた」という手応えは、今の講座の良いところです。</li>
+    <li><b>Pythonモード（Pyodide）</b>：読み込みが重く、Chromebookで1手ごとに動かすには遅すぎます。学校の授業との接続が必要になれば、改めて検討します。</li>
+    <li><b>8×8を基本の盤にする</b>：1局が長くなり、完全に読み切ることもできなくなります。2時間の授業で何百局も試すという今の講座の強みが失われます。</li>
+    <li><b>アカウント登録制</b>：未成年の個人情報を扱うことになり、授業の最初に登録の時間もかかります。ルームコードで十分です。</li>
+    <li><b>授業の中でAlphaZero型を学習させる</b>：計算資源が足りません（4章 e）。</li>
+  </ul>
+</section>
+
+<section id="refs">
+  <h2>参照</h2>
+  <ul class="tight">
+    <li>リポジトリ：<code>assets/js/reversi-core.js</code>、<code>automatch/*.php</code>、<code>automatch/automatch.js</code>、<code>index.html</code>、<code>index.php</code>、<code>assets/data/edge_table*</code>、<code>instruction/</code>、<code>example/</code></li>
+    <li><a href="https://accel-kitchen.com/reversi/">加速キッチン「リバーシAIをつくろう」</a>：対象、流れ、参加者の声</li>
+    <li><a href="https://www.mitani-edu.jp/column/117/">三谷商事 コラム「リバーシAI特別講座」</a>（2022年12月、昭和学院）：手順、つまずき、過学習の体験</li>
+    <li><a href="https://www.kodokidsstation.jp/2020/09/11/olpc2020/">KODOキッズステーション「オンラインプログラミング合宿」</a>（2020年）：オンラインでの開催、優勝チームキラー</li>
+    <li>6×6オセロの完全解析（後手が16対20で勝つ）：Wikipedia「Computer Othello」とその出典</li>
+    <li>Universal Analyticsの終了：Google アナリティクス ヘルプ（answer/11583528）</li>
+  </ul>
+</section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">reversiAI 刷新計画 ・ 2026-12-01 ・ このファイルは計画書です。アプリのコードはまだ変更していません。</div>
+</footer>
+</body>
+</html>

@@ -6,7 +6,7 @@ import { runAI } from "../assets/js/ai-core.js";
 import { runTournament } from "../assets/js/tournament/runner.js";
 import { samplePlayer } from "../assets/js/ml/ml-players.js";
 import { SAMPLE_NAMES } from "../assets/js/engine/samples.js";
-import { CODE_OPENNESS, CODE_ENDGAME, CODE_LOOKAHEAD, CODE_PRUNING } from "../assets/js/lesson/missions.js";
+import { CODE_OPENNESS, CODE_MOBILITY, CODE_STABLE, CODE_ENDGAME, CODE_LOOKAHEAD, CODE_PRUNING } from "../assets/js/lesson/missions.js";
 import { TEMPLATE, withTable, TABLE_CORNER } from "../tests/mission-solutions.mjs";
 
 export function codePlayer(code, id = "me") {
@@ -50,6 +50,8 @@ if (isMain) {
     "ひな形": TEMPLATE,
     "S1 角の表": withTable(TABLE_CORNER, 0),
     "S2 表+開放度": CODE_OPENNESS,
+    "S2b 表+相手の手の数": CODE_MOBILITY,
+    "S2c +確定石": CODE_STABLE,
     "S3 表+終盤12": CODE_ENDGAME,
     "S4 4手読み+終盤12": CODE_LOOKAHEAD,
     "S5 枝刈り5手+終盤12": CODE_PRUNING,

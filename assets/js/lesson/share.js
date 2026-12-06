@@ -13,6 +13,8 @@ export const normalizeNewlines = (s) => String(s).replace(/\r\n?/g, "\n");
 export const MAX_CODE_CHARS = 20000;
 export const SHARE_PREFIX = "ai=";
 export const STORAGE_KEY = "kaduo.reversiAI.v2.code";
+// 盤の大きさごとに、別のキーで保存する（6×6 用の評価表を、8×8 で読むと、評価表の行が足りずにエラーになるため）。6×6 は、これまでのキーのまま。
+export const storageKeyFor = (size) => (size === 6 ? STORAGE_KEY : `${STORAGE_KEY}.${size}`);
 
 const toBase64Url = (bytes) => {
   let bin = "";

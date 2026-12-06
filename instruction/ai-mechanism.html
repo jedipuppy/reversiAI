@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>AIのしくみ（評価値） | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">しくみ</span>
+            <h1>AIのしくみ</h1>
+            <p>AIの強さは、「評価値（点数のつけ方）」で決まる</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>リバーシのAIは、<b>打てる手のそれぞれに「点数」をつけて、いちばん点数が高い手を打つ</b>だけです。この点数を、<b>評価値</b>と呼びます。だから、<b>強いAI ＝ いい手に高い点、悪い手に低い点を、つけられるAI</b>です。</p>
+        </div>
+
+        <h2><span class="no">1</span>AIは、いちばん高い点の手を打つ</h2>
+        <div class="howto-cols">
+            <figure class="howto-fig" style="margin:0">
+                <img src="../assets/img/howto/analysis.webp" width="770" height="770" loading="lazy" alt="AIが解析した盤。打てる場所に、点数が出ている。1 角のA1は96点。2 角のななめとなりのB5は、マイナス53点。">
+                <figcaption><b class="ui">解析</b> を押すと、打てる場所に、AI（Lv.3 ようじん）の評価値が出ます。</figcaption>
+            </figure>
+            <div>
+                <ol class="howto-steps keyed">
+                    <li><b>A1</b>（角）は、<b>96 点</b>。ほかの手とくらべて、ずば抜けて高い点です。</li>
+                    <li><b>B5</b>（角のななめとなり）は、<b>−53 点</b>。相手に角を取られやすいので、とても低い点です。</li>
+                </ol>
+                <p>このAIは、いちばん高い <b>A1</b> を打ちます。</p>
+                <div class="howto-tip">
+                    <p>まず、<b>自分なら、どこに打つか</b>を決めてから、<b class="ui">解析</b> を押してみましょう。AIと同じでしたか？（<a href="evaluation.html">評価値を調べる</a>）</p>
+                </div>
+            </div>
+        </div>
+
+        <h2><span class="no">2</span>評価値は、3つの部品の足し算</h2>
+        <p>この教材のAIは、評価値を、つぎの3つの部品を足して、つくります（このほかに、おまけの部品が2つあります。このページの 4）。<b>部品の組み合わせと、数字のちがいが、AIの強さのちがい</b>です。</p>
+
+        <div class="howto-formula" role="group" aria-label="評価値 ＝ 盤面の点 ＋ 返す石の数×係数 ＋ 開放度×係数">
+            <div class="term t-board"><b>盤面の点</b><small>そのマスの点数</small></div>
+            <div class="op">＋</div>
+            <div class="term t-flips"><b>返す石の数 × 係数</b><small>たくさん返す手が好き？</small></div>
+            <div class="op">＋</div>
+            <div class="term t-open"><b>開放度 × 係数</b><small>相手に場所をあげない</small></div>
+            <div class="op">＝</div>
+            <div class="term t-sum"><b>評価値</b><small>この手の点数</small></div>
+        </div>
+
+        <div class="howto-scroll">
+        <table class="howto-table stack">
+            <thead><tr><th>部品</th><th>意味</th><th>コードでは</th></tr></thead>
+            <tbody>
+                <tr><td><span class="chip chip-board">盤面の点</span></td><td>マスごとの点数の表。角は大きく、角のとなりは、マイナスにします。</td><td><code>boardScore</code></td></tr>
+                <tr><td><span class="chip chip-flips">返す石の数×係数</span></td><td>その手で返せる石の数に、係数をかけます。プラスの係数なら「たくさん返す手が好き」、マイナスなら「返さない手が好き」です。</td><td><code>flipFactor</code>、<code>move.flips</code></td></tr>
+                <tr><td><span class="chip chip-open">開放度×係数</span></td><td>返した石のまわりの、空きマスの数（くわしくは、このページの 3）。係数をマイナスにすると、「相手に場所をあげない手」が好きになります。</td><td><code>opennessFactor</code>、<code>move.openness</code></td></tr>
+                <tr><td><span class="chip chip-mob">相手の手の数×係数</span></td><td>おまけの部品（このページの 4）。その手を打ったあと、相手が打てる場所の数。</td><td><code>mobilityFactor</code>、<code>move.theirMoves</code></td></tr>
+                <tr><td><span class="chip chip-stable">確定石×係数</span></td><td>おまけの部品（このページの 4）。その手を打ったあとの、自分の確定石の数。</td><td><code>stableFactor</code>、<code>move.stable</code></td></tr>
+            </tbody>
+        </table>
+        </div>
+
+        <h3><span class="chip chip-board">盤面の点</span> は、点数の表で決まる</h3>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/editor.webp" width="912" height="686" loading="lazy" alt="評価盤エディタ。6×6のマスごとに点数が並んでいる。四すみが100、そのとなりが−20、角のななめとなりが−50。1 上下左右をそろえるチェックボックス。2 点数の表。">
+            <figcaption><b class="ui">評価盤エディタ（マスの点数を、表で変える）</b>。緑が高い点、赤がマイナスの点です。数字は、自分で書きかえられます。</figcaption>
+        </figure>
+        <p>四すみ（角）は、あとから裏返されないので、<b>大きな点</b>。角のとなり（B1・A2など）と、角のななめとなり（B2など）は、相手に角を取られやすいので、<b>マイナスの点</b>です。<b class="ui">上下左右（回転・反転）を、そろえる</b> にチェックがあると、1か所を変えたとき、同じ位置にあたる、ほかのマスも、いっしょに変わります。</p>
+
+        <h2><span class="no">3</span>開放度：相手に「打つ場所」をあげない</h2>
+        <p>石を裏返すと、その石のまわりの<b>空きマス</b>は、相手にとって<b>打てる候補</b>になりやすくなります。<b>開放度</b>は、「裏返した石のまわり（8方向）の空きマスの数」を、全部足した数です。打った場所も、空きマスとして数えます。</p>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/openness.svg" width="940" height="440" loading="lazy" alt="同じ局面で2つの手をくらべた図。手Aは1個だけ返して、開放度は4。手Bは3個返して、開放度は4＋4＋6で14。返す石のまわりの空きマスが黄色で示され、石の中にその数が書いてある。">
+            <figcaption>同じ局面でも、手によって、開放度は大きくちがいます（図の盤は、実際の6×6の局面です）。</figcaption>
+        </figure>
+        <ul>
+            <li><b>手A</b>：返す石は1個。開放度は <b>4</b>。</li>
+            <li><b>手B</b>：返す石は3個。開放度は <b>4 ＋ 4 ＋ 6 ＝ 14</b>。たくさん返しますが、相手に、打つ場所をたくさんあげてしまいます。</li>
+        </ul>
+        <p>Lv.3 ようじん は、開放度の係数を <b>−1</b> にしています。つまり、<b>開放度が1大きいごとに、1点引く</b>ので、手Bより、手Aを選びやすくなります。</p>
+
+        <h2><span class="no">4</span>ほかの部品：相手の手の数、確定石</h2>
+        <p>評価値には、もっと部品を足せます。つぎの2つは、<b>自分のAIのコードで、そのまま使えます</b>。</p>
+
+        <h3><span class="chip chip-mob">相手の手の数</span>：相手の選べる手を、へらす</h3>
+        <p>その手を打ったあとに、<b>相手が打てる場所の数</b>です（コードでは <code>move.theirMoves</code>）。相手が打てる場所が少ないと、相手は選べる手が少なく、<b>困ります</b>。係数を<b>マイナス</b>にすると、「相手の手をへらす手」が好きになります。</p>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/mobility.svg" width="940" height="424" loading="lazy" alt="同じ局面で2つの手をくらべた図。手Aのあとは、相手が打てる場所（青い丸）が2か所。手Bのあとは6か所。">
+            <figcaption>同じ局面でも、手によって、相手の打てる場所の数は、ちがいます（図の盤は、実際の6×6の局面です）。</figcaption>
+        </figure>
+
+        <h3><span class="chip chip-stable">確定石</span>：もう取られない石を、ふやす</h3>
+        <p><b>確定石</b>は、<b>この先、どう打っても、もう裏返されない石</b>です。角の石や、角から同じ色が続く辺の石は、確定石です。その手を打ったあとの、自分の確定石の数が <code>move.stable</code> です。係数を<b>プラス</b>にすると、「確定石がふえる手」が好きになります。</p>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/stable.svg" width="940" height="424" loading="lazy" alt="角を取る前と取ったあとの盤。取る前は黒の確定石が0個。角を取ると、角から続く黒の石4個が確定石（紫のわく）になる。">
+            <figcaption>角を取ると、角から続く石が、確定石になります。</figcaption>
+        </figure>
+        <ul>
+            <li>いま盤の上にある確定石の数は、<code>game.myStable</code>（自分）と <code>game.theirStable</code>（相手）です。先読みの中の、局面の評価にも使えます。</li>
+            <li>数えるのは、「<b>たしかに</b>裏返されない石」だけです。数え漏れがあることもあります（確定石でない石を、数えることはありません）。</li>
+            <li>使い方は、<a href="complex.html">より複雑なAIをつくる</a> に、コードがあります。</li>
+        </ul>
+
+        <h2><span class="no">5</span>点数の内訳を見る</h2>
+        <p><b class="ui">解析</b> のあと、<b class="ui">点数の内訳</b> の欄に、評価値が、何でできているかが出ます。部品ごとの色は、このページの 2 と同じです（「相手の手の数」は青、「確定石」は紫）。</p>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/breakdown.webp" width="906" height="513" loading="lazy" alt="点数の内訳の棒グラフ。A1は96点で、ほとんどが盤面の点。B5はマイナス53点で、ほとんどが盤面の点のマイナス。開放度の分は、どの手も小さい。">
+            <figcaption>★は、AIが選んだ手。ピンクが <span class="chip chip-board">盤面の点</span>、黄色が <span class="chip chip-open">開放度×係数</span> です。</figcaption>
+        </figure>
+        <p>この局面では、手ごとの点数の差の、ほとんど（約98%）が、<b>盤面の点</b>で決まっています。「A1 が高いのは、角だから」「B5 が低いのは、角のななめとなりだから」と、<b>理由が見える</b>のが、この形のAIのいいところです（<a href="ai-thinking.html">AIの思考を確認する</a>）。</p>
+
+        <h2><span class="no">6</span>先読み：相手の返しも、考える</h2>
+        <p>点数をつけるときに、<b>「自分が打つ → 相手が打つ → 自分が打つ」と、何手か先まで考える</b>と、強くなります。相手は、<b>こちらにいちばん不利な手</b>を打つはずだ、と考えます。</p>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/lookahead.svg" width="940" height="430" loading="lazy" alt="2手先まで読む例の図。手Aは1手先では30点だが、相手の返しのあとは、いちばん不利なマイナス10点になる。手Bは、相手の返しのあとでも15点。だから手Bを打つ。">
+            <figcaption>数字は、説明のための例です。手Aは、1手先だけ見ると、30点で良く見えます。でも、2手先まで読むと、−10点。手Bのほうが、いい手です。</figcaption>
+        </figure>
+        <ul>
+            <li>先を読む手数が多いほど、強くなりますが、<b>考える時間も、増えます</b>（1手の制限時間は、3秒です）。</li>
+            <li>Lv.5 さきよみ は、<b>4手先</b>まで読みます。読んだ先の局面は、「盤面の点の合計 ＋ 打てる手の数」で、評価します。</li>
+        </ul>
+
+        <h2><span class="no">7</span>終盤：最後まで読み切る</h2>
+        <p>空きマスが少なくなると、手の組み合わせが少なくなるので、<b>最後まで、全部ためして</b>、「最終的に何個差で勝てるか」を、確かめられます。もう、点数の「見積もり」は、いりません。</p>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/endgame.svg" width="940" height="250" loading="lazy" alt="対局の流れを示した帯。序盤・中盤は、評価値で手を選ぶ。空きマスが11以下になった終盤は、最後まで全部ためして選ぶ。">
+            <figcaption>Lv.4 ラストスパート は、空きマスが <b>11 以下</b>になると、最後まで読み切ります。</figcaption>
+        </figure>
+
+        <h2><span class="no">8</span>サンプルAI 6人のちがい</h2>
+        <p>サンプルAIは、ここまでの部品を、1つずつ足して、強くなっています。</p>
+        <div class="howto-scroll">
+        <table class="howto-table stack">
+            <thead><tr><th>AI</th><th>評価値の部品</th><th>先読み・読み切り</th></tr></thead>
+            <tbody>
+                <tr><td>Lv.1 ガブリ</td><td><span class="chip chip-flips">返す石の数</span>（多い手を選ぶ）</td><td>先読みなし</td></tr>
+                <tr><td>Lv.2 すみっこ</td><td><span class="chip chip-board">盤面の点</span>（角と辺を、大事にする）</td><td>先読みなし</td></tr>
+                <tr><td>Lv.3 ようじん</td><td><span class="chip chip-board">盤面の点</span> ＋ <span class="chip chip-open">開放度</span></td><td>先読みなし</td></tr>
+                <tr><td>Lv.4 ラストスパート</td><td>ようじん と同じ</td><td>空き11以下は、最後まで読み切る</td></tr>
+                <tr><td>Lv.5 さきよみ</td><td><span class="chip chip-board">盤面の点</span> ＋ 打てる手の数</td><td>4手先まで読む ＋ 空き10以下は、読み切る</td></tr>
+                <tr><td>Lv.6 めいじん</td><td>機械学習で求めた評価の数字</td><td>6〜8手先まで読む ＋ 空き14以下は、読み切る</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <div class="howto-tip">
+            <p>「Lv.6 めいじん」は、<b>評価値の数字を、人ではなく、機械が決めた</b>AIです。自分のAIでも、数字や部品を変えて、サンプルAIを、弱いほうから順に、超えていきましょう（<a href="improveAI.html">AIを強くする</a>）。</p>
+        </div>
+
+        <div class="howto-proto">
+            <span class="label">試作：8×8 の盤</span>
+            <p>8×8 でも、考え方は同じです。評価表は 8×8 になり、角が大きく、角のまわりが小さくなります。盤が大きいぶん、<b>読み切るのに時間がかかる</b>ので、「Lv.6 めいじん」が最後まで読み切りを始める空きマスの数は、6×6 より少なめです（8×8 は 12 以下）。8×8 のいちばん下のAI <b class="ui">NN（機械学習・4手読み）</b> は、ニューラルネットワークが、盤の石の並びを見て、点数をつけます。</p>
+        </div>
+
+        <div class="howto-pager">
+            <a href="operation.html">← 操作方法</a>
+            <a href="evaluation.html">つぎ：評価値を調べる →</a>
+        </div>
+    </main>
+</body>
+
+</html>

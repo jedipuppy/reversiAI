@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>AIの思考を確認する | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">自分とAIを比べる</span>
+            <h1>AIの思考を確認する</h1>
+            <p>自分の思考とAIの思考を比べる</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>自分のAIは、ほんとうに、自分が思ったとおりに考えているでしょうか。AIが、どの手を、何点だと思っているかを、画面に出して、<b>自分の考えと比べて</b>みましょう。</p>
+        </div>
+
+        <h2><span class="no">1</span>評価値を、盤に出す</h2>
+        <ol class="howto-steps">
+            <li><b class="ui">＜</b> <b class="ui">＞</b> で、見たい局面まで、戻ったり進んだりします。</li>
+            <li>となりの選択肢で、<b class="ui">自分のAI</b>（または、サンプルAI）を選んで、<b class="ui">解析</b> を押します。</li>
+            <li>打てる場所に、AIの評価値（点数）が出ます。いちばん大きい数字の手を、AIは打ちます。</li>
+        </ol>
+        <figure class="howto-fig narrow">
+            <img src="../assets/img/howto/analysis.webp" width="770" height="770" loading="lazy" alt="解析した盤。1 角のA1は96点。2 角のななめとなりのB5はマイナス53点。">
+            <figcaption>まず、<b>自分なら、どこに打つか</b>を、決めてから、押しましょう。AIの選んだ手（いちばん高い点）と、同じですか？</figcaption>
+        </figure>
+
+        <h2><span class="no">2</span>点数の内訳を見る</h2>
+        <p><b class="ui">解析</b> のあと、<b class="ui">点数の内訳</b> の欄に、手ごとの評価値が、何でできているかが、棒グラフで出ます。</p>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/breakdown.webp" width="906" height="513" loading="lazy" alt="点数の内訳の棒グラフ。A1は96点で、ほとんどが盤面の点。B5はマイナス53点。">
+            <figcaption>★は、AIが選んだ手。<span class="chip chip-board">盤面の点</span> と <span class="chip chip-open">開放度×係数</span> が、色分けされて、積み重なっています。</figcaption>
+        </figure>
+        <ul>
+            <li><span class="chip chip-board">盤面の点</span>：評価表の、そのマスの点数</li>
+            <li><span class="chip chip-flips">返す石の数×係数</span>：返せる石の数と、係数を、かけた数</li>
+            <li><span class="chip chip-open">開放度×係数</span>：開放度を使っているAIのとき（コードにその項があれば）</li>
+            <li><span class="chip chip-mob">相手の手の数×係数</span>：相手の打てる手の数を使っているAIのとき（<code>mobilityFactor</code> がコードにあれば）</li>
+            <li><span class="chip chip-stable">確定石×係数</span>：確定石を使っているAIのとき（<code>stableFactor</code> がコードにあれば）</li>
+        </ul>
+        <p>「この手が高いのは、角だから」「この手が低いのは、角のななめとなりだから」のように、<b>理由が分かる</b>ことが大切です（部品のくわしい説明は、<a href="ai-mechanism.html">AIのしくみ</a>）。</p>
+        <div class="howto-warn">
+            <p>評価値が、この形（盤面の点＋係数×返す石の数＋…）になっていないAI（終盤を読み切るAIなど）では、内訳は出ません。</p>
+        </div>
+
+        <h2><span class="no">3</span>食い違ったとき</h2>
+        <ol class="howto-steps">
+            <li>自分が選びたかった手の、点数が低いなら：その場所の点数を、上げます（<b class="ui">評価盤エディタ（マスの点数を、表で変える）</b>）。</li>
+            <li>AIが選んだ手の、点数が高すぎるなら：その点数を、下げます。または、係数を変えます。</li>
+            <li>直したら、同じ局面で、もう一度 <b class="ui">解析</b> を押して、手が変わったか、確かめます。</li>
+        </ol>
+
+        <h2><span class="no">4</span>対局のあとで、振り返る</h2>
+        <p>1局終わったら、<b class="ui">対局の振り返り（最善の石数差のグラフ）</b> を開いて、<b class="ui">この対局を振り返る</b> を押します。</p>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/review.webp" width="912" height="922" loading="lazy" alt="対局の振り返り。1 この対局を振り返るボタン。2 最善に打ち合ったときの石数差のグラフ。大きな丸の手が、損をした手。">
+            <figcaption>② 丸の大きさは、損の大きさです。大きな丸の手ほど、最善より損をしています。下に、損の大きい順で、並びます。</figcaption>
+        </figure>
+        <p>空きマスが14個以下の局面を、最後まで読み切って、「最善に打ち合ったときの石数差」を、グラフにします。グラフが下がった手が、勝負の分かれ目の候補です（それより前の局面は、読み切れないので、出ません）。</p>
+
+        <div class="howto-pager">
+            <a href="thinking.html">← 自分の思考を明確化する</a>
+            <a href="strength.html">つぎ：AIの強さを測る →</a>
+        </div>
+    </main>
+</body>
+
+</html>

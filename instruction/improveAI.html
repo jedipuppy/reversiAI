@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>AIを強くする | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">自分のAIをつくる</span>
+            <h1>AIを強くする</h1>
+            <p>自分より強いAIをつくる</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>「自分のAI」は、最初は、「返せる石の数が多い手」を選ぶだけの、あまり強くないAIです。<b>点数のつけ方を、自分で変えて</b>、強くしていきましょう。</p>
+        </div>
+
+        <h2><span class="no">1</span>AIのしくみ</h2>
+        <p>主ページの <b class="ui">自分のAIのコード</b> の欄に、AIのコードがあります。</p>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/mycode.webp" width="924" height="806" loading="lazy" alt="自分のAIのコードの欄。1 共有リンクをコピーのボタン。2 ひな形に戻すボタン。3 コードを書くエディタ。">
+            <figcaption>① 共有リンクをコピー　② ひな形に戻す　③ コード（ここに、AIの中身が書いてあります）</figcaption>
+        </figure>
+        <ul>
+            <li><code>boardScore</code>：6×6の、マスごとの点数の表（<b>評価表</b>）。大きいマスほど、打ちたい場所です。</li>
+            <li><code>flipFactor</code>：返せる石の数を、どれぐらい大事にするか（<b>係数</b>）。</li>
+            <li><code>chooseMove(game)</code>：手を決める関数。打てる手（<code>game.moves</code>）のそれぞれに、点数（<code>move.score</code>）をつけて、<code>bestMove</code> で、いちばん高い手を返します。</li>
+        </ul>
+        <p>点数が何でできているかは、<a href="ai-mechanism.html">AIのしくみ</a> に、図があります。</p>
+
+        <h2><span class="no">2</span>数字を変える</h2>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/editor.webp" width="912" height="686" loading="lazy" alt="評価盤エディタ。1 上下左右をそろえるチェックボックス。2 マスごとの点数の表。">
+            <figcaption>① 上下左右をそろえる　② マスの点数の表</figcaption>
+        </figure>
+        <ol class="howto-steps">
+            <li><b class="ui">評価盤エディタ（マスの点数を、表で変える）</b> で、マスの点数を、書きかえます。コードの数字も、いっしょに変わります。</li>
+            <li>四すみ（A1・F1・A6・F6）の点数を、大きくしてみましょう。</li>
+            <li><b class="ui">設定</b> で、「自分のAI」と、サンプルAIを戦わせて、強くなったか、確かめます（<a href="strength.html">AIの強さを測る</a>）。</li>
+        </ol>
+        <div class="howto-warn">
+            <p>自分のAIは、このパソコンのブラウザに、自動で保存されます。共有のパソコンでは、使い終わったら <b class="ui">ひな形に戻す</b> を押してください。</p>
+        </div>
+
+        <h2><span class="no">3</span>もっと強くする</h2>
+        <h3>ミッションで、順番に倒す</h3>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/missions.webp" width="912" height="498" loading="lazy" alt="ミッションの欄。1 ミッションの見出し。2 いまのコードで、挑戦するボタン。3 40局の結果と、クリアの表示。">
+            <figcaption>② を押すと、40局戦って、③ に結果が出ます。得点の割合が、決まった数字（ミッション1は 65%）以上で、クリアです。</figcaption>
+        </figure>
+        <p>主ページの <b class="ui">ミッション</b> で、サンプルAIの Lv.1 ガブリ から順に、倒していきましょう。ミッションは7つあります。評価表（1）、開放度（2）、相手の手の数（3）、確定石（4）、終盤の読み切り（5）、先読み（6）、枝刈り（7）の順で、新しい部品を、ひとつずつ学べます。ひな形のコードには、まだ、相手の手の数や確定石は入っていません。ミッション3・4で、自分で足します。</p>
+
+        <h3>サンプルAIのコードを、まねする</h3>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/samples.webp" width="912" height="581" loading="lazy" alt="サンプルAIのコードの欄。1 AIを選ぶ選択肢。2 このコードを、エディタに入れるボタン。3 そのAIのコード。">
+            <figcaption>① AIを選ぶと、③ にコードが出ます。② で、自分のエディタに、コピーできます（いまのコードは消えます）。</figcaption>
+        </figure>
+        <p><b class="ui">サンプルAIのコード</b> の欄で、サンプルAIのコードを読んで、まねできます。新しい考え方は、<a href="complex.html">より複雑なAIをつくる</a> にあります。</p>
+
+        <h2>書き方の一覧</h2>
+        <div class="howto-scroll">
+        <table class="howto-table">
+            <thead><tr><th>書き方</th><th>意味</th></tr></thead>
+            <tbody>
+                <tr><td><code>game.moves</code></td><td>打てる手の一覧</td></tr>
+                <tr><td><code>move.row</code>、<code>move.col</code></td><td>手の場所（行・列。0〜5。左上が A1）</td></tr>
+                <tr><td><code>move.flips</code></td><td>その手で返せる石の数</td></tr>
+                <tr><td><code>move.openness</code></td><td>開放度（裏返した石のまわりの空きマスの数）</td></tr>
+                <tr><td><code>move.theirMoves</code></td><td>その手を打ったあと、相手が打てる手の数（少ないほど、相手は困る）</td></tr>
+                <tr><td><code>move.stable</code></td><td>その手を打ったあとの、自分の確定石（もう裏返されない石）の数</td></tr>
+                <tr><td><code>move.score</code></td><td>自分でつける、その手の点数</td></tr>
+                <tr><td><code>bestMove(game.moves)</code></td><td>点数がいちばん高い手（同点なら、ランダム）</td></tr>
+                <tr><td><code>game.empties</code></td><td>空きマスの数</td></tr>
+                <tr><td><code>game.board[row][col]</code></td><td>盤の石。自分の石 = 1、相手の石 = -1、空き = 0（いつも、いま打つ自分から見る）</td></tr>
+                <tr><td><code>game.theirMoveCount</code></td><td>相手が（いま相手の番だったら）打てる手の数。「自分が打てる手 − 相手が打てる手」は、盤の評価に役立つ</td></tr>
+                <tr><td><code>game.myStable</code>、<code>game.theirStable</code></td><td>いまの、自分の確定石の数、相手の確定石の数</td></tr>
+                <tr><td><code>game.score</code></td><td>いまの石の差（自分 − 相手）</td></tr>
+                <tr><td><code>game.after(move)</code></td><td>その手を打ったあとの局面（相手の番。相手から見た局面）</td></tr>
+                <tr><td><code>game.pass()</code></td><td>打てる手がないときの、パス</td></tr>
+                <tr><td><code>game.over</code></td><td>終局したか</td></tr>
+                <tr><td><code>game.solve()</code></td><td>最後まで読み切った、石の差（空きが13個以下のときだけ）</td></tr>
+            </tbody>
+        </table>
+        </div>
+
+        <div class="howto-pager">
+            <a href="evaluation.html">← 評価値を調べる</a>
+            <a href="tournament.html">つぎ：AI大会を開く →</a>
+        </div>
+    </main>
+</body>
+
+</html>

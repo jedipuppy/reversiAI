@@ -1,4 +1,4 @@
-// ミッション：授業の流れ（評価表 → 係数・開放度 → 終盤の読み切り → 先読み）を、画面の上の「ステージ」にする。
+// ミッション：授業の流れ（評価表 → 開放度 → 相手の手の数 → 確定石 → 終盤の読み切り → 先読み → 枝刈り）を、画面の上の「ステージ」にする。
 // 各ミッションは、サンプルAIと、先手・後手を入れ替えて 40局（同じ開局を、先後入れ替えて使う）戦い、
 // 得点の割合（勝ち1、引き分け0.5）がしきい値以上なら、クリア。
 //
@@ -39,7 +39,40 @@ function chooseMove(game) {
 }
 `;
 
-// ミッション3：評価表 ＋ 終盤（空きが11個以下）は、最後まで読み切る
+// ミッション3：評価表 ＋ 相手の手の数（相手の選べる手を、へらす）
+export const CODE_MOBILITY = `// 評価表 ＋ 相手の手の数
+
+const boardScore = ${TABLE};
+// 相手の手の数：その手を打ったあと、相手が打てる場所の数。マイナスにすると、相手の手をへらす手を好む
+const mobilityFactor = -6;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col] + mobilityFactor * move.theirMoves;
+    }
+    return bestMove(game.moves);
+}
+`;
+
+// ミッション4：評価表 ＋ 相手の手の数 ＋ 確定石（もう裏返されない石を、ふやす）
+export const CODE_STABLE = `// 評価表 ＋ 相手の手の数 ＋ 確定石
+
+const boardScore = ${TABLE};
+const mobilityFactor = -6;
+// 確定石：その手を打ったあとの、自分の確定石（もう裏返されない石）の数。プラスにすると、確定石がふえる手を好む
+const stableFactor = 20;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col]
+            + mobilityFactor * move.theirMoves
+            + stableFactor * move.stable;
+    }
+    return bestMove(game.moves);
+}
+`;
+
+// ミッション5：評価表 ＋ 終盤（空きが11個以下）は、最後まで読み切る
 export const CODE_ENDGAME = `// 評価表 ＋ 終盤は、最後まで読み切る
 
 const boardScore = ${TABLE};
@@ -60,7 +93,7 @@ function chooseMove(game) {
 }
 `;
 
-// ミッション4：先読み ＋ 終盤（空きが11個以下）の読み切り
+// ミッション6：先読み ＋ 終盤（空きが11個以下）の読み切り
 export const CODE_LOOKAHEAD = `// 4手先まで読む ＋ 終盤は、最後まで読み切る
 
 const boardScore = ${TABLE};
@@ -102,7 +135,7 @@ function chooseMove(game) {
 }
 `;
 
-// ミッション5：枝刈り（アルファ・ベータ法）つきの先読み ＋ 終盤の読み切り
+// ミッション7：枝刈り（アルファ・ベータ法）つきの先読み ＋ 終盤の読み切り
 export const CODE_PRUNING = `// 枝刈りつきで、6手先まで読む ＋ 終盤は、最後まで読み切る
 
 const boardScore = ${TABLE};
@@ -151,6 +184,8 @@ function chooseMove(game) {
 `;
 
 // ---- ミッションの定義 ----
+// 並べる順番は、授業で教える順番（評価表 → 開放度 → 相手の手の数 → 確定石 → 終盤 → 先読み → 枝刈り）。
+// id は、進み具合の保存に使うので、あとから足した m6・m7 も、そのまま（no が、画面に出る番号）。
 // opponent: サンプルAIの名前、pass: 得点の割合のしきい値、seed: 対局の種（同じコードなら同じ結果）
 export const MISSIONS = [
   {
@@ -177,7 +212,31 @@ export const MISSIONS = [
     code: { label: "評価表＋開放度のコード", text: CODE_OPENNESS },
   },
   {
-    id: "m3", no: 3, opponent: "AI3", pass: 0.6, seed: 2613,
+    id: "m6", no: 3, opponent: "AI3", pass: 0.55, seed: 2616,
+    title: "相手の手を、へらす",
+    goal: `${sampleLabel("AI3")} に勝ち越す`,
+    story: `${sampleName("AI3")}は、開放度を使って、相手に打つ場所をあげないように打ちます。こちらは別の考え方で、「その手を打ったあと、相手が打てる場所の数」を数えて、相手の選べる手が少なくなる手を選んでみましょう。`,
+    hints: [
+      "その手を打ったあとに、相手が打てる場所の数は、move.theirMoves で分かります。",
+      "move.score に、mobilityFactor * move.theirMoves を足してみよう。係数をマイナスにすると、相手の手をへらす手を好みます。",
+      "係数の名前を mobilityFactor にしておくと、「解析」の点数の内訳に、「相手の手の数×係数」の欄が出ます。",
+    ],
+    code: { label: "評価表＋相手の手の数のコード", text: CODE_MOBILITY },
+  },
+  {
+    id: "m7", no: 4, opponent: "AI3", pass: 0.65, seed: 2617,
+    title: "もう取られない石を、ふやす",
+    goal: `${sampleLabel("AI3")} に、大きく勝ち越す`,
+    story: "角から続く石のように、この先どう打っても、もう裏返されない石を、確定石と呼びます。確定石がふえる手に、ごほうびの点数をつけてみましょう。",
+    hints: [
+      "その手を打ったあとの、自分の確定石の数は、move.stable で分かります。",
+      "move.score に、stableFactor * move.stable を足してみよう。係数をプラスにすると、確定石がふえる手を好みます。確定石は、そう多くは出ないので、係数は、大きめ（10〜30ぐらい）から試そう。",
+      "「相手の手の数」も、いっしょに使えます。係数の名前を stableFactor にしておくと、点数の内訳に、「確定石×係数」の欄が出ます。",
+    ],
+    code: { label: "確定石を使うコード", text: CODE_STABLE },
+  },
+  {
+    id: "m3", no: 5, opponent: "AI3", pass: 0.6, seed: 2613,
     title: "終盤は、最後まで読み切る",
     goal: `${sampleLabel("AI3")} に勝ち越す`,
     story: "盤面の空きが少なくなったら、「最後に、石が何個差で勝つか」まで、全部の手を試せます。終盤だけ、評価表をやめて、読み切ってみましょう。",
@@ -189,7 +248,7 @@ export const MISSIONS = [
     code: { label: "終盤を読み切るコード", text: CODE_ENDGAME },
   },
   {
-    id: "m4", no: 4, opponent: "AI4", pass: 0.6, seed: 2614,
+    id: "m4", no: 6, opponent: "AI4", pass: 0.6, seed: 2614,
     title: "先を読んで、読み切りにも勝つ",
     goal: `${sampleLabel("AI4")} に勝ち越す`,
     story: `${sampleName("AI4")}は、終盤を読み切ります。それでも勝つには、序盤・中盤も、先を読む必要があります。`,
@@ -201,10 +260,10 @@ export const MISSIONS = [
     code: { label: "先読み＋終盤の読み切りのコード", text: CODE_LOOKAHEAD },
   },
   {
-    id: "m5", no: 5, opponent: "AI5", pass: 0.6, seed: 2615,
+    id: "m5", no: 7, opponent: "AI5", pass: 0.6, seed: 2615,
     title: "チャレンジ：先読みの達人に挑む",
     goal: `${sampleLabel("AI5")} に勝ち越す`,
-    story: `${sampleName("AI5")}は、4手先まで読んで、終盤は読み切ります。ミッション4の作戦では、互角が精一杯です。もっと深く読むには、調べても無駄な手を途中でやめる工夫（枝刈り）が必要です。時間がかかるミッションです（数十秒から1分ほどかかることがあります）。`,
+    story: `${sampleName("AI5")}は、4手先まで読んで、終盤は読み切ります。ミッション6の作戦では、互角が精一杯です。もっと深く読むには、調べても無駄な手を途中でやめる工夫（枝刈り）が必要です。時間がかかるミッションです（数十秒から1分ほどかかることがあります）。`,
     hints: [
       "同じ時間で、もっと深く読むには、「枝刈り」（アルファ・ベータ法）が効きます。調べても無駄な手を、途中でやめる工夫です。",
       "評価表の点数や、「打てる手の数」の大事さ、読みの深さを変えて、何度も試そう。ただし、1手は、3秒以内に決めないと、反則になります。",

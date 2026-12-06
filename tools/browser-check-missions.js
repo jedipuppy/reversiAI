@@ -23,11 +23,11 @@
   const waitResult = async (n, re, ms) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { await sleep(150); if (re.test(result(n))) break; } return performance.now() - t0; };
   const summary = () => root.querySelector("summary").textContent;
 
-  rec("panel-has-5-cards", !!root && root.querySelectorAll(".ms-card").length === 5);
+  rec("panel-has-7-cards", !!root && root.querySelectorAll(".ms-card").length === 7);
   // 最初に、記録を消す
   const resetBtn = [...root.querySelectorAll(".ms-foot button")][0];
   resetBtn.click();
-  rec("reset-clears", /0 \/ 5/.test(summary()), summary());
+  rec("reset-clears", /0 \/ 7/.test(summary()), summary());
 
   // ひな形では、ミッション1に勝てない
   const tpl = await (await fetch("./assets/js/othello-AI.js", { cache: "reload" })).text();
@@ -45,14 +45,14 @@
 
   // 止める
   cm.setValue(tpl.replace(/\r\n/g, "\n"));
-  btn(5, /挑戦/).click();
+  btn(7, /挑戦/).click();
   await sleep(400);
-  const stopBtn = btn(5, /止める/);
+  const stopBtn = btn(7, /止める/);
   const stopVisible = !stopBtn.hidden;
   const t0 = performance.now();
   stopBtn.click();
-  await waitResult(5, /止めました/, 8000);
-  rec("stop-works", stopVisible && /止めました/.test(result(5)) && !btn(5, /挑戦/).disabled && performance.now() - t0 < 2000, Math.round(performance.now() - t0) + "ms");
+  await waitResult(7, /止めました/, 8000);
+  rec("stop-works", stopVisible && /止めました/.test(result(7)) && !btn(7, /挑戦/).disabled && performance.now() - t0 < 2000, Math.round(performance.now() - t0) + "ms");
 
   // 無限ループ：時間切れで失格（約10秒）
   cm.setValue("function chooseMove(game) { while (true) {} }");
@@ -61,12 +61,12 @@
   await waitResult(3, /失格|時間切れ/, 40000);
   rec("infinite-loop-disqualified", /時間切れ/.test(result(3)) && !/クリア！/.test(result(3)), result(3).slice(0, 70) + " " + Math.round(performance.now() - t1) + "ms");
 
-  // 答えのコードで、ミッション3をクリア → 保存される
-  btn(3, /エディタに入れる/).click();
+  // 答えのコードで、ミッション5（終盤の読み切り。id は m3）をクリア → 保存される
+  btn(5, /エディタに入れる/).click();
   rec("answer-goes-to-editor", /game.empties <= 11/.test(cm.getValue()));
-  btn(3, /挑戦/).click();
-  await waitResult(3, /クリア！|あと/, 40000);
-  rec("answer-clears-m3", /クリア！/.test(result(3)) && /1 \/ 5/.test(summary()) && /✓/.test(card(3).querySelector(".ms-badge").textContent), result(3).slice(0, 80));
+  btn(5, /挑戦/).click();
+  await waitResult(5, /クリア！|あと/, 40000);
+  rec("answer-clears-m3", /クリア！/.test(result(5)) && /1 \/ 7/.test(summary()) && /✓/.test(card(5).querySelector(".ms-badge").textContent), result(5).slice(0, 80));
   const stored = JSON.parse(localStorage.getItem("kaduo.reversiAI.v2.missions") || "null");
   rec("progress-saved", stored && stored.cleared && stored.cleared.m3 && stored.cleared.m3.rate >= 0.6, JSON.stringify(stored));
 

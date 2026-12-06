@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>より複雑なAIをつくる | リバーシAIをつくろう</title>
+    <link rel="stylesheet" href="../assets/vendor/bootstrap.min.css" />
+    <script src="../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../assets/vendor/popper.min.js"></script>
+    <script src="../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../assets/css/style.css?v=20261206c" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">リバーシAIをつくろう</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">AI作成</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">大会</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">研究室</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">使い方</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../example/">実施例</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main" class="howto">
+        <div class="howto-head">
+            <span class="kicker">強いAIをつくるコツ 4</span>
+            <h1>より複雑なAIをつくる</h1>
+            <p>自分の思考をAIに伝える</p>
+        </div>
+
+        <div class="howto-lead">
+            <p>評価表と係数だけのAIは、「どのマスがいいか」しか、考えられません。ここでは、<b>AIに、新しい考え方を、1つずつ足して</b>いきます。</p>
+        </div>
+
+        <h2>コードを貼って、ためす</h2>
+        <figure class="howto-fig mid">
+            <img src="../assets/img/howto/mycode.webp" width="924" height="806" loading="lazy" alt="自分のAIのコードの欄。1 共有リンクをコピーのボタン。2 ひな形に戻すボタン。3 コードを書くエディタ。">
+            <figcaption>③ のエディタに、下のコードを、貼りつけます。</figcaption>
+        </figure>
+        <p>コードは、主ページの <b class="ui">自分のAIのコード</b> の欄に、貼りつけて、ためせます（<b class="ui">サンプルAIのコード</b> の欄からも、コピーできます）。そのまま貼るだけでなく、<b>数字や考え方を、自分で変えて</b>みましょう。</p>
+        <div class="howto-warn">
+            <p>貼る前に、いまのコードを、どこかに保存しておくと、安心です（<b class="ui">共有リンクをコピー</b> でリンクにして、メモしておけます）。</p>
+        </div>
+
+        <h2><span class="no">1</span>開放度を使う</h2>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/openness.svg" width="940" height="440" loading="lazy" alt="同じ局面で2つの手をくらべた図。手Aは1個返して開放度4。手Bは3個返して開放度14。">
+            <figcaption>開放度：裏返した石のまわりの、空きマスの数の合計（<a href="ai-mechanism.html">AIのしくみ</a>）。</figcaption>
+        </figure>
+        <p>開放度は、「裏返した石のまわりの、空きマスの数（の合計）」です。裏返した石のまわりに空きマスが多いと、相手に、打つ場所を、あげてしまいます。点数に、開放度の項を足します（<code>move.openness</code> が、その手の開放度です）。</p>
+        <pre class="sample-code ms-code">// 評価表 ＋ 開放度
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+// 開放度：裏返した石のまわりの、空きマスの数。マイナスにすると、開放度が小さい手を好む
+const opennessFactor = -0.5;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col] + opennessFactor * move.openness;
+    }
+    return bestMove(game.moves);
+}
+</pre>
+
+        <h2><span class="no">2</span>相手の手の数と、確定石を使う</h2>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/mobility.svg" width="940" height="424" loading="lazy" alt="同じ局面で2つの手をくらべた図。手Aのあとは、相手が打てる場所（青い丸）が2か所。手Bのあとは6か所。">
+            <figcaption>相手の手の数：その手を打ったあと、相手が打てる場所の数。少ないほど、相手は困ります。</figcaption>
+        </figure>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/stable.svg" width="940" height="424" loading="lazy" alt="角を取る前と取ったあとの盤。角を取ると、角から続く黒の石4個が確定石（紫のわく）になる。">
+            <figcaption>確定石：もう裏返されない石。角を取ると、角から続く石が、確定石になります（<a href="ai-mechanism.html">AIのしくみ</a>）。</figcaption>
+        </figure>
+        <p>点数に、2つの項を足します。<code>move.theirMoves</code> は、その手を打ったあと、<b>相手が打てる手の数</b>、<code>move.stable</code> は、その手を打ったあとの、<b>自分の確定石の数</b>です。数字を変えて、どんな手を選ぶようになるか、<b class="ui">解析</b> で見てみましょう。主ページの <b class="ui">ミッション</b> の 3 と 4 で、この2つを、ひとつずつ足して、サンプルAIに挑戦できます。</p>
+        <pre class="sample-code ms-code">// 評価表 ＋ 相手の手の数 ＋ 確定石
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+// 相手の手の数：その手を打ったあと、相手が打てる場所の数。マイナスにすると、相手の手をへらす手を好む
+const mobilityFactor = -3;
+// 確定石：その手を打ったあとの、自分の確定石（もう裏返されない石）の数。プラスにすると、確定石がふえる手を好む
+const stableFactor = 5;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        move.score = boardScore[move.row][move.col]
+            + mobilityFactor * move.theirMoves
+            + stableFactor * move.stable;
+    }
+    return bestMove(game.moves);
+}
+</pre>
+        <div class="howto-tip">
+            <p>係数の名前を <code>mobilityFactor</code>・<code>stableFactor</code> にしておくと、<b class="ui">点数の内訳</b> にも、それぞれの欄が出ます（<a href="ai-thinking.html">AIの思考を確認する</a>）。先読みの中で使うときは、<code>game.myStable - game.theirStable</code>（いまの局面の確定石の差）も使えます。ただし、先読みの葉（読みの終点）ごとに確定石を数えると、8×8では、読みが少し遅くなります（制限時間の3秒に、気をつけましょう）。</p>
+        </div>
+
+        <h2><span class="no">3</span>終盤は、最後まで読み切る</h2>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/endgame.svg" width="940" height="250" loading="lazy" alt="対局の流れを示した帯。序盤・中盤は評価値で選ぶ。空きマスが少ない終盤は、最後まで全部ためして選ぶ。">
+        </figure>
+        <p>空きマスが少なくなったら、全部の手を、最後まで、試せます。<code>game.empties</code> が、空きマスの数です。<code>game.after(move).solve()</code> が、その手を打ったあと、最後まで読んだときの、石の差です。ただし、<b>相手から見た石の差</b>なので、自分の点数にするために、マイナスをつけます。</p>
+        <pre class="sample-code ms-code">// 評価表 ＋ 終盤は、最後まで読み切る
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+const flipFactor = 0;
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        if (game.empties &lt;= 11) {
+            // 終盤：その手を打ったあと、最後まで読み切って、最終的な石の差（自分 − 相手）を点数にする。
+            // game.after(move) は「相手の番」の局面なので、solve の答えは、相手から見た石の差。マイナスをつける
+            move.score = -game.after(move).solve();
+        } else {
+            // 序盤・中盤：評価表と、返す石の数
+            move.score = boardScore[move.row][move.col] + flipFactor * move.flips;
+        }
+    }
+    return bestMove(game.moves);
+}
+</pre>
+
+        <h2><span class="no">4</span>先を読む</h2>
+        <figure class="howto-fig svg">
+            <img src="../assets/img/howto/lookahead.svg" width="940" height="430" loading="lazy" alt="2手先まで読む例の図。手Aは1手先では30点だが、相手の返しのあとはマイナス10点。手Bは15点。だから手Bを打つ。">
+            <figcaption>相手は、こちらにいちばん不利な手を打つ、と考えます。</figcaption>
+        </figure>
+        <p>「自分が打つ → 相手が打つ → 自分が打つ」と、何手か先まで考えます。<code>search</code> という関数を、自分で書きます。<code>game.after(move)</code> で相手の番にして、その点数に、マイナスをつけるのが、コツです。深さを大きくすると、強くなりますが、時間がかかります（1手の制限時間は、3秒です）。</p>
+        <pre class="sample-code ms-code">// 4手先まで読む ＋ 終盤は、最後まで読み切る
+
+const boardScore = [
+    [100, -20, 4, 4, -20, 100],
+    [-20, -50, 2, 2, -50, -20],
+    [4, 2, 0, 0, 2, 4],
+    [4, 2, 0, 0, 2, 4],
+    [-20, -50, 2, 2, -50, -20],
+    [100, -20, 4, 4, -20, 100]
+];
+
+// 局面を、いま打つ人から見て、評価する（盤の点数の合計 ＋ 打てる手の数）
+function evaluate(game) {
+    let total = 0;
+    for (let row = 0; row &lt; 6; row++) {
+        for (let col = 0; col &lt; 6; col++) {
+            total += boardScore[row][col] * game.board[row][col];
+        }
+    }
+    return total + 3 * game.moves.length;
+}
+
+// depth 手先まで読んだ、局面の点数（いま打つ人から見た点数）
+function search(game, depth) {
+    if (game.over) return game.score * 100;                          // 終局：石の差で決まる
+    if (game.moves.length == 0) return -search(game.pass(), depth);   // 打てる手がない：パス
+    if (depth == 0) return evaluate(game);
+    let best = -Infinity;
+    for (const move of game.moves) {
+        // 相手の番の局面の点数は、相手から見た点数なので、マイナスをつける
+        best = Math.max(best, -search(game.after(move), depth - 1));
+    }
+    return best;
+}
+
+function chooseMove(game) {
+    for (const move of game.moves) {
+        const next = game.after(move);
+        if (game.empties &lt;= 11) {
+            move.score = -next.solve();       // 終盤：最後まで読み切る
+        } else {
+            move.score = -search(next, 3);    // 序盤・中盤：4手先まで読む
+        }
+    }
+    return bestMove(game.moves);
+}
+</pre>
+
+        <h2>うまくいかないとき</h2>
+        <ul>
+            <li>エラーの表示が出たら、書いてある行番号と、メッセージを、読みます。全角の数字や記号が入っていることが、よくあります。</li>
+            <li>強くなったかは、<a href="strength.html">AIの強さを測る</a> の方法で、確かめます。</li>
+            <li>主ページの <b class="ui">ミッション</b> でも、段階ごとに、挑戦できます（「相手の手の数」はミッション3、「確定石」はミッション4）。</li>
+        </ul>
+
+        <h2>機械に、数字を決めてもらう</h2>
+        <p>評価表の数字を、自分で決める代わりに、機械に、試しながら、決めてもらう方法もあります。<a href="../lab.html">研究室</a> で、機械が評価表を調整していく様子を、見られます。盤の「ふち（辺）」の6マスの並びごとの有利さを、機械が自己対戦で覚える実験も、あります。</p>
+
+        <div class="howto-pager">
+            <a href="strength.html">← AIの強さを測る</a>
+            <a href="./">使い方の一覧へ →</a>
+        </div>
+    </main>
+</body>
+
+</html>

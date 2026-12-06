@@ -10,7 +10,7 @@ function el(tag, className, text) {
   return e;
 }
 
-const KEY_CLASS = { board: "bd-board", flips: "bd-flips", openness: "bd-open" };
+const KEY_CLASS = { board: "bd-board", flips: "bd-flips", openness: "bd-open", theirMoves: "bd-mob", stable: "bd-stable" };
 
 // 点数の内訳のパネル。anchor の直後に差し込む。
 export function createBreakdownPanel(anchor) {

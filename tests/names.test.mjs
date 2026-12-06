@@ -18,8 +18,8 @@ function listFiles(dir, exts, out = []) {
   return out;
 }
 const served = [
-  ...["index.html", "index.php", "tournament.html", "lab.html", "worksheet.html", "bench.html"].filter((f) => existsSync(join(root, f))),
-  ...listFiles("instruction", [".php"]),
+  ...["index.html", "tournament.html", "lab.html", "worksheet.html", "bench.html"].filter((f) => existsSync(join(root, f))),
+  ...listFiles("instruction", [".html"]),
   ...listFiles("assets/js", [".js"]),
 ];
 

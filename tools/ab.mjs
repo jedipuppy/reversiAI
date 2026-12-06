@@ -10,7 +10,8 @@ import { createEngine } from "../assets/js/engine/engine.js";
 import { runAI } from "../assets/js/ai-core.js";
 import { mulberry32 } from "../assets/js/engine/prng.js";
 
-const E = createEngine(6);
+const SIZE = Number(process.env.LV6_SIZE || 6); // 盤の大きさ（環境変数 LV6_SIZE。6 か 8）
+const E = createEngine(SIZE);
 
 function spec(x) {
   return existsSync(x) ? { kind: "code", code: readFileSync(x, "utf8"), label: x } : { kind: "sample", name: x, label: x };
@@ -46,7 +47,7 @@ function play(a, b, aBlack, g) {
     const t0 = performance.now();
     const r = runAI({ ...s, board, turn, seed: g * 1000 + E.count(board)[2] });
     (isA ? times.a : times.b).push(performance.now() - t0);
-    E.applyMove(board, r.move[0] * 6 + r.move[1], turn);
+    E.applyMove(board, r.move[0] * SIZE + r.move[1], turn);
     const nt = E.nextTurn(board, turn);
     if (nt.over) return { diff: E.diff(board), times };
     turn = nt.turn;

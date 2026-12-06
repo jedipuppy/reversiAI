@@ -110,8 +110,8 @@ function evalBoardOpens(code) {
   return opens;
 }
 
-// "boardScore = [ ... ]" の6×6の表を読む（コメントの中は数えない）。
-// 成功: { ok: true, matrix, cells: [{ from, to, value }]（36個） }。表が複数あるときは { ok: false, reason: "multiple" }。
+// "boardScore = [ ... ]" の size×size（6×6 か 8×8）の表を読む（コメントの中は数えない）。
+// 成功: { ok: true, matrix, cells: [{ from, to, value }]（size×size 個） }。表が複数あるときは { ok: false, reason: "multiple" }。
 export function findEvalBoard(code, size = 6) {
   const opens = evalBoardOpens(code);
   if (opens.length === 0) return { ok: false, reason: "none" };

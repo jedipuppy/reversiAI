@@ -1,4 +1,4 @@
-// 評価盤のエディタ：6×6のマスの点数を、ヒートマップのような表で編集すると、コードの boardScore の数字が書き換わる。
+// 評価盤のエディタ：6×6（または8×8）のマスの点数を、ヒートマップのような表で編集すると、コードの boardScore の数字が書き換わる。
 // コードを直接直しても、表に反映される（双方向）。
 //
 // 守っていること：
@@ -8,11 +8,11 @@
 //   - 全角の数字は、表の欄に入れたときだけ、自動で半角にする（コードの中は、勝手に直さない）。
 import { findEvalBoard, findNumberVar, parseNumberInput } from "./code-parse.js";
 
-const SIZE = 6;
-const COLS = ["A", "B", "C", "D", "E", "F"];
+const DEFAULT_SIZE = 6;
+const colName = (c) => String.fromCharCode(65 + c);
 
 // idx と同じ点数にそろえる、対称な位置（回転と反転の8通り）
-export function symmetricIndices(idx, size = SIZE) {
+export function symmetricIndices(idx, size = DEFAULT_SIZE) {
   const r = Math.floor(idx / size);
   const c = idx % size;
   const m = size - 1;
@@ -33,7 +33,7 @@ export function cellColor(v, maxAbs) {
 const READONLY_MESSAGES = {
   none: "コードに boardScore が見つからないので、ここからは編集できません。",
   multiple: "boardScore がコードの中で何度も書き換えられている（if で切り替えている）ので、ここからは編集できません。コードを直接直してください。",
-  shape: "boardScore が 6行×6列の数字の並びになっていないので、ここからは編集できません。",
+  shape: "boardScore が 盤と同じ大きさ（6行×6列、または8行×8列）の数字の並びになっていないので、ここからは編集できません。",
   unexpected: "boardScore に、数字以外のものが入っているので、ここからは編集できません。",
   unterminated: "boardScore のかっこが閉じていないので、ここからは編集できません。",
   fullwidth: "boardScore に全角の数字や記号が入っているので、ここからは編集できません。",
@@ -47,7 +47,8 @@ function el(tag, className, text) {
 }
 
 // editor は CodeMirror 5。mountBefore の前に、パネルを差し込む。
-export function createHeatmapPanel({ editor, mountBefore }) {
+export function createHeatmapPanel({ editor, mountBefore, size = DEFAULT_SIZE }) {
+  const SIZE = size;
   const root = el("details", "lesson-panel hm-panel");
   root.id = "heatmap";
   root.open = true;
@@ -73,10 +74,11 @@ export function createHeatmapPanel({ editor, mountBefore }) {
   controls.append(symLabel, factorWrap);
 
   const grid = el("div", "hm-grid");
+  grid.style.setProperty("--hm-cols", String(SIZE));
   grid.setAttribute("role", "group");
-  grid.setAttribute("aria-label", "評価盤（6×6）");
+  grid.setAttribute("aria-label", `評価盤（${SIZE}×${SIZE}）`);
   grid.appendChild(el("span", "hm-head"));
-  for (let c = 0; c < SIZE; c++) grid.appendChild(el("span", "hm-head", COLS[c]));
+  for (let c = 0; c < SIZE; c++) grid.appendChild(el("span", "hm-head", colName(c)));
   const cells = [];
   for (let r = 0; r < SIZE; r++) {
     grid.appendChild(el("span", "hm-head", String(r + 1)));
@@ -86,7 +88,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
       input.inputMode = "text";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.setAttribute("aria-label", `${COLS[c]}${r + 1} の点数`);
+      input.setAttribute("aria-label", `${colName(c)}${r + 1} の点数`);
       input.dataset.idx = String(r * SIZE + c);
       cells.push(input);
       grid.appendChild(input);
@@ -109,7 +111,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
   // コード → 表
   function refresh() {
     const code = editor.getValue();
-    const tb = findEvalBoard(code);
+    const tb = findEvalBoard(code, SIZE);
     const f = findNumberVar(code, "flipFactor");
     // 係数
     if (f.ok) {
@@ -141,7 +143,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
 
   // 表 → コード：数字の部分だけを置き換える。1回の操作として、元に戻せる。
   function writeCells(indices, value) {
-    const tb = findEvalBoard(editor.getValue());
+    const tb = findEvalBoard(editor.getValue(), SIZE);
     if (!tb.ok) return false;
     const doc = editor.getDoc();
     const changes = indices
@@ -169,7 +171,7 @@ export function createHeatmapPanel({ editor, mountBefore }) {
     msg.classList.remove("hm-warn");
     msg.textContent = "";
     const idx = Number(input.dataset.idx);
-    writeCells(sym.checked ? symmetricIndices(idx) : [idx], v);
+    writeCells(sym.checked ? symmetricIndices(idx, SIZE) : [idx], v);
     input.value = String(v); // 全角で入れていたら、半角になる
     refresh();
   }

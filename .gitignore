@@ -9,3 +9,9 @@ instruction/video/*.mp4
 *.psd
 *.wav
 Adobe*Auto-Save/
+
+# SNS紹介用のショート動画（撮影スクリプトと書き出し先。公開フォルダには置かない）
+promo/
+
+# 「使い方」の写真を撮るときの、一時的な出力先（サイトに載せるのは assets/img/howto/ の WebP）
+capture-out/
