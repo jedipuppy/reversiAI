@@ -241,7 +241,7 @@ try {
   // ---- 11. 8×8 の盤 ----
   if (want("board8")) {
     await page("index.html?size=8");
-    await b.js(`(()=>{ const f=document.forms.Preference; f.black_role.value='0'; f.white_role.value='NNL4'; true })()`);
+    await b.js(`(()=>{ const f=document.forms.Preference; f.black_role.value='0'; f.white_role.value='NNL5'; true })()`);
     await load("F5D6C3D3C4");
     await b.js(`(()=>{ const h=window.__h; const f=document.forms.Preference; h.mark(document.getElementById('board_size'), 1, {at:'tr'}); h.mark(f.white_role, 2); h.mark(document.getElementById('canvas'), 3, {pad:2}); return true })()`);
     const f = await rectOf("document.forms.Preference");

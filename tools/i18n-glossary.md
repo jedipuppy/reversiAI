@@ -33,7 +33,7 @@
 | 評価盤エディタ（マスの点数を、表で変える） | Square-score editor (change square scores in a table) |
 | 上下左右（回転・反転）を、そろえる | Keep symmetric (rotations and reflections) |
 | サンプルAIのコード | Sample AI code |
-| NN（機械学習・4手読み） | NN (machine learning, 4-ply) |
+| NN（機械学習・5手読み） | NN (machine learning, 5-ply) |
 | NN（機械学習・6手読み） | NN (machine learning, 6-ply) |
 | 8×8（試作） | 8×8 (prototype) |
 | 6×6（授業用） | 6×6 (for class) |

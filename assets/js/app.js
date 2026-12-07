@@ -44,10 +44,10 @@ let noticeSource = "";
 
 const gameRunner = new AIRunner();
 // 機械学習のNN（Lv.6の対局から学んだネットワーク）。サンプルAI・自分のAIとは、別の Worker で動かす（最初に使うときに作る）。
-// 6×6 は6手読み、8×8 は4手読み（1手の時間を、Lv.6 めいじん と同じくらいにするため）。名前の数字は、読む手数。
-const NN_DEPTH = SIZE === 6 ? 6 : 4;
+// 6×6 は6手読み、8×8 は5手読み（1手の時間を、Lv.6 めいじん と同じくらいにするため）。名前の数字は、読む手数。
+const NN_DEPTH = SIZE === 6 ? 6 : 5;
 const NN_ROLE = `NNL${NN_DEPTH}`;
-const NN_LABEL = SIZE === 6 ? t("NN（機械学習・6手読み）") : t("NN（機械学習・4手読み）");
+const NN_LABEL = SIZE === 6 ? t("NN（機械学習・6手読み）") : t("NN（機械学習・5手読み）");
 const nnWorkerUrl = new URL(withLang(new URL("./ml/ml-worker.js", import.meta.url)));
 nnWorkerUrl.searchParams.set("model", SIZE === 6 ? "nnl" : "nnl8"); // 先に、ネットワークのデータを読み込ませる
 let nnRunner = null;

@@ -168,7 +168,7 @@ test("8×8：読み切り（exactChoose）は、すべての手を読み切っ�
   }
   assert.equal(checked, 12);
   assert.equal(NN_EXACT_BY_SIZE[6], 14);
-  assert.equal(NN_EXACT_BY_SIZE[8], 12);
+  assert.equal(NN_EXACT_BY_SIZE[8], 14);
 });
 
 test("8×8：mlChoose の NNL は、盤の大きさで、6×6 用か 8×8 用のネットを選ぶ。ネットがなければ -1", () => {

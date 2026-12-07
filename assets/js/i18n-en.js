@@ -292,7 +292,7 @@ export const EN = {
   "自分のAI": "My AI",
   // ---- assets/js/app.js
   "NN（機械学習・6手読み）": "NN (machine learning, 6-ply)",
-  "NN（機械学習・4手読み）": "NN (machine learning, 4-ply)",
+  "NN（機械学習・5手読み）": "NN (machine learning, 5-ply)",
   "盤の大きさ": "Board size",
   "6×6（授業用）": "6×6 (for class)",
   "8×8（試作）": "8×8 (prototype)",

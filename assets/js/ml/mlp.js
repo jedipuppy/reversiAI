@@ -363,3 +363,309 @@ export function searchMove(valueFn, board, turn, depth) {
   }
   return bestMove;
 }
+
+// ---- ネット専用の、速い読み ----
+// searchMove（どんな価値の関数でも使える読み）と、「同じ手」を選ぶ。速くするための工夫：
+//   ・盤を1枚ずつ使い回す（読みの途中で、盤や手の配列を作らない）
+//   ・中間層1の足し算は、手を打つたびに、入力が変わったところだけを足し引きする（毎回、最初からは足さない）。
+//     手番の側から見た入力なので、「黒から見た足し算」と「白から見た足し算」を、両方持つ。
+//   ・中間層2は、ReLU で 0 になった中間層1の値を飛ばす（だいたい8割が 0）
+//   ・反復深化（浅い読みから順に）と、置換表（前に見つけた最善手を、先に調べる）で、枝刈りがよく効くようにする
+// 価値は、searchMove と同じ式（足す順番が違うので、1e-13 ぐらいの誤差は出る）。
+export const fastSearchStats = { leaves: 0, nodes: 0 };
+const fastCache = new WeakMap();
+const FAST_MAXPLY = 16;
+function buildFast(net, size) {
+  const sp = nnSpec(size);
+  const n = sp.n;
+  const engine = sp.engine;
+  const H1 = net.H1;
+  const H2 = net.H2;
+  const NIN = net.w1.length / H1;
+  const w1T = new Float64Array(NIN * H1); // 入力の番号ごとに、中間層1の H1 個が並ぶ
+  for (let j = 0; j < H1; j++) for (let i = 0; i < NIN; i++) w1T[i * H1 + j] = net.w1[j * NIN + i];
+  const W2T = new Float64Array(H1 * H2); // 中間層1の番号ごとに、中間層2の H2 個が並ぶ
+  for (let k = 0; k < H2; k++) for (let j = 0; j < H1; j++) W2T[j * H2 + k] = net.w2[k * H1 + j];
+  const { b1, b2, w3 } = net;
+  const b3 = net.b3[0];
+  const priority = sp.priority;
+  const canMove = engine.canMove;
+  const applyMove = engine.applyMove;
+  const phaseShift = sp.phaseShift;
+
+  const board = Array.from({ length: FAST_MAXPLY }, () => new Int8Array(n));
+  const legal = Array.from({ length: FAST_MAXPLY }, () => new Uint8Array(2 * n)); // [0, n)：黒が打てる、[n, 2n)：白が打てる
+  const acc = [Array.from({ length: FAST_MAXPLY }, () => new Float64Array(H1)), Array.from({ length: FAST_MAXPLY }, () => new Float64Array(H1))]; // [黒から見た, 白から見た][深さ]
+  const have = new Uint8Array(FAST_MAXPLY * 2); // その深さの、その見方の足し算が、できているか
+  const empt = new Int16Array(FAST_MAXPLY); // 深さごとの、空きの数
+  const moveBuf = Array.from({ length: FAST_MAXPLY }, () => new Int8Array(n));
+  const keyBuf = Array.from({ length: FAST_MAXPLY }, () => new Int16Array(n));
+  const hid2 = new Float64Array(H2);
+  // 入力の変わったところ（手を打つたびに、作り直す）。dIdx[0]・dIdx[1]：黒から見た・白から見た入力の番号、dSign：+1（入った）か -1（消えた）
+  const dIdx = [new Int16Array(4 * n), new Int16Array(4 * n)];
+  const dSign = new Int8Array(4 * n);
+  let nd = 0;
+  const stoneIdx = (v, s, sq) => (s === (v === 0 ? 1 : -1) ? sq : n + sq); // 見方 v（0 = 黒）の入力：自分の石 [0, n)、相手の石 [n, 2n)
+  const legalIdx = (v, c, sq) => (c === (v === 0 ? 1 : -1) ? 2 * n + sq : 3 * n + sq); // 自分が打てる [2n, 3n)、相手が打てる [3n, 4n)
+  function addDelta(sq, isStone, s, sign) {
+    if (isStone) {
+      dIdx[0][nd] = stoneIdx(0, s, sq);
+      dIdx[1][nd] = stoneIdx(1, s, sq);
+    } else {
+      dIdx[0][nd] = legalIdx(0, s, sq);
+      dIdx[1][nd] = legalIdx(1, s, sq);
+    }
+    dSign[nd++] = sign;
+  }
+  // 深さ p の盤と「打てる場所」から、見方 v の足し算を、最初から作る
+  function fullView(p, v) {
+    const dst = acc[v][p];
+    dst.set(b1);
+    const b = board[p];
+    const lg = legal[p];
+    const add = (idx) => {
+      const o = idx * H1;
+      for (let j = 0; j < H1; j++) dst[j] += w1T[o + j];
+    };
+    for (let i = 0; i < n; i++) {
+      if (b[i] !== 0) add(stoneIdx(v, b[i], i));
+      else {
+        if (lg[i]) add(legalIdx(v, 1, i));
+        if (lg[n + i]) add(legalIdx(v, -1, i));
+      }
+    }
+    have[p * 2 + v] = 1;
+  }
+  function viewFromParent(p, v) {
+    const dst = acc[v][p];
+    dst.set(acc[v][p - 1]);
+    const ix = dIdx[v];
+    for (let d = 0; d < nd; d++) {
+      const o = ix[d] * H1;
+      if (dSign[d] > 0) for (let j = 0; j < H1; j++) dst[j] += w1T[o + j];
+      else for (let j = 0; j < H1; j++) dst[j] -= w1T[o + j];
+    }
+    have[p * 2 + v] = 1;
+  }
+  // 深さ p の盤（と、打てる場所）を、深さ p-1 から作る。color が sq に打つ。needBoth：両方の見方の足し算を作るか（false なら、color の相手から見た足し算だけ）
+  function makeChild(p, sq, color, needBoth) {
+    const pb = board[p - 1];
+    const cb = board[p];
+    cb.set(pb);
+    applyMove(cb, sq, color);
+    const pl = legal[p - 1];
+    const cl = legal[p];
+    nd = 0;
+    let e = 0;
+    for (let i = 0; i < n; i++) {
+      const o = pb[i];
+      const c = cb[i];
+      if (o !== c) {
+        if (o !== 0) addDelta(i, true, o, -1);
+        addDelta(i, true, c, 1);
+      }
+      if (c === 0) {
+        e++;
+        cl[i] = canMove(cb, i, 1) ? 1 : 0;
+        cl[n + i] = canMove(cb, i, -1) ? 1 : 0;
+      } else {
+        cl[i] = 0;
+        cl[n + i] = 0;
+      }
+      if (pl[i] !== cl[i]) addDelta(i, false, 1, cl[i] - pl[i]);
+      if (pl[n + i] !== cl[n + i]) addDelta(i, false, -1, cl[n + i] - pl[n + i]);
+    }
+    empt[p] = e;
+    have[p * 2] = 0;
+    have[p * 2 + 1] = 0;
+    if (needBoth) {
+      viewFromParent(p, 0);
+      viewFromParent(p, 1);
+    } else viewFromParent(p, color === 1 ? 1 : 0); // 次に打つのは、color の相手
+  }
+  // 深さ p で side の番の価値（side から見た）
+  function evalNode(p, side) {
+    fastSearchStats.leaves++;
+    const v = side === 1 ? 0 : 1;
+    if (!have[p * 2 + v]) fullView(p, v);
+    const a = acc[v][p];
+    const ph = (4 * n + Math.max(0, Math.min(7, (empt[p] - 1) >> phaseShift))) * H1;
+    hid2.set(b2);
+    for (let j = 0; j < H1; j++) {
+      const x = a[j] + w1T[ph + j];
+      if (x > 0) {
+        const o = j * H2;
+        for (let k = 0; k < H2; k++) hid2[k] += x * W2T[o + k];
+      }
+    }
+    let sum = b3;
+    for (let k = 0; k < H2; k++) if (hid2[k] > 0) sum += w3[k] * hid2[k];
+    return Math.tanh(sum);
+  }
+
+  // 置換表：前に見つけた最善手（先に調べるため）。読みごとに、作り直す（世代番号で区別）。
+  const TT_MASK = (1 << 15) - 1;
+  const ttA = new Int32Array(TT_MASK + 1);
+  const ttB = new Int32Array(TT_MASK + 1);
+  const ttMv = new Int8Array(TT_MASK + 1);
+  const ttGen = new Int32Array(TT_MASK + 1);
+  let gen = 0;
+  const zA = new Int32Array(n * 2);
+  const zB = new Int32Array(n * 2);
+  {
+    let s = 7654321;
+    const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) ^ (s >>> 13)) | 0;
+    for (let i = 0; i < n * 2; i++) {
+      zA[i] = rnd();
+      zB[i] = rnd();
+    }
+  }
+  let hA = 0;
+  let hB = 0;
+  function hashNode(p, side) {
+    const b = board[p];
+    let a = 0;
+    let c = 0;
+    for (let i = 0; i < n; i++) {
+      const v = b[i];
+      if (v !== 0) {
+        const o = i * 2 + (v === 1 ? 0 : 1);
+        a ^= zA[o];
+        c ^= zB[o];
+      }
+    }
+    hA = side === 1 ? a : ~a;
+    hB = c;
+  }
+
+  function negamax(p, side, depth, alpha, beta) {
+    fastSearchStats.nodes++;
+    const lg = legal[p];
+    const off = side === 1 ? 0 : n;
+    const mv = moveBuf[p];
+    let cnt = 0;
+    for (let i = 0; i < n; i++) if (lg[off + i]) mv[cnt++] = i;
+    if (cnt === 0) {
+      const off2 = n - off;
+      let any = false;
+      for (let i = 0; i < n; i++) {
+        if (lg[off2 + i]) {
+          any = true;
+          break;
+        }
+      }
+      if (!any) {
+        let d = 0;
+        const b = board[p];
+        for (let i = 0; i < n; i++) d += b[i];
+        return (side * d) / n; // 終局：本当の石数差 ÷ マスの数
+      }
+      return -negamax(p, -side, depth, -beta, -alpha); // パス
+    }
+    if (depth <= 0) return evalNode(p, side);
+    hashNode(p, side);
+    const ia = hA;
+    const ib = hB;
+    const ti = ia & TT_MASK;
+    const ttMove = ttGen[ti] === gen && ttA[ti] === ia && ttB[ti] === ib ? ttMv[ti] : -1;
+    if (cnt > 1) {
+      const key = keyBuf[p];
+      for (let i = 0; i < cnt; i++) key[i] = -priority[mv[i]] * 4 - (mv[i] === ttMove ? 1000 : 0); // 小さいほうが先
+      for (let i = 1; i < cnt; i++) {
+        const m = mv[i];
+        const kk = key[i];
+        let j = i - 1;
+        while (j >= 0 && key[j] > kk) {
+          mv[j + 1] = mv[j];
+          key[j + 1] = key[j];
+          j--;
+        }
+        mv[j + 1] = m;
+        key[j + 1] = kk;
+      }
+    }
+    const a0 = alpha;
+    let best = -Infinity;
+    let bestMv = -1;
+    for (let i = 0; i < cnt; i++) {
+      const m = mv[i];
+      makeChild(p + 1, m, side, depth - 1 > 0);
+      const v = -negamax(p + 1, -side, depth - 1, -beta, -alpha);
+      if (v > best) {
+        best = v;
+        bestMv = m;
+      }
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    if (best > a0) {
+      // 窓より良い手があった：その手を覚える（全部が窓より悪いときの「最善手」は、あてにならないので、覚えない）
+      ttGen[ti] = gen;
+      ttA[ti] = ia;
+      ttB[ti] = ib;
+      ttMv[ti] = bestMv;
+    }
+    return best;
+  }
+
+  return {
+    choose(b, turn, depth) {
+      gen++;
+      if (gen > 2000000000) gen = 1;
+      board[0].set(b);
+      const lg = legal[0];
+      let e = 0;
+      for (let i = 0; i < n; i++) {
+        if (b[i] === 0) {
+          e++;
+          lg[i] = canMove(board[0], i, 1) ? 1 : 0;
+          lg[n + i] = canMove(board[0], i, -1) ? 1 : 0;
+        } else {
+          lg[i] = 0;
+          lg[n + i] = 0;
+        }
+      }
+      empt[0] = e;
+      fullView(0, 0);
+      fullView(0, 1);
+      const off = turn === 1 ? 0 : n;
+      const roots = [];
+      for (let i = 0; i < n; i++) if (lg[off + i]) roots.push(i);
+      if (roots.length <= 1) return roots.length ? roots[0] : -1;
+      roots.sort((x, y) => priority[y] - priority[x] || x - y);
+      const EPS = 1e-9;
+      const vals = new Float64Array(n);
+      for (let d = 1; d <= depth; d++) {
+        let best = -Infinity;
+        let bestMove = -1;
+        for (const m of roots) {
+          makeChild(1, m, turn, d - 1 > 0);
+          const v = -negamax(1, -turn, d - 1, -Infinity, -(best - EPS));
+          vals[m] = v;
+          if (v > best + 1e-12 || (Math.abs(v - best) <= 1e-12 && m < bestMove)) {
+            best = v;
+            bestMove = m;
+          }
+        }
+        if (d === depth) return bestMove;
+        roots.sort((x, y) => vals[y] - vals[x] || priority[y] - priority[x] || x - y); // 浅い読みで、よかった手から
+      }
+      return -1;
+    },
+  };
+}
+
+// 最も価値の高い手（マス番号）。searchMove(ネットの価値の関数, board, turn, depth) と、同じ手。
+// 速い読みが使えないネット（中間層が2つ以外、盤の大きさが合わない、深すぎる読み）は、searchMove で読む。
+export function searchMoveNet(net, board, turn, depth) {
+  const size = sizeOfBoard(board);
+  if (!(net.H2 > 0) || net.H3 > 0 || netSize(net) !== size || depth < 1 || depth > FAST_MAXPLY - 3) {
+    return searchMove((b, t) => valueOf(net, b, t), board, turn, depth);
+  }
+  let f = fastCache.get(net);
+  if (!f) {
+    f = buildFast(net, size);
+    fastCache.set(net, f);
+  }
+  return f.choose(board, turn, depth);
+}

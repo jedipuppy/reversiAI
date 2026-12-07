@@ -5,7 +5,7 @@ import { engineFor, sizeOfBoard } from "../engine/engine.js";
 import { mulberry32 } from "../engine/prng.js";
 import { mctsChoose } from "./mcts.js";
 import { tableChoose } from "./table-ai.js";
-import { netFromJSON, moveValuesWith, valueOf as netValue, searchMove } from "./mlp.js";
+import { netFromJSON, moveValuesWith, valueOf as netValue, searchMoveNet } from "./mlp.js";
 import { modelFromJSON as edgeFromJSON, valueOf as edgeValueOf } from "./edge-model.js";
 import { runAI } from "../ai-core.js";
 
@@ -43,13 +43,14 @@ export function edgeChoose(model, board, turn, depth) {
 // ネットワークが、終盤を完全読みに切りかえる、空きマスの数（これ以下は、評価値ではなく、最後まで読み切る）
 export const NN_EXACT_EMPTIES = 14;
 // 盤の大きさごと（8×8 は、1手の時間が 6×6 と同じくらいになる数。AI6（めいじん）の読み切りは 12 まで）
-export const NN_EXACT_BY_SIZE = { 6: NN_EXACT_EMPTIES, 8: 12 };
+//   完全読み（engine.js の solve）を速くしたので、8×8 は 12 から 14 に増やした（1手の時間は、ほぼ同じ。12 の NN に 0.555 ± 0.025、400局）。16 は、最悪の1手が 1 秒を超える。
+export const NN_EXACT_BY_SIZE = { 6: NN_EXACT_EMPTIES, 8: 14 };
 
-// ネットワークで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）。終盤（空き12以下）は、完全読み。
+// ネットワークで、最も価値の高い手（同じ価値なら、マス番号の小さいほう）。depth は、読む手数（1か2）。終盤（空き14以下、8×8 は NN_EXACT_BY_SIZE）は、完全読み。
 export function nnChoose(net, board, turn, depth) {
   const exact = exactChoose(board, turn, NN_EXACT_BY_SIZE[sizeOfBoard(board)]);
   if (exact >= 0) return exact;
-  return searchMove((b, t) => netValue(net, b, t), board, turn, depth);
+  return searchMoveNet(net, board, turn, depth);
 }
 
 const wrap = (id, fn) => ({ id, chooseMove: async (ctx) => ({ ok: true, idx: fn(ctx) }) });

@@ -193,12 +193,48 @@ export function createEngine(size = 6) {
   // 完全読み。color の番から最後まで両者が最善を尽くしたときの（黒 − 白）の石数差を返す。
   //   alpha, beta は探索の窓（枝刈り用）。窓の外になる場合は、真の値の上限・下限を返す。
   //   passed は「直前に相手がパスした」かどうか。
-  //   内部は、盤を書き換えては元に戻す方式（新しい盤を作らない）で、手の順番は「相手の打てる手が少なくなる手」から。
-  //   結果（窓の中の値）は、すべての手を調べた場合と、同じ。
+  //   結果（窓の中の値）は、すべての手を調べた場合と、同じ。速くするための工夫（Egaroucid の解説にある方法のうち、小さく入れられるもの）：
+  //     ・空きマスの表：手を探すとき、盤の全マスではなく、空きマスだけを調べる
+  //     ・手の順番：相手の打てる手が少ない手から（角は少し先に）。空きが奇数の区画（盤の4等分）の手を先に（偶数理論）
+  //     ・PVS：最初の手だけ、窓を広く。ほかの手は、「いまの最善より、よいか」だけが分かる細い窓で調べる
+  //     ・置換表：同じ局面（石の置き方と手番）の、上限・下限を覚えておく。覚えた最善手は、先に調べる
+  //     ・空き1つの局面は、手を探さずに、返せる数だけ数える
+  const sb = new Int8Array(n); // 読むための作業用の盤（渡された盤は、書き換えない）
+  const emp = new Int8Array(n); // 空きマスの表
+  const empAt = new Int8Array(n); // マス番号 → 空きマスの表の中の位置
+  let ne = 0; // 空きマスの数
+  const half = size >> 1;
+  const quad = Int8Array.from({ length: n }, (_, i) => (Math.floor(i / size) >= half ? 2 : 0) | (i % size >= half ? 1 : 0));
+  const qcnt = new Int8Array(4); // 区画ごとの、空きマスの数
   const flipStack = new Int16Array(n * (n + 4)); // 返した石の記録（手ごとに積んで、戻すときに使う）
-  const moveBuf = Array.from({ length: n + 4 }, () => new Int16Array(n)); // 深さごとの、打てる手
+  const moveBuf = Array.from({ length: n + 4 }, () => new Int8Array(n)); // 深さごとの、打てる手
   const keyBuf = Array.from({ length: n + 4 }, () => new Int16Array(n)); // 深さごとの、並べ替えの点数
   const ORDER_MIN = 5; // 空きがこれ以上のときだけ、手を並べ替える（少ないときは、並べ替えのほうが高くつく）
+  const TT_MIN = 7; // 空きがこれ以上の局面だけ、置換表を使う（少ないときは、調べるほうが速い）
+  const TT_BITS = size >= 8 ? 19 : 17;
+  const TT_MASK = (1 << TT_BITS) - 1;
+  // 局面の見分け（ハッシュ）：マスごとの乱数（黒の石・白の石）を、足し合わせる（XOR）。毎回同じ乱数を使う。
+  const zA = new Int32Array(n * 2);
+  const zB = new Int32Array(n * 2);
+  {
+    let s = 20240611;
+    const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) | 0) ^ (s >>> 13)) | 0;
+    for (let i = 0; i < n * 2; i++) {
+      zA[i] = rnd();
+      zB[i] = rnd();
+    }
+  }
+  const zdA = Int32Array.from({ length: n }, (_, i) => zA[i * 2] ^ zA[i * 2 + 1]); // 黒 ⇄ 白 に変わるとき
+  const zdB = Int32Array.from({ length: n }, (_, i) => zB[i * 2] ^ zB[i * 2 + 1]);
+  // 置換表（使うときに、1度だけ作る）。局面の上限・下限は、窓に関係なく、局面だけで決まるので、読みの間で使い回してよい。
+  let ttK1 = null, ttK2 = null, ttLo = null, ttHi = null, ttBest = null;
+  function ttAlloc() {
+    ttK1 = new Int32Array(TT_MASK + 1);
+    ttK2 = new Int32Array(TT_MASK + 1);
+    ttLo = new Int8Array(TT_MASK + 1).fill(100); // 100 = 空
+    ttHi = new Int8Array(TT_MASK + 1);
+    ttBest = new Int8Array(TT_MASK + 1);
+  }
 
   function doMove(board, idx, color, sp) {
     const opp = -color;
@@ -222,32 +258,87 @@ export function createEngine(size = 6) {
     for (let i = sp0; i < sp1; i++) board[flipStack[i]] = -color;
     board[idx] = EMPTY;
   }
-  function legalInto(board, color, out) {
+  function removeEmpty(sq) {
+    const j = empAt[sq];
+    const last = emp[ne - 1];
+    emp[j] = last;
+    empAt[last] = j;
+    ne--;
+    qcnt[quad[sq]]--;
+    return j;
+  }
+  function restoreEmpty(sq, j) {
+    const last = emp[j];
+    emp[j] = sq;
+    empAt[sq] = j;
+    emp[ne] = last;
+    empAt[last] = ne;
+    ne++;
+    qcnt[quad[sq]]++;
+  }
+  function countMovesE(board, color) {
     let k = 0;
-    for (let idx = 0; idx < n; idx++) if (canMove(board, idx, color)) out[k++] = idx;
+    for (let i = 0; i < ne; i++) if (canMove(board, emp[i], color)) k++;
     return k;
   }
-  function countMoves(board, color) {
-    let k = 0;
-    for (let idx = 0; idx < n; idx++) if (canMove(board, idx, color)) k++;
-    return k;
-  }
+  // 盤の4つの角
+  const isCorner = new Uint8Array(n);
+  isCorner[0] = isCorner[size - 1] = isCorner[n - size] = isCorner[n - 1] = 1;
 
-  // color から見た値（color の石 − 相手の石）。val は、いまの石数差（color から見た）、empties は空きの数。
-  function negamax(board, color, alpha, beta, passed, ply, sp, val, empties) {
+  // color から見た値（color の石 − 相手の石）。val は、いまの石数差（color から見た）。h1・h2 は、いまの盤のハッシュ。
+  function negamax(color, alpha, beta, passed, ply, sp, val, h1, h2) {
+    if (ne === 1) {
+      // 空き1つ：手を探さず、返せる数だけ数える（色ごとに、返せなければ、打てない）
+      const sq = emp[0];
+      const f = flipsAt(sb, sq, color);
+      if (f > 0) return val + 1 + 2 * f;
+      const g = flipsAt(sb, sq, -color);
+      if (g > 0) return val - 1 - 2 * g;
+      return val; // どちらも打てない（空きが残ったまま終局）
+    }
     const mv = moveBuf[ply];
-    const cnt = legalInto(board, color, mv);
+    let cnt = 0;
+    for (let i = 0; i < ne; i++) {
+      const sq = emp[i];
+      if (canMove(sb, sq, color)) mv[cnt++] = sq;
+    }
     if (cnt === 0) {
       if (passed) return val;
-      if (empties === 0) return val;
-      return -negamax(board, -color, -beta, -alpha, true, ply, sp, -val, empties);
+      return -negamax(-color, -beta, -alpha, true, ply, sp, -val, h1, h2);
     }
-    if (empties >= ORDER_MIN && cnt > 1) {
+    const a0 = alpha;
+    let ttI = -1;
+    let ka = 0;
+    let kb = 0;
+    let ttMove = -1;
+    if (ne >= TT_MIN) {
+      ka = color === BLACK ? h1 : ~h1;
+      kb = h2;
+      ttI = ka & TT_MASK;
+      if (ttLo[ttI] !== 100 && ttK1[ttI] === ka && ttK2[ttI] === kb) {
+        const lo = ttLo[ttI];
+        const hi = ttHi[ttI];
+        if (lo >= beta) return lo;
+        if (hi <= alpha) return hi;
+        if (lo === hi) return lo;
+        if (lo > alpha) alpha = lo;
+        if (hi < beta) beta = hi;
+        ttMove = ttBest[ttI];
+      }
+    }
+    if (ne >= ORDER_MIN && cnt > 1) {
       const key = keyBuf[ply];
       for (let i = 0; i < cnt; i++) {
-        const sp1 = doMove(board, mv[i], color, sp);
-        key[i] = countMoves(board, -color) * 4 + (mv[i] === 0 || mv[i] === size - 1 || mv[i] === n - size || mv[i] === n - 1 ? -3 : 0); // 角は、少し先に
-        undoMove(board, mv[i], color, sp, sp1);
+        const sq = mv[i];
+        const sp1 = doMove(sb, sq, color, sp);
+        const j = removeEmpty(sq);
+        let kk = countMovesE(sb, -color) * 8;
+        restoreEmpty(sq, j);
+        undoMove(sb, sq, color, sp, sp1);
+        if (qcnt[quad[sq]] & 1) kk -= 4; // 空きが奇数の区画を、先に
+        if (isCorner[sq]) kk -= 12; // 角は、先に
+        if (sq === ttMove) kk -= 1000; // 前に覚えた最善手は、いちばん先に
+        key[i] = kk;
       }
       for (let i = 1; i < cnt; i++) {
         const m = mv[i];
@@ -262,30 +353,75 @@ export function createEngine(size = 6) {
         key[j + 1] = kk;
       }
     }
+    const b0 = beta;
+    const ci = color === BLACK ? 0 : 1;
     let best = -Infinity;
+    let bestMv = -1;
     for (let i = 0; i < cnt; i++) {
-      const idx = mv[i];
-      const sp1 = doMove(board, idx, color, sp);
-      const flips = sp1 - sp;
-      const v = -negamax(board, -color, -beta, -alpha, false, ply + 1, sp1, -(val + 1 + 2 * flips), empties - 1);
-      undoMove(board, idx, color, sp, sp1);
-      if (v > best) best = v;
+      const sq = mv[i];
+      const sp1 = doMove(sb, sq, color, sp);
+      let n1 = h1 ^ zA[sq * 2 + ci];
+      let n2 = h2 ^ zB[sq * 2 + ci];
+      for (let f = sp; f < sp1; f++) {
+        n1 ^= zdA[flipStack[f]];
+        n2 ^= zdB[flipStack[f]];
+      }
+      const j = removeEmpty(sq);
+      const nv = -(val + 1 + 2 * (sp1 - sp));
+      let v;
+      if (i > 0) {
+        v = -negamax(-color, -alpha - 1, -alpha, false, ply + 1, sp1, nv, n1, n2);
+        if (v > alpha && v < beta) v = -negamax(-color, -beta, -v, false, ply + 1, sp1, nv, n1, n2);
+      } else v = -negamax(-color, -beta, -alpha, false, ply + 1, sp1, nv, n1, n2);
+      restoreEmpty(sq, j);
+      undoMove(sb, sq, color, sp, sp1);
+      if (v > best) {
+        best = v;
+        bestMv = sq;
+      }
       if (best > alpha) alpha = best;
       if (alpha >= beta) break;
+    }
+    if (ttI >= 0) {
+      if (ttLo[ttI] === 100 || ttK1[ttI] !== ka || ttK2[ttI] !== kb) {
+        ttK1[ttI] = ka;
+        ttK2[ttI] = kb;
+        ttLo[ttI] = -n;
+        ttHi[ttI] = n;
+      }
+      if (best <= a0) ttHi[ttI] = Math.min(ttHi[ttI], best); // 窓より悪かった：真の値は、best 以下
+      else if (best >= b0) ttLo[ttI] = Math.max(ttLo[ttI], best); // 窓より良かった：真の値は、best 以上
+      else {
+        ttLo[ttI] = best;
+        ttHi[ttI] = best;
+      }
+      ttBest[ttI] = bestMv;
     }
     return best;
   }
 
   function solve(board, color, alpha = -n, beta = n, passed = false) {
+    sb.set(board);
+    ne = 0;
+    qcnt.fill(0);
     let val = 0;
-    let empties = 0;
+    let h1 = 0;
+    let h2 = 0;
     for (let i = 0; i < n; i++) {
-      const v = board[i];
-      if (v === EMPTY) empties++;
-      else val += v === color ? 1 : -1;
+      const v = sb[i];
+      if (v === EMPTY) {
+        emp[ne] = i;
+        empAt[i] = ne++;
+        qcnt[quad[i]]++;
+      } else {
+        val += v === color ? 1 : -1;
+        h1 ^= zA[i * 2 + (v === BLACK ? 0 : 1)];
+        h2 ^= zB[i * 2 + (v === BLACK ? 0 : 1)];
+      }
     }
+    if (ne >= TT_MIN && ttK1 === null) ttAlloc();
     // 窓を、color から見た向きに直して、結果を、黒 − 白 に戻す
-    const r = color === BLACK ? negamax(board, color, alpha, beta, passed, 0, 0, val, empties) : -negamax(board, color, -beta, -alpha, passed, 0, 0, val, empties);
+    const r = color === BLACK ? negamax(color, alpha, beta, passed, 0, 0, val, h1, h2) : -negamax(color, -beta, -alpha, passed, 0, 0, val, h1, h2);
     return r + 0; // -0 を 0 にする
   }
 
