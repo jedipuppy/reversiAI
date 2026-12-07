@@ -163,6 +163,15 @@ test("英語のページから、言語の切り替え（日本語のページ�
   }
 });
 
+test("日本語のページのスクリプト（国旗ボタンなど）のファイルがある", () => {
+  for (const [ja] of [...PAGES, ["example/index.html"]]) {
+    for (const m of read(ja).matchAll(/<script[^>]*\ssrc="([^"#]+)"/g)) {
+      if (/^https?:/.test(m[1])) continue;
+      assert.ok(existsSync(join(root, dirname(ja), m[1].split("?")[0])), `${ja}: 見つからない ${m[1]}`);
+    }
+  }
+});
+
 test("英語のページのリンク・画像・スクリプトのファイルがある", () => {
   for (const [, en] of PAGES) {
     const html = read(en);
@@ -228,4 +237,30 @@ test("英語の先生用ガイド：日本語は、切り替えリンク以外�
     const tags = [...read(p).matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((x) => [x[1], x[2]]);
     assert.deepEqual(tags, [["ja", pageUrl("teacher-guide.html", false)], ["en", pageUrl("teacher-guide.html", true)], ["x-default", pageUrl("teacher-guide.html", false)]], p);
   }
+});
+
+// ---- 英語の単数・複数 {n:win|wins}
+test("英語の文の {n:単数|複数} は、数に合わせて切り替わる。{n} は、日本語の文にもある", () => {
+  for (const [ja, en] of Object.entries(EN)) {
+    for (const m of en.matchAll(/\{(\w+):[^|{}]*\|[^{}]*\}/g)) {
+      assert.ok(placeholders(ja).includes(m[1]), `${m[1]} が日本語にない: ${ja}`);
+      assert.ok(placeholders(en).includes(m[1]), `数 {${m[1]}} が、英語の文に出ていない: ${en}`);
+    }
+  }
+  const out = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `globalThis.document = { documentElement: { lang: "en" } };
+         const { t } = await import("./assets/js/i18n.js");
+         const k = "{w}勝 {d}分 {l}敗（{g}局）　得点の割合 {rate}（クリアは {pass} 以上）";
+         console.log(JSON.stringify([t(k, { w: 1, d: 0, l: 2, g: 3, rate: "50%", pass: "55%" }), t(k, { w: 2, d: 1, l: 1, g: 1, rate: "50%", pass: "55%" })]));`,
+      ],
+      { cwd: root, encoding: "utf8" },
+    ),
+  );
+  assert.equal(out[0], "1 win, 0 draws, 2 losses (3 games). Score rate 50% (to clear: 55% or more)");
+  assert.equal(out[1], "2 wins, 1 draw, 1 loss (1 game). Score rate 50% (to clear: 55% or more)");
 });

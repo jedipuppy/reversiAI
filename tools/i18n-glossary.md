@@ -12,7 +12,7 @@
 | 大会 | Tournament |
 | 研究室 | Lab |
 | 使い方 | Guide |
-| 実施例 | Examples (Japanese) |
+| 実施例 | Examples |
 | 解析 | Analyze |
 | 設定 | Settings |
 | 黒番 | Black |
@@ -30,7 +30,7 @@
 | 自分のAIのコード | My AI code |
 | 自分のAI | My AI |
 | 人間 | Human |
-| 評価盤エディタ（マスの点数を、表で変える） | Score board editor (change square scores in a table) |
+| 評価盤エディタ（マスの点数を、表で変える） | Square-score editor (change square scores in a table) |
 | 上下左右（回転・反転）を、そろえる | Keep symmetric (rotations and reflections) |
 | サンプルAIのコード | Sample AI code |
 | NN（機械学習・4手読み） | NN (machine learning, 4-ply) |

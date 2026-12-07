@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF6EB" />
+    <title>Examples | Build a Reversi AI</title>
+    <link rel="alternate" hreflang="ja" href="https://accel-kitchen.com/app/reversiAI/example/" />
+    <link rel="alternate" hreflang="en" href="https://accel-kitchen.com/app/reversiAI/en/example/" />
+    <link rel="alternate" hreflang="x-default" href="https://accel-kitchen.com/app/reversiAI/example/" />
+    <link rel="stylesheet" href="../../assets/vendor/bootstrap.min.css" />
+    <script src="../../assets/vendor/jquery.slim.min.js"></script>
+    <script src="../../assets/vendor/popper.min.js"></script>
+    <script src="../../assets/vendor/bootstrap.min.js"></script>
+    <link rel="stylesheet" type="text/css" media="screen,print" href="../../assets/css/style.css?v=20261207b" />
+
+</head>
+
+<body class="bg-black">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+            <a class="navbar-brand" href="#">Build a Reversi AI</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <ul class="navbar-nav mr-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="../">Build AI</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../tournament.html">Tournament</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../lab.html">Lab</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="../instruction/">Guide</a>
+            </li>
+            <li class="nav-item active">
+              <a class="nav-link" href="./">Examples</a>
+            </li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    <main role="main">
+
+        <div class="text-center">
+            <h4 class="text-white">Examples in Practice
+            </h4>
+            <h5 class="text-secondary">Building a strong Reversi AI together, and having fun doing it</h5>
+        </div>
+        <hr>
+        <div class="container">
+        <h5 class="text-white">"Othello × Programming" @ Nichigas, August 25, 2019</h5>
+        <p class="text-white">With the cooperation and support of the Japan Othello Association, MegaHouse and Nichigas, we held "Reversi × Programming" in a meeting room at Nichigas's head office for 10 parent-and-child pairs of elementary and junior high school students. A detailed report is available in
+            <a href="https://coeteco.jp/articles/10590">this Coeteco article</a> (in Japanese).</p>
+        <img class="img-responsive center-block w-50" src="../../example/image/nichigas20190825.jpg" alt="Parents and children working on their Reversi AIs at Nichigas, August 25, 2019">
+        <hr>
+        <h5 class="text-white">Reversi × Programming @ Tokyo Garden Terrace Kioicho, June 30, 2018</h5>
+        <p class="text-white">Organized by Social Sports Park, we held "Reversi × Programming" at Tokyo Garden Terrace Kioicho for 20 parent-and-child pairs of elementary and junior high school students. Both the children's pairs and the adults' pairs had a great time. A report is available <a href="https://pando.life/steamslab/article/318">here</a> (in Japanese).</p>
+        <iframe width="560" height="315" src="https://www.youtube.com/embed/kR7gUis5MFo" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+
+            <hr>
+
+        <h5 class="text-white">Build a Reversi AI Stronger Than You @ Tohoku University, June 9, 2018</h5>
+        <p class="text-white">This was held under the title "Build a Reversi AI Stronger Than You," as part of the "Burarigaku" events run by the Public Relations and Outreach Support Office of the Graduate School of Science and Faculty of Science at Tohoku University. About 30 elementary and junior high school students gathered and happily worked on building their own original AIs. A report is available on the university's site (in Japanese).</p>
+        <div class="row">
+            <div class="col-md-6"><img src="../../example/image/kaduo-reversiAI-photo1.jpg" class="img-responsive m-1" alt="Photo 1 from the Tohoku University event"> </div>
+            <div class="col-md-6"><img src="../../example/image/kaduo-reversiAI-photo2.jpg" class="img-responsive m-1" alt="Photo 2 from the Tohoku University event"> </div>
+            <div class="col-md-6"><img src="../../example/image/kaduo-reversiAI-photo3.jpg" class="img-responsive m-1" alt="Photo 3 from the Tohoku University event"> </div>
+            <div class="col-md-6"><img src="../../example/image/kaduo-reversiAI-photo4.jpg" class="img-responsive m-1" alt="Photo 4 from the Tohoku University event"> </div>
+        </div>
+
+        <hr>
+        <h5 class="text-white">Reversi AI Class @ Hiroo Gakuen, March 20, 2018</h5>
+        <p class="text-white">
+            On March 20, 2018, we ran a two-hour class using this program at Hiroo Gakuen for about 30 students. They worked in pairs and produced 14 programs in total, and at the end we held a 500-game round-robin. The figure below shows the results: the win rate for each pairing (rows are Black, columns are White) and the Elo ratings. CPU 2 to 6 also took part as a reference. The students' programs ended up rated at roughly 600 to 1100, which shows that about 30 minutes of tuning by each pair made a difference in both strength and matchups.
+        </p>
+        <img src="../../example/image/hiroo20180320.png" alt="Round-robin results at Hiroo Gakuen: win rate for each pairing (rows Black, columns White) and Elo ratings">
+        <br>
+        <br>
+        <p class="text-white">
+            In the class survey, we received the following feedback.
+        </p>
+        <ul class="list-group">
+            <li class="list-group-item bg-dark text-white">I used to think programming was something very smart people do, clicking away at a computer, so it left a strong impression on me that even I can do it. At first I disliked that I could only come up with strange ideas, but toward the end I came to feel that they had actually been fairly important ones!</li>
+            <li class="list-group-item bg-dark text-white">I enjoyed experimenting with the board scores myself, trying to figure out how to build an ever-stronger program. I was also very interested in the talk about how deep learning is advancing so fast that we no longer know what the AI is actually doing and just receive the result, so that our very idea of "learning" may change.</li>
+            <li class="list-group-item bg-dark text-white">Writing the program (the thinking part) felt fresh and fun, because the class gave so much freedom and left it up to our own ideas. The closing talk was full of passion and gave me a lot to think about.</li>
+            <li class="list-group-item bg-dark text-white">The AI our team made couldn't respond to each position and didn't play where we wanted it to, so I realized how hard it is to write a program that adapts flexibly. It was interesting that just changing the initial settings a little made it stronger.</li>
+            <li class="list-group-item bg-dark text-white">I was surprised that pros see numbers when placing a disc in Othello. I also thought it was amazing that you can put those numbers into the AI as a function, and that just changing the numbers changes how strong the AI is.</li>
+            <li class="list-group-item bg-dark text-white">Thank you for the lecture. I had never programmed before and was a little nervous, but it was a lot of fun. I'd be glad if you could hold a second one.</li>
+        </ul>
+        </div>
+    </main>
+<script src="../../assets/js/lang-switch.js"></script>
+    </body>
+
+
+    </html>

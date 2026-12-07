@@ -27,7 +27,11 @@ export const LOCALE = isEnglish ? "en-US" : "ja-JP";
 
 export function t(key, vars) {
   let s = LANG === "en" && Object.prototype.hasOwnProperty.call(EN, key) ? EN[key] : key;
-  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m));
+  if (vars) {
+    // 英語の単数・複数：{n:win|wins} は、n が 1 なら win、そうでなければ wins（日本語の文には、使わない）
+    s = s.replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, (m, k, one, many) => (Object.prototype.hasOwnProperty.call(vars, k) ? (Number(vars[k]) === 1 ? one : many) : m));
+    s = s.replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m));
+  }
   return s;
 }
 
