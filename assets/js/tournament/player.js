@@ -23,18 +23,18 @@ export class DisposableRunner extends AIRunner {
 // 機械学習のAI（MCTS・ネットワーク）を動かす Worker（生徒のコードを動かす ai-worker.js とは別）
 export const ML_WORKER_URL = new URL(withLang(new URL("../ml/ml-worker.js", import.meta.url)));
 // ネットワーク（NN…）・辺のモデル（EG…、PS…）のときは、データを、Worker の準備のときに読み込ませる（?model=…）
-export function mlWorkerUrl(name) {
+export function mlWorkerUrl(name, size = 6) {
   const u = new URL(ML_WORKER_URL.href);
   const n = String(name);
-  if (n.startsWith("NNL")) u.searchParams.set("model", "nnl");
+  if (n.startsWith("NNL")) u.searchParams.set("model", size === 8 ? "nnl8" : "nnl"); // Lv.6の対局から学んだネット：8×8 用は nnl8
   else if (n.startsWith("NN")) u.searchParams.set("model", "nn");
   else if (n.startsWith("EG") || n.startsWith("PS")) u.searchParams.set("model", "edge");
   return u;
 }
 
 // entry = { id, name, kind: "sample" | "code" | "ml", sampleName?, mlName?, code? }
-export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner } = {}) {
-  const make = makeRunner || ((t) => new DisposableRunner(entry.kind === "ml" ? { timeoutMs: t, workerUrl: mlWorkerUrl(entry.mlName) } : { timeoutMs: t }));
+export function createWorkerPlayer(entry, { timeoutMs = 1000, makeRunner, size = 6 } = {}) {
+  const make = makeRunner || ((t) => new DisposableRunner(entry.kind === "ml" ? { timeoutMs: t, workerUrl: mlWorkerUrl(entry.mlName, size) } : { timeoutMs: t }));
   const runner = make(timeoutMs);
   const player = {
     id: entry.id,

@@ -3,7 +3,7 @@ import { engineFor } from "./engine/engine.js";
 
 // 盤の大きさは、ふだんは 6×6。主ページだけが、起動のときに setBoardSize(8) で 8×8 にできる
 // （ES モジュールの「生きた束縛」なので、これを import している側も、新しい値を見る）。
-// 研究室・大会・測定のページは、これを呼ばないので、ずっと 6×6 のまま。
+// 大会のページも、URL の ?size=8 で、同じように決める。研究室・測定のページは、これを呼ばないので、ずっと 6×6 のまま。
 export let engine = engineFor(6);
 export let SIZE = engine.size;
 export function setBoardSize(size) {

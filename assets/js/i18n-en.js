@@ -396,6 +396,10 @@ export const EN = {
   "ファイルを読み込めませんでした（保存した参加者のファイルを選んでください）。": "Could not load the file. Choose a file you saved with \"Save entries (file)\".",
   "コピーしました。": "Copied.",
   "コピーできませんでした。表を選んで、コピーしてください。": "Could not copy. Select the table and copy it yourself.",
+  "NN（Lv.6の対局から学習・4手読み）": "NN (trained on Lv.6 games, 4-ply)",
+  "NN（Lv.6の対局から学習・5手読み）": "NN (trained on Lv.6 games, 5-ply)",
+  "8×8 の大会です。友だちのAIも、8×8 で書いたコードを使ってください（6×6 用のコードは、盤の大きさが合わず、エラーや反則負けになります）。": "This is an 8×8 tournament. Friends' AIs also need code written for 8×8 (code written for 6×6 does not fit the board size and will cause errors or forfeits).",
+  "MCTS＝ランダムに最後まで打つのを、何度も繰り返して決める。NN＝Lv.6の対局から学習したニューラルネット（空き14以下は、最後まで読み切る）。": "MCTS = plays random games to the end, again and again, and picks the move that did best. NN = a neural network trained on Lv.6 games (it solves the game to the end when 14 or fewer squares are empty).",
   // ---- assets/js/ml/lab-page.js
   "ランダム": "Random",
   "訓練の相手を、1人以上、選んでください。": "Choose at least one training opponent.",

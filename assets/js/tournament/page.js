@@ -4,10 +4,23 @@ import { runTournament, DEFAULT_OPTIONS } from "./runner.js";
 import { createWorkerPlayer } from "./player.js";
 import { summarize, rank, fitRatings, findUpsets } from "./standings.js";
 import { parseEntryLines, codeFromPayload, codeFromFile, sanitizeName, uniqueNames, MAX_ENTRIES } from "./entries.js";
-import { createAutosave, getLocalStorage, MAX_CODE_CHARS } from "../lesson/share.js";
+import { createAutosave, getLocalStorage, MAX_CODE_CHARS, storageKeyFor } from "../lesson/share.js";
+import { SIZE, setBoardSize } from "../game.js";
 import { cellColor } from "../lesson/heatmap.js";
-import { SAMPLE_NAMES, sampleLabel } from "../engine/samples.js";
+import { sampleNamesFor, sampleLabel } from "../engine/samples.js";
 import { t, pick, SP as SPX } from "../i18n.js";
+
+// 盤の大きさは、ページを開くときに、URL の ?size=8 で決まる（ないときは 6×6）。変えるときは、ページを開き直す（上の「盤の大きさ」）。
+// 審判（referee.js）・開局（schedule.js）は、game.js の engine を使うので、ここで大きさを決める（ほかの処理より前に）。
+const urlSize = (() => {
+  try {
+    return Number(new URLSearchParams(location.search).get("size"));
+  } catch (e) {
+    return 6;
+  }
+})();
+setBoardSize(urlSize === 8 ? 8 : 6);
+const SAMPLE_NAMES = sampleNamesFor(SIZE);
 
 const $ = (id) => document.getElementById(id);
 function el(tag, className, text) {
@@ -17,16 +30,27 @@ function el(tag, className, text) {
   return e;
 }
 // 機械学習のAI（実験）。初めは、選ばれていない。名前（mlName）は、ml-worker.js が読む。
-const ML_ENTRIES = [
-  { mlName: "MCTS100", label: t("MCTS（100回）") },
-  { mlName: "MCTS400", label: t("MCTS（400回）") },
-  { mlName: "MCTS1600", label: t("MCTS（1600回）") },
-  { mlName: "NN100d2", label: t("NN（学習100回）") },
-  { mlName: "NN600d2", label: t("NN（学習600回）") },
-  { mlName: "NNL6", label: t("NN（Lv.6の対局から学習・6手読み）") },
-  { mlName: "EG300d2", label: t("辺の学習（学習300回）") },
-];
-const ENTRIES_KEY = "kaduo.reversiAI.v2.tournamentEntries";
+//   8×8 は、MCTS と、強いAIの対局から学んだNN（4手読み・5手読み）だけ（ほかは、6×6 用のデータ）。
+const ML_ENTRIES =
+  SIZE === 6
+    ? [
+        { mlName: "MCTS100", label: t("MCTS（100回）") },
+        { mlName: "MCTS400", label: t("MCTS（400回）") },
+        { mlName: "MCTS1600", label: t("MCTS（1600回）") },
+        { mlName: "NN100d2", label: t("NN（学習100回）") },
+        { mlName: "NN600d2", label: t("NN（学習600回）") },
+        { mlName: "NNL6", label: t("NN（Lv.6の対局から学習・6手読み）") },
+        { mlName: "EG300d2", label: t("辺の学習（学習300回）") },
+      ]
+    : [
+        { mlName: "MCTS100", label: t("MCTS（100回）") },
+        { mlName: "MCTS400", label: t("MCTS（400回）") },
+        { mlName: "MCTS1600", label: t("MCTS（1600回）") },
+        { mlName: "NNL4", label: t("NN（Lv.6の対局から学習・4手読み）") },
+        { mlName: "NNL5", label: t("NN（Lv.6の対局から学習・5手読み）") },
+      ];
+// 貼り付けた友だちのAIは、盤の大きさごとに別に保存する（6×6 用のコードは、8×8 の大会では動かないので）
+const ENTRIES_KEY = SIZE === 6 ? "kaduo.reversiAI.v2.tournamentEntries" : `kaduo.reversiAI.v2.tournamentEntries.${SIZE}`;
 const MAX_FILE_BYTES = 200000;
 
 let pasted = []; // 貼り付け・ファイルで加えた参加者 [{ name, code }]
@@ -36,7 +60,7 @@ let players = [];
 let lastRun = null; // { entries, results, disqualified, completedRounds, totalRounds, options, finished }
 let concurrentTouched = false;
 const store = getLocalStorage();
-const mineStore = createAutosave(store);
+const mineStore = createAutosave(store, storageKeyFor(SIZE)); // 自分のAIも、盤の大きさごと（主ページと同じ保存先）
 
 // ---------------------------------------------------------------- 参加者
 function mineCode() {
@@ -347,6 +371,8 @@ function setRunning(flag) {
   $("stop").disabled = !flag;
   for (const e of document.querySelectorAll(".tn-card input, .tn-card select, .tn-card textarea")) e.disabled = flag;
   for (const b of ["add-links", "export-entries", "clear-entries"]) $(b).disabled = flag;
+  const bs = $("board_size");
+  if (bs) bs.disabled = flag;
   if (!flag) renderEntries(); // 自分のAIの欄などの、有効・無効を戻す
 }
 
@@ -374,7 +400,7 @@ async function start() {
   $("progress-bar").style.width = "0%";
   $("progress-text").textContent = t("準備しています…");
   $("results").hidden = true;
-  players = entries.map((e) => createWorkerPlayer(e, { timeoutMs }));
+  players = entries.map((e) => createWorkerPlayer(e, { timeoutMs, size: SIZE }));
   const playerById = Object.fromEntries(players.map((p) => [p.id, p]));
   lastRun = { entries, results: [], disqualified: {}, completedRounds: 0, totalRounds: options.rounds, options, finished: false };
   setRunning(true);
@@ -437,8 +463,51 @@ function stop() {
   $("progress-text").textContent = t("止めています…");
 }
 
+// ---------------------------------------------------------------- 盤の大きさ
+// 見出しの横に、盤の大きさの選択肢を置く（変えると、ページを開き直す。主ページと同じ）。8×8 のときは、注意書きを出して、ほかのページへのリンクも 8×8 にする。
+function setupBoardSize() {
+  const h1 = document.querySelector(".tn-title");
+  if (h1) {
+    const sel = document.createElement("select");
+    sel.className = "tn-input";
+    sel.id = "board_size";
+    sel.style.cssText = "width:auto;margin-left:1rem;font-size:0.9rem;vertical-align:middle";
+    sel.setAttribute("aria-label", t("盤の大きさ"));
+    sel.appendChild(new Option(t("6×6（授業用）"), "6"));
+    sel.appendChild(new Option(t("8×8（試作）"), "8"));
+    sel.value = String(SIZE);
+    sel.addEventListener("change", () => {
+      if (running) {
+        sel.value = String(SIZE);
+        return;
+      }
+      const url = new URL(location.href);
+      if (sel.value === "6") url.searchParams.delete("size");
+      else url.searchParams.set("size", sel.value);
+      url.hash = "";
+      location.href = url.toString();
+    });
+    h1.appendChild(sel);
+  }
+  const note = $("size-note");
+  if (SIZE === 8) {
+    if (note) {
+      note.hidden = false;
+      note.textContent = t("8×8 の大会です。友だちのAIも、8×8 で書いたコードを使ってください（6×6 用のコードは、盤の大きさが合わず、エラーや反則負けになります）。");
+    }
+    const mlNote = $("ml-note");
+    if (mlNote) mlNote.textContent = t("MCTS＝ランダムに最後まで打つのを、何度も繰り返して決める。NN＝Lv.6の対局から学習したニューラルネット（空き14以下は、最後まで読み切る）。");
+    // 主ページへのリンクは、8×8 のまま
+    for (const a of document.querySelectorAll("a.navbar-brand, a.nav-link")) {
+      const href = a.getAttribute("href");
+      if (href === "./") a.setAttribute("href", "./?size=8");
+    }
+  }
+}
+
 // ---------------------------------------------------------------- 起動
 function init() {
+  setupBoardSize();
   const sl = $("sample-list");
   for (const n of SAMPLE_NAMES) {
     const label = el("label", "tn-check");

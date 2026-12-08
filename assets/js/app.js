@@ -103,6 +103,10 @@ function addSizeSelector() {
   h5.appendChild(sel);
 }
 addSizeSelector();
+// 8×8 のときは、大会ページへのリンクも 8×8 にする
+if (SIZE === 8) {
+  for (const a of document.querySelectorAll("a.nav-link")) if (a.getAttribute("href") === "tournament.html") a.setAttribute("href", "tournament.html?size=8");
+}
 const randomSeed = () =>
   window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296);
 

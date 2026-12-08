@@ -40,6 +40,7 @@
         Everyone's AIs play each other in a round robin, and you get a ranking and a win-rate table. No server is needed: everything runs on this page.
         You can see which opponents your AI beats and which ones beat it.
       </p>
+      <p id="size-note" class="tn-note" hidden></p>
 
       <section class="tn-card" aria-labelledby="h-entries">
         <h2 id="h-entries" class="tn-h">1. AIs to enter <span id="entry-count" class="tn-count"></span></h2>
@@ -51,7 +52,7 @@
           <fieldset class="tn-fieldset">
             <legend>Machine learning AIs (experimental)</legend>
             <div id="ml-list" class="tn-checks"></div>
-            <div class="tn-note">MCTS = plays random games to the end, again and again, and picks the move that did best. NN = a small neural network trained by self-play. Edge learning = a model that learned a score for each pattern of the 6 squares along an edge, through self-play (2-ply). <a href="lab.html">See how they work in the Lab</a><br />On a slow device, MCTS (1600 playouts) can take about 1 second per move (keep the time limit at 3 seconds).</div>
+            <div class="tn-note" id="ml-note">MCTS = plays random games to the end, again and again, and picks the move that did best. NN = a small neural network trained by self-play. Edge learning = a model that learned a score for each pattern of the 6 squares along an edge, through self-play (2-ply). <a href="lab.html">See how they work in the Lab</a><br />On a slow device, MCTS (1600 playouts) can take about 1 second per move (keep the time limit at 3 seconds).</div>
           </fieldset>
           <fieldset class="tn-fieldset">
             <legend>My AI in this browser</legend>

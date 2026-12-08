@@ -1,6 +1,9 @@
 // モンテカルロ木探索（MCTS）：評価表を一切持たず、「ランダムに最後まで打つ」を何度も繰り返して、手を選ぶ。
 //   予算は、時間ではなく「繰り返す回数（iterations）」で決める（端末の速さに関係なく、同じ種なら同じ手になる）。
-import { engine } from "../game.js";
+import { engineFor, sizeOfBoard } from "../engine/engine.js";
+
+// いま読んでいる盤の大きさのエンジン（mctsChoose の最初に、盤の長さ（36 か 64）から決める。6×6 でも 8×8 でも動く）
+let engine = engineFor(6);
 
 function randomPlayout(board, turn, rng) {
   const b = board.slice();
@@ -23,6 +26,7 @@ const resultFor = (diff, side) => (diff * side > 0 ? 1 : diff === 0 ? 0.5 : 0);
 
 // board（1次元）、turn の番。戻り値：選んだマス番号。rng は 0以上1未満の乱数の関数。
 export function mctsChoose(board, turn, { iterations = 200, rng, c = 1.4 } = {}) {
+  engine = engineFor(sizeOfBoard(board));
   const rootMoves = engine.legalMoves(board, turn);
   if (rootMoves.length === 0) return -1; // 打てる手がない
   if (rootMoves.length === 1) return rootMoves[0];
