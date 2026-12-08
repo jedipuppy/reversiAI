@@ -90,7 +90,7 @@ test("8×8：定義（7つ。6×6 とは別の保存先。ヒントのマスの�
   assert.ok(M8[3].title.includes("角") && M8[3].code.text.includes("theirCorners"));
   assert.ok(MISSIONS[3].code.text.includes("stableFactor"));
   assert.ok(M8.every((m) => !m.code || m.code.text.includes("8") || !/row < 6/.test(m.code.text)), "答えのコードに、6×6 の数字が残っている");
-  assert.ok(byId.m4.hints[2].includes("12個以下"));
+  assert.ok(byId.m4.hints[2].includes("13個以下"));
 });
 
 test("8×8：進み具合は、6×6 とは別に保存される", () => {
